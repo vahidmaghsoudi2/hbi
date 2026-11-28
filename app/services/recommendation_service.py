@@ -18,6 +18,7 @@ from app.repositories.evidence_repository import EvidenceRepository
 from app.services.base import BaseService
 from app.services.need_normalization import normalize_needs_from_factors, CANONICAL_NEEDS
 from app.services.product_compatibility import product_compatibility_ids
+from app.services.skin_safety_minimum_service import SkinSafetyMinimumService
 from app.reasoning.reasoning_engine import ReasoningEngine
 from app.reasoning.conflict_analyzer import ConflictSeverity
 from app.domain.product_knowledge_gaps import (
@@ -71,6 +72,7 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         self.pk_repo = ProductKnowledgeRepository(db)
         self.evidence_repo = EvidenceRepository(db)
         self.reasoning_engine = ReasoningEngine()
+        self.skin_safety = SkinSafetyMinimumService(db)
 
     def find_by_case(self, case_id: str) -> List[Recommendation]:
         return self.repository.find_by_case(case_id)
@@ -278,6 +280,8 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         if evidence_score is None:
             evidence_score = engine_result.get("evidence_score", 1.0)
         product_unknowns = product_unknowns or []
+        if any(u.get("gate") == "SKIN_SAFETY_MINIMUM" for u in product_unknowns):
+            return "INELIGIBLE_PENDING_REVIEW"
         for u in product_unknowns:
             if u.get("unknown_priority") == "CRITICAL_UNKNOWN":
                 return "INELIGIBLE_PENDING_REVIEW"
@@ -330,6 +334,8 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         without changing eligibility, scoring, ranking, or gate behavior.
         """
         product_unknowns = product_unknowns or []
+        if any(u.get("gate") == "SKIN_SAFETY_MINIMUM" for u in product_unknowns):
+            return "SKIN_SAFETY_MINIMUM_NOT_SATISFIED"
         if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in product_unknowns):
             return "CRITICAL_PRODUCT_UNKNOWN"
         if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in decision_state.get("unknowns", [])):
@@ -486,6 +492,20 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             for u in engine_result.get("unknowns", []):
                 product_unknowns.append({"field": u.get("field"), "unknown_priority": self._map_unknown_priority(u.get("severity", "LOW")), "action": u.get("action"), "notes": u.get("notes"), "product_id": product.product_id})
             product_conflicts = list(engine_result.get("conflicts", []))
+            skin_safety = (
+                self.skin_safety.evaluate(product.product_id)
+                if (getattr(product, "product_line", None) or "").strip().upper() == "SKIN"
+                else None
+            )
+            if skin_safety is not None and not skin_safety.satisfied:
+                product_unknowns.append({
+                    "field": "contraindications",
+                    "unknown_priority": "CRITICAL_UNKNOWN",
+                    "action": "REVIEW_SKIN_SAFETY_MINIMUM",
+                    "notes": skin_safety.summary,
+                    "product_id": product.product_id,
+                    "gate": "SKIN_SAFETY_MINIMUM",
+                })
             inferences = self._build_inferences(engine_result, decision_state, product.product_id)
             eligibility = self._map_eligibility(engine_result, decision_state, need_match, evidence_score, product_unknowns=product_unknowns)
             final_score = engine_result.get("final_score", 0.0)
@@ -503,6 +523,10 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             trace_warnings.extend(consultation_gap_warnings(
                 pk_gap_report, pk_record_missing=pk_completeness["pk_record_missing"]
             ))
+            if skin_safety is not None and not skin_safety.satisfied:
+                trace_warnings.append(
+                    "Skin safety minimum not satisfied: " + skin_safety.summary
+                )
             if eligibility != "ELIGIBLE" and not trace_warnings:
                 trace_warnings.append(f"Recommendation gated: {eligibility}")
             profile_fact_context = decision_state.get("profile_fact_context") or {}
