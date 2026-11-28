@@ -77,6 +77,20 @@ class ProductProblemLinkPOAuthorizationService:
             if latest is None or latest.link_id != link.link_id:
                 raise ConflictError("Stale assessment revision; submit the PO disposition against the latest revision.")
 
+        latest_disposition = self.db.query(ProductProblemLinkPOAuthorization).filter(
+            ProductProblemLinkPOAuthorization.link_id == link_id
+        ).order_by(
+            ProductProblemLinkPOAuthorization.timestamp.desc(),
+            ProductProblemLinkPOAuthorization.authorization_id.desc(),
+        ).first()
+        latest_decision = latest_disposition.decision if latest_disposition else None
+        if decision == "REVOKE_PILOT_SIGNAL" and latest_decision != "AUTHORIZE_PILOT_SIGNAL":
+            raise ValidationError("REVOKE_PILOT_SIGNAL requires a currently authorized pilot signal.")
+        if decision == "DENY_PILOT_SIGNAL" and latest_decision == "AUTHORIZE_PILOT_SIGNAL":
+            raise ValidationError("An active pilot authorization must be revoked, not denied.")
+        if decision == "AUTHORIZE_PILOT_SIGNAL" and latest_decision == "AUTHORIZE_PILOT_SIGNAL":
+            raise ConflictError("This assessment revision already has an active PO pilot authorization.")
+
         if decision == "AUTHORIZE_PILOT_SIGNAL":
             review = self.db.query(ProductProblemLinkReviewDecision).filter(
                 ProductProblemLinkReviewDecision.link_id == link_id
