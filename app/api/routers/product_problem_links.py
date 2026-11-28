@@ -184,3 +184,71 @@ async def list_product_problem_links(
     except (NotFoundError, ValidationError, ConflictError) as exc:
         _raise_http_domain_error(exc)
     return [ProductProblemLinkResponse.model_validate(row) for row in records]
+
+
+
+@router.post(
+    "/{link_id}/review",
+    response_model=ProductProblemLinkReviewResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_product_problem_link_review(
+    link_id: str,
+    payload: ProductProblemLinkReviewSubmit,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_ADMIN)),
+):
+    """Append one immutable human review decision for the exact current assessment revision."""
+    subject_id, roles = auth
+    try:
+        record = ProductProblemLinkReviewService(db).submit(
+            link_id=link_id,
+            decision=payload.decision,
+            reason=payload.reason,
+            idempotency_key=payload.idempotency_key,
+            actor_id=subject_id,
+            actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "product_problem_link_review",
+            customer_id=subject_id,
+            path=f"/api/v1/product-problem-links/{link_id}/review",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles), "link_id": link_id},
+        )
+        _raise_http_domain_error(exc)
+
+    audit_event(
+        "product_problem_link_review",
+        customer_id=subject_id,
+        path=f"/api/v1/product-problem-links/{link_id}/review",
+        outcome="ok",
+        detail=record.decision_id,
+        extra={
+            "actor_role": record.actor_role,
+            "link_id": record.link_id,
+            "revision_no": record.revision_no,
+            "decision": record.decision,
+        },
+    )
+    return ProductProblemLinkReviewResponse.model_validate(record)
+
+
+@router.get(
+    "/{link_id}/review-history",
+    response_model=List[ProductProblemLinkReviewResponse],
+)
+async def get_product_problem_link_review_history(
+    link_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
+):
+    try:
+        records = ProductProblemLinkReviewService(db).history(link_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return [ProductProblemLinkReviewResponse.model_validate(row) for row in records]
