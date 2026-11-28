@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 MappingDecision = Literal[
     "CONFIRM_MAPPING", "REQUEST_REVISION", "REJECT_MAPPING", "DEFER_MAPPING",
-    "ACCEPT_MAPPING", "REVOKE_MAPPING",
+    "ACCEPT_MAPPING", "PO_REJECT_MAPPING", "PO_DEFER_MAPPING", "REVOKE_MAPPING",
 ]
 
 
