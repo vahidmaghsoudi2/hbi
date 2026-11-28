@@ -138,20 +138,6 @@ def test_evidence_mutations_create_actor_bound_audit_rows(db_session):
 def test_conflict_resolution_closes_pair_and_propagates_to_knowledge_and_recommendation(db_session):
     product_id = "G2-G4-CONFLICT"
     _product(db_session, product_id)
-    db_session.add(Evidence(
-        evidence_id="EV-G2-G4-CONTRA",
-        product_id=product_id,
-        claim_id="CL-G2-G4-CONTRA",
-        source_type="MANUFACTURER",
-        source_reference="test://g2-g4/contraindications",
-        claim="Avoid contact with eyes.",
-        field="contraindications",
-        claim_type="FACT",
-        evidence_strength="VERIFIED",
-        qa_status="VERIFIED",
-        conflict_status="NONE",
-    ))
-    db_session.commit()
     db_session.add(Customer(customer_id="C-G2-G4", name="Conflict Test"))
     case = Case(case_id="CASE-G2-G4", customer_id="C-G2-G4", case_type="SKIN")
     db_session.add(case)
@@ -218,6 +204,23 @@ def test_conflict_resolution_closes_pair_and_propagates_to_knowledge_and_recomme
     knowledge = ProductKnowledgeService(db_session).get_or_create(product_id)
     assert knowledge.known_use_cases == "hydration"
     assert knowledge.evidence_refs == winner.claim_id
+
+    # Add verified contraindications only after the historical Knowledge
+    # reference assertion; the recommendation safety gate is tested separately.
+    db_session.add(Evidence(
+        evidence_id="EV-G2-G4-CONTRA",
+        product_id=product_id,
+        claim_id="CL-G2-G4-CONTRA",
+        source_type="MANUFACTURER",
+        source_reference="test://g2-g4/contraindications",
+        claim="Avoid contact with eyes.",
+        field="contraindications",
+        claim_type="FACT",
+        evidence_strength="VERIFIED",
+        qa_status="VERIFIED",
+        conflict_status="NONE",
+    ))
+    db_session.commit()
 
     after = RecommendationService(db_session).generate_recommendations(
         "CASE-G2-G4",
