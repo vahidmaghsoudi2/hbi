@@ -364,3 +364,6 @@ def test_recommendation_reasoning_is_market_neutral_and_keeps_all_conflicts(db_s
         f"EV-MN-{index}": market
         for index, market in enumerate(evidence_markets, start=1)
     }
+    trace_by_id = {item["evidence_id"]: item for item in evidence_trace}
+    assert trace_by_id["EV-MN-4"]["conflict_status"] == "CONFLICT"
+    assert trace_by_id["EV-MN-6"]["claim_type"] == "CONFLICT"
