@@ -140,6 +140,27 @@ try:
     candidate_product.identity_status = "VERIFIED"
     candidate_product.qa_verdict = "VALID"
     candidate_product.status = "ACTIVE"
+    # Disposable fixture-only verified safety assertions keep the skin safety
+    # minimum gate exercised without relying on operational product data.
+    for safety_product_id, safety_evidence_id in [
+        ("ISDIN-FOTOUTRA100-50ML", "EV-PILOT-BROWSER-CONTRA-ISDIN"),
+        (candidate_product.product_id, "EV-PILOT-BROWSER-CONTRA-COSRX"),
+    ]:
+        if db.get(Evidence, safety_evidence_id) is None:
+            db.add(Evidence(
+                evidence_id=safety_evidence_id,
+                product_id=safety_product_id,
+                source_type="INDEPENDENT",
+                source_reference="TEST-PILOT-BROWSER-SAFETY-FIXTURE",
+                claim="Disposable test fixture: avoid contact with eyes.",
+                field="contraindications",
+                claim_type="FACT",
+                evidence_status="SUPPORTED",
+                evidence_strength="VERIFIED",
+                qa_status="VERIFIED",
+                conflict_status="NONE",
+            ))
+    db.flush()
     candidate_evidence = db.get(Evidence, "EV-PILOT-BROWSER-CANDIDATE-001")
     if candidate_evidence is None:
         candidate_evidence = Evidence(
