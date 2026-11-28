@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.core.exceptions import ValidationError
 from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
+from app.models.product_problem_link_po_authorization import ProductProblemLinkPOAuthorization
 from app.domain.skin_problem_candidate_policy import candidate_blocker
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
 from app.services.skin_safety_minimum_service import SkinSafetyMinimumService
@@ -69,6 +70,22 @@ class ProductProblemCandidateRetrievalService:
             if link_ids else []
         )
         review_by_link = {row.link_id: row for row in review_rows}
+        po_rows = (
+            self.db.query(ProductProblemLinkPOAuthorization)
+            .filter(ProductProblemLinkPOAuthorization.link_id.in_(link_ids))
+            .order_by(
+                ProductProblemLinkPOAuthorization.timestamp.asc(),
+                ProductProblemLinkPOAuthorization.authorization_id.asc(),
+            )
+            .all()
+            if link_ids else []
+        )
+        po_authorization_by_link = {row.link_id: row for row in po_rows}
+        po_status_by_decision = {
+            "AUTHORIZE_PILOT_SIGNAL": "PILOT_SIGNAL_AUTHORIZED",
+            "DENY_PILOT_SIGNAL": "PILOT_SIGNAL_DENIED",
+            "REVOKE_PILOT_SIGNAL": "PILOT_SIGNAL_REVOKED",
+        }
         review_status_by_decision = {
             "CONFIRM_ASSESSMENT": "REVIEW_CONFIRMED",
             "REQUEST_REVISION": "REVISION_REQUIRED",
@@ -115,6 +132,7 @@ class ProductProblemCandidateRetrievalService:
                 blockers.append("VARIANT_UNKNOWN")
 
             review = review_by_link.get(link.link_id)
+            po_authorization = po_authorization_by_link.get(link.link_id)
             candidates.append({
                 "link_id": link.link_id,
                 "product_id": product.product_id,
@@ -155,6 +173,14 @@ class ProductProblemCandidateRetrievalService:
                 "review_actor_role": review.actor_role if review else None,
                 "review_reason": review.reason if review else None,
                 "reviewed_at": review.timestamp if review else None,
+                "po_authorization_status": (
+                    po_status_by_decision.get(po_authorization.decision, "PENDING")
+                    if po_authorization else "PENDING"
+                ),
+                "po_authorization_decision": po_authorization.decision if po_authorization else None,
+                "po_authorization_actor_id": po_authorization.actor_id if po_authorization else None,
+                "po_authorization_reason": po_authorization.reason if po_authorization else None,
+                "po_authorized_at": po_authorization.timestamp if po_authorization else None,
                 "problem_gate_blockers": problem_blockers,
                 "problem_gate_status": "BLOCKED" if problem_blockers else "REVIEWABLE_NOT_APPROVED",
                 "product_gate_blockers": blockers,
