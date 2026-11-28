@@ -204,6 +204,13 @@ def test_consultation_output_preserves_visit_context_and_hides_rejected_rows(db_
             need_match_score=0.8,
             evidence_score=0.9,
             ranking_score=0.85,
+            evidence_refs=json.dumps([{
+                "evidence_id": "XS-ELIGIBLE-EVIDENCE",
+                "claim_id": "XS-ELIGIBLE-CLAIM",
+                "claim_type": "BENEFIT",
+                "qa_status": "APPROVED",
+                "conflict_status": "NONE",
+            }]),
             warnings=json.dumps(["اطلاعات مصرف ناقص است."], ensure_ascii=False),
         ),
         Recommendation(
@@ -234,6 +241,88 @@ def test_consultation_output_preserves_visit_context_and_hides_rejected_rows(db_
     assert result["recommendations"][0]["eligibility_status"] == "ELIGIBLE"
     assert "exclusion_reasons" not in result["recommendations"][0]
     assert result["computed_only"] is True
+
+
+def test_consultation_output_rejects_unrelated_approved_evidence_when_referenced_support_is_stale(db_session):
+    customer = Customer(
+        customer_id="XS-CUSTOMER-STALE-REF",
+        name="Stale Evidence Reference Customer",
+        consent_to_store_data=1,
+    )
+    case = Case(
+        case_id="XS-CASE-STALE-REF",
+        customer_id=customer.customer_id,
+        case_type="SKIN",
+    )
+    db_session.add_all([customer, case])
+    product = Product(
+        product_id="XS-PRODUCT-STALE-REF",
+        brand="Test Brand",
+        product_name="Stale Evidence Reference Product",
+        identity_status="VERIFIED",
+        qa_verdict="VALID",
+        status="ACTIVE",
+    )
+    db_session.add(product)
+    db_session.flush()
+
+    original = Evidence(
+        evidence_id="XS-EVIDENCE-ORIGINAL-SUPPORT",
+        product_id=product.product_id,
+        claim_id="XS-CLAIM-ORIGINAL-SUPPORT",
+        source_type="MANUFACTURER",
+        source_reference="test://original-support",
+        claim="Originally approved supporting claim.",
+        field="claimed_benefits",
+        claim_type="BENEFIT",
+        qa_status="PENDING",
+        conflict_status="NONE",
+    )
+    unrelated = Evidence(
+        evidence_id="XS-EVIDENCE-UNRELATED-APPROVED",
+        product_id=product.product_id,
+        claim_id="XS-CLAIM-UNRELATED-APPROVED",
+        source_type="MANUFACTURER",
+        source_reference="test://unrelated-approved",
+        claim="Unrelated approved claim.",
+        field="ingredients",
+        claim_type="FACT",
+        qa_status="APPROVED",
+        conflict_status="NONE",
+    )
+    db_session.add_all([original, unrelated])
+    db_session.add(Inventory(
+        inventory_id="XS-INVENTORY-STALE-REF",
+        product_id=product.product_id,
+        quantity_available=5,
+        quantity_reserved=0,
+        quantity_damaged=0,
+        stock_status="active",
+    ))
+    db_session.flush()
+    db_session.add(Recommendation(
+        recommendation_id="XS-REC-STALE-REF",
+        case_id=case.case_id,
+        product_id=product.product_id,
+        eligibility_status="ELIGIBLE",
+        need_match_score=0.8,
+        evidence_score=0.9,
+        ranking_score=0.85,
+        evidence_refs=json.dumps([{
+            "evidence_id": original.evidence_id,
+            "claim_id": original.claim_id,
+            "claim_type": "BENEFIT",
+            "qa_status": "APPROVED",
+            "conflict_status": "NONE",
+        }]),
+    ))
+    db_session.flush()
+
+    result = ExplainableSuitabilityService(db_session).consultation_output(case.case_id)
+
+    assert result["recommendation_status"] == "NO_ELIGIBLE_RECOMMENDATION"
+    assert result["recommendation_count"] == 0
+    assert result["excluded_stale_recommendation_count"] == 1
 
 
 def test_consultation_output_reports_no_approved_recommendation(db_session):
