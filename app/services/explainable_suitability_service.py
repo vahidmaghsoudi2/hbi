@@ -170,7 +170,9 @@ class ExplainableSuitabilityService:
 
         return has_referenced_support
 
-    def _is_currently_eligible(self, row, product: Optional[Product]) -> bool:
+    def _is_currently_eligible(
+        self, row, product: Optional[Product], *, case_type: Optional[str] = None
+    ) -> bool:
         """Recheck mutable product, stock, and evidence gates at read time.
 
         Recommendation.eligibility_status is an evaluation snapshot. It must not
@@ -179,7 +181,10 @@ class ExplainableSuitabilityService:
         """
         if product is None:
             return False
-        if (product.product_line or "").strip().upper() == "SKIN":
+        if (
+            (case_type or "").strip().upper() == "SKIN"
+            and (product.product_line or "").strip().upper() == "SKIN"
+        ):
             if not SkinSafetyMinimumService(self.db).evaluate(
                 product.product_id
             ).satisfied:
@@ -252,7 +257,9 @@ class ExplainableSuitabilityService:
         excluded_stale_recommendation_count = 0
         for row in eligible_rows:
             product = self.db.get(Product, row.product_id)
-            if not self._is_currently_eligible(row, product):
+            if not self._is_currently_eligible(
+                row, product, case_type=case.case_type
+            ):
                 excluded_stale_recommendation_count += 1
                 continue
             recommendations.append({
