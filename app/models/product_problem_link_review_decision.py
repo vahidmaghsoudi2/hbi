@@ -34,3 +34,27 @@ class ProductProblemLinkReviewDecision(Base):
         Index("ix_ppl_review_decision_assertion", "assertion_key", "revision_no"),
         Index("ix_ppl_review_decision_link_time", "link_id", "timestamp"),
     )
+
+# Enforce the append-only contract at the SQLite storage boundary as well as
+# through the absence of update/delete API operations. Test databases use the
+# same metadata lifecycle, so these guards are exercised by the regression suite.
+from sqlalchemy import DDL, event
+
+event.listen(
+    ProductProblemLinkReviewDecision.__table__,
+    "after_create",
+    DDL(
+        'CREATE TRIGGER IF NOT EXISTS "trg_ppl_review_decision_no_update" '
+        'BEFORE UPDATE ON "ProductProblemLinkReviewDecision" '
+        "BEGIN SELECT RAISE(ABORT, 'ProductProblemLinkReviewDecision is append-only'); END"
+    ).execute_if(dialect="sqlite"),
+)
+event.listen(
+    ProductProblemLinkReviewDecision.__table__,
+    "after_create",
+    DDL(
+        'CREATE TRIGGER IF NOT EXISTS "trg_ppl_review_decision_no_delete" '
+        'BEFORE DELETE ON "ProductProblemLinkReviewDecision" '
+        "BEGIN SELECT RAISE(ABORT, 'ProductProblemLinkReviewDecision is append-only'); END"
+    ).execute_if(dialect="sqlite"),
+)
