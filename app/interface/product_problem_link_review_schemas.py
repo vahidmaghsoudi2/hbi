@@ -27,6 +27,8 @@ class ProductProblemLinkReviewResponse(BaseModel):
     actor_role: str
     decision: ReviewDecision
     reason: str
+    before_state: str | None = None
+    after_state: str | None = None
     correlation_id: str
     timestamp: datetime | None = None
 
