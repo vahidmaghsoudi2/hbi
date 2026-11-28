@@ -1,4 +1,6 @@
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from app.core.auth import create_access_token
 from app.models.evidence import Evidence
@@ -208,3 +210,36 @@ def test_non_candidate_assessment_cannot_enter_human_review_queue(client, db_ses
     )
     assert response.status_code == 422
     assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
+
+
+
+def test_review_decision_storage_rejects_update_and_delete(db_session):
+    link = _link(db_session, "immutable")
+    decision = ProductProblemLinkReviewService(db_session).submit(
+        link_id=link.link_id,
+        decision="CONFIRM_ASSESSMENT",
+        reason="Immutable storage boundary regression.",
+        idempotency_key="review-immutable-key-007",
+        actor_id="reviewer-immutable",
+        actor_roles={ROLE_REVIEWER_QA},
+    )
+    db_session.commit()
+
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('UPDATE "ProductProblemLinkReviewDecision" SET reason = :reason WHERE decision_id = :decision_id'),
+            {"reason": "tampered", "decision_id": decision.decision_id},
+        )
+    db_session.rollback()
+
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('DELETE FROM "ProductProblemLinkReviewDecision" WHERE decision_id = :decision_id'),
+            {"decision_id": decision.decision_id},
+        )
+    db_session.rollback()
+
+    persisted = db_session.query(ProductProblemLinkReviewDecision).filter_by(
+        decision_id=decision.decision_id
+    ).one()
+    assert persisted.reason == "Immutable storage boundary regression."
