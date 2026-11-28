@@ -17,6 +17,8 @@ class ProductProblemLinkReviewDecision(Base):
     actor_role = Column(String, nullable=False)
     decision = Column(String, nullable=False)
     reason = Column(Text, nullable=False)
+    before_state = Column(Text, nullable=True)
+    after_state = Column(Text, nullable=True)
     idempotency_key = Column(String, nullable=False)
     request_fingerprint = Column(String, nullable=False)
     correlation_id = Column(String, nullable=False)
