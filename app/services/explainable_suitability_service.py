@@ -26,6 +26,13 @@ _BLOCKER_EXPLANATIONS = {
     "EVIDENCE_NOT_VERIFIED": "شاهد متصل به این ادعا هنوز تأیید QA نشده است.",
     "EVIDENCE_CONFLICT": "برای شاهد یا ادعای متصل تعارض ثبت شده است.",
     "VARIANT_UNKNOWN": "نسخه یا نوع محصول برای این ارتباط مشخص نیست.",
+    "PROBLEM_DESCRIPTOR_ONLY": "این مورد در نقشه، توصیفگر وضعیت است و مشکل مستقل محسوب نمی‌شود.",
+    "PROBLEM_CLINICAL_ANCHOR_ONLY": "این مورد در نقشه، لنگر بالینی است و وارد صف تناسب مراقبت معمول نمی‌شود.",
+    "PROBLEM_PARKED_EVIDENCE_BOUNDARY": "این مورد در مرز شواهد متوقف شده و برای نامزد محصول عادی مجاز نیست.",
+    "PROBLEM_SAFETY_REFERRAL_ONLY": "این مورد سیگنال ایمنی/ارجاع است و نباید به نامزد مراقبت معمول تبدیل شود.",
+    "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE": "این مورد زمینه/اکتشافی است و طبق نقشه، واجد شرایط Need نیست.",
+    "RELATIONSHIP_ROLE_CONTEXT_ONLY": "نقش ارتباط، زمینه‌ای است و برای صف نامزد محصول عادی مجاز نیست.",
+    "RELATIONSHIP_ROLE_CLINICAL_ANCHOR_ONLY": "نقش ارتباط، لنگر بالینی است و برای صف نامزد محصول عادی مجاز نیست.",
 }
 
 
@@ -52,10 +59,17 @@ class ExplainableSuitabilityService:
         explained = []
         for candidate in retrieved["candidates"]:
             blockers = list(candidate["product_gate_blockers"])
+            problem_blockers = list(candidate.get("problem_gate_blockers") or [])
             explanations = [
                 _BLOCKER_EXPLANATIONS.get(code, code)
                 for code in blockers
             ]
+            if problem_blockers:
+                blockers.extend(problem_blockers)
+                explanations.extend(
+                    _BLOCKER_EXPLANATIONS.get(code, code)
+                    for code in problem_blockers
+                )
             if blockers:
                 suitability_status = "BLOCKED"
             else:
