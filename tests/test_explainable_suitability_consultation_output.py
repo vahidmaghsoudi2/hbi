@@ -277,7 +277,11 @@ def test_consultation_output_excludes_recommendations_with_stale_live_gates(db_s
             quantity_damaged=0,
             stock_status="active",
         )
-        db_session.add_all([product, evidence, inventory])
+        # Persist the FK parent before Evidence and Inventory rows. The
+        # models intentionally do not rely on relationship ordering here.
+        db_session.add(product)
+        db_session.flush()
+        db_session.add_all([evidence, inventory])
         db_session.flush()
         db_session.add(Recommendation(
             recommendation_id=f"XS-STALE-REC-{suffix}",
