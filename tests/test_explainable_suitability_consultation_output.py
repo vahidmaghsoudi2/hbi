@@ -325,6 +325,94 @@ def test_consultation_output_rejects_unrelated_approved_evidence_when_referenced
     assert result["excluded_stale_recommendation_count"] == 1
 
 
+def test_consultation_output_rechecks_skin_safety_minimum_after_recommendation_persistence(db_session):
+    customer = Customer(
+        customer_id="XS-CUSTOMER-SKIN-SAFETY-READ",
+        name="Skin Safety Read Gate Customer",
+        consent_to_store_data=1,
+    )
+    case = Case(
+        case_id="XS-CASE-SKIN-SAFETY-READ",
+        customer_id=customer.customer_id,
+        case_type="SKIN",
+    )
+    product = Product(
+        product_id="XS-PRODUCT-SKIN-SAFETY-READ",
+        brand="Test Brand",
+        product_name="Skin Safety Read Gate Product",
+        product_line="SKIN",
+        identity_status="VERIFIED",
+        qa_verdict="VALID",
+        status="ACTIVE",
+    )
+    db_session.add_all([customer, case, product])
+    db_session.flush()
+
+    support = Evidence(
+        evidence_id="XS-EVIDENCE-SKIN-SUPPORT",
+        product_id=product.product_id,
+        claim_id="XS-CLAIM-SKIN-SUPPORT",
+        source_type="MANUFACTURER",
+        source_reference="test://skin-support",
+        claim="Approved support claim.",
+        field="claimed_benefits",
+        claim_type="BENEFIT",
+        qa_status="APPROVED",
+        conflict_status="NONE",
+    )
+    contraindications = Evidence(
+        evidence_id="XS-EVIDENCE-SKIN-CONTRA",
+        product_id=product.product_id,
+        claim_id="XS-CLAIM-SKIN-CONTRA",
+        source_type="MANUFACTURER",
+        source_reference="test://skin-contraindications",
+        claim="Avoid contact with eyes.",
+        field="contraindications",
+        claim_type="FACT",
+        qa_status="VERIFIED",
+        conflict_status="NONE",
+    )
+    db_session.add_all([support, contraindications])
+    db_session.add(Inventory(
+        inventory_id="XS-INVENTORY-SKIN-SAFETY-READ",
+        product_id=product.product_id,
+        quantity_available=5,
+        quantity_reserved=0,
+        quantity_damaged=0,
+        stock_status="active",
+    ))
+    db_session.flush()
+    db_session.add(Recommendation(
+        recommendation_id="XS-REC-SKIN-SAFETY-READ",
+        case_id=case.case_id,
+        product_id=product.product_id,
+        eligibility_status="ELIGIBLE",
+        need_match_score=0.8,
+        evidence_score=0.9,
+        ranking_score=0.85,
+        evidence_refs=json.dumps([{
+            "evidence_id": support.evidence_id,
+            "claim_id": support.claim_id,
+            "claim_type": "BENEFIT",
+            "qa_status": "APPROVED",
+            "conflict_status": "NONE",
+        }]),
+    ))
+    db_session.flush()
+
+    service = ExplainableSuitabilityService(db_session)
+    before = service.consultation_output(case.case_id)
+    assert before["recommendation_count"] == 1
+
+    contraindications.qa_status = "PENDING"
+    db_session.flush()
+    after = service.consultation_output(case.case_id)
+
+    assert after["recommendation_status"] == "NO_ELIGIBLE_RECOMMENDATION"
+    assert after["recommendation_count"] == 0
+    assert after["excluded_stale_recommendation_count"] == 1
+
+
 def test_consultation_output_reports_no_approved_recommendation(db_session):
     customer = Customer(
         customer_id="XS-CUSTOMER-EMPTY",
