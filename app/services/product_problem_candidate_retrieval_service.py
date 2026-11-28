@@ -13,13 +13,16 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ValidationError
 from app.domain.skin_problem_candidate_policy import candidate_blocker
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
+from app.services.skin_safety_minimum_service import SkinSafetyMinimumService
 
 
 class ProductProblemCandidateRetrievalService:
     PROBLEM_MAP_VERSION = "SKIN_PROBLEM_SPACE_MAP_V0.1"
 
     def __init__(self, db: Session):
+        self.db = db
         self.repository = ProductProblemLinkRepository(db)
+        self.skin_safety = SkinSafetyMinimumService(db)
 
     @staticmethod
     def _normalize_problem_id(problem_id: str) -> str:
@@ -82,6 +85,10 @@ class ProductProblemCandidateRetrievalService:
                 blockers.append("PRODUCT_QA_NOT_VALID")
             if (product.status or "").strip().upper() != "ACTIVE":
                 blockers.append("PRODUCT_NOT_ACTIVE")
+            if (product.product_line or "").strip().upper() == "SKIN":
+                safety = self.skin_safety.evaluate(product.product_id)
+                if not safety.satisfied:
+                    blockers.append("PRODUCT_SKIN_SAFETY_MINIMUM_NOT_SATISFIED")
             if (evidence.qa_status or "").strip().upper() != "VERIFIED":
                 blockers.append("EVIDENCE_NOT_VERIFIED")
             if (
