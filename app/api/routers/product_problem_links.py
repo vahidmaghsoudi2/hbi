@@ -13,6 +13,10 @@ from app.interface.product_problem_link_schemas import (
     ProductProblemLinkResponse,
     ProductProblemCandidateRetrievalResponse,
 )
+from app.interface.product_problem_link_po_authorization_schemas import (
+    ProductProblemLinkPOAuthorizationSubmit, ProductProblemLinkPOAuthorizationResponse,
+)
+from app.services.product_problem_link_po_authorization_service import ProductProblemLinkPOAuthorizationService
 from app.interface.product_problem_link_review_schemas import (
     ProductProblemLinkReviewSubmit, ProductProblemLinkReviewResponse,
 )
@@ -240,6 +244,73 @@ async def submit_product_problem_link_review(
         },
     )
     return ProductProblemLinkReviewResponse.model_validate(record)
+
+
+@router.post(
+    "/{link_id}/po-authorization",
+    response_model=ProductProblemLinkPOAuthorizationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_product_problem_link_po_authorization(
+    link_id: str,
+    payload: ProductProblemLinkPOAuthorizationSubmit,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_PO)),
+):
+    """Append a separate PO disposition; it never sets SUPPORTED or enables recommendations."""
+    subject_id, roles = auth
+    try:
+        record = ProductProblemLinkPOAuthorizationService(db).submit(
+            link_id=link_id,
+            decision=payload.decision,
+            reason=payload.reason,
+            idempotency_key=payload.idempotency_key,
+            actor_id=subject_id,
+            actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "product_problem_link_po_authorization",
+            customer_id=subject_id,
+            path=f"/api/v1/product-problem-links/{link_id}/po-authorization",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles), "link_id": link_id},
+        )
+        _raise_http_domain_error(exc)
+
+    audit_event(
+        "product_problem_link_po_authorization",
+        customer_id=subject_id,
+        path=f"/api/v1/product-problem-links/{link_id}/po-authorization",
+        outcome="ok",
+        detail=record.authorization_id,
+        extra={
+            "actor_role": record.actor_role,
+            "link_id": record.link_id,
+            "revision_no": record.revision_no,
+            "decision": record.decision,
+        },
+    )
+    return ProductProblemLinkPOAuthorizationResponse.model_validate(record)
+
+
+@router.get(
+    "/{link_id}/po-authorization-history",
+    response_model=List[ProductProblemLinkPOAuthorizationResponse],
+)
+async def get_product_problem_link_po_authorization_history(
+    link_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
+):
+    try:
+        records = ProductProblemLinkPOAuthorizationService(db).history(link_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return [ProductProblemLinkPOAuthorizationResponse.model_validate(row) for row in records]
 
 
 @router.get(
