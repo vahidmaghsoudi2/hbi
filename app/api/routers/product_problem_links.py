@@ -27,7 +27,6 @@ from app.interface.problem_need_mapping_schemas import (
     ProblemNeedMappingResponse, ProblemNeedMappingDecisionResponse,
 )
 from app.services.problem_need_mapping_service import ProblemNeedMappingService
-from app.models.user_role import ROLE_EDITOR
 from app.services.product_problem_link_service import ProductProblemLinkService
 from app.services.product_problem_candidate_retrieval_service import ProductProblemCandidateRetrievalService
 
