@@ -166,6 +166,7 @@ def test_context_descriptor_clinical_anchor_and_safety_items_cannot_be_candidate
     blocked_items = [
         ("P04", "presentation", "PROBLEM_DESCRIPTOR_ONLY"),
         ("P18", "clinical_anchor", "PROBLEM_CLINICAL_ANCHOR_ONLY"),
+        ("P43", "presentation", "PROBLEM_BOUNDARY_OPEN"),
         ("P49", "presentation", "PROBLEM_SAFETY_REFERRAL_ONLY"),
         ("P51", "context", "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE"),
     ]
