@@ -7,6 +7,7 @@ from app.models.evidence import Evidence
 from app.models.product import Product
 from app.models.product_problem_link import ProductProblemLink
 from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
+from app.models.product_problem_link_po_authorization import ProductProblemLinkPOAuthorization
 from app.models.user_role import UserRole, ROLE_PO, ROLE_REVIEWER_QA
 from app.services.product_problem_link_service import ProductProblemLinkService
 from app.services.product_problem_link_review_service import ProductProblemLinkReviewService
@@ -244,3 +245,125 @@ def test_review_decision_storage_rejects_update_and_delete(db_session):
         decision_id=decision.decision_id
     ).one()
     assert persisted.reason == "Immutable storage boundary regression."
+
+
+def test_po_authorization_requires_separate_role_and_confirmed_review(client, db_session):
+    link = _link(db_session, "po-gate")
+    _grant(db_session, "po-owner", ROLE_PO)
+    payload = {
+        "decision": "AUTHORIZE_PILOT_SIGNAL",
+        "reason": "Owner authorization after independent QA review.",
+        "idempotency_key": "po-auth-before-review-001",
+    }
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json=payload, headers=_headers("po-owner"),
+    )
+    assert response.status_code == 422
+    assert db_session.query(ProductProblemLinkPOAuthorization).count() == 0
+
+
+def test_po_authorization_is_separate_immutable_and_never_sets_supported(client, db_session):
+    link = _link(db_session, "po-approved")
+    product = db_session.query(Product).filter(Product.product_id == link.product_id).one()
+    evidence = db_session.query(Evidence).filter(Evidence.evidence_id == link.evidence_id).one()
+    product.identity_status = "VERIFIED"
+    product.qa_verdict = "VALID"
+    product.status = "ACTIVE"
+    product.product_line = "OTHER"
+    evidence.qa_status = "VERIFIED"
+    link.variant = "NON_COLOR"
+    db_session.commit()
+
+    _grant(db_session, "qa-for-po", ROLE_REVIEWER_QA)
+    review = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Independent assessment review completed.",
+            "idempotency_key": "qa-confirm-for-po-001",
+        },
+        headers=_headers("qa-for-po"),
+    )
+    assert review.status_code == 201, review.text
+
+    _grant(db_session, "po-authorizer", ROLE_PO)
+    payload = {
+        "decision": "AUTHORIZE_PILOT_SIGNAL",
+        "reason": "PO authorizes controlled pilot signal evaluation only.",
+        "idempotency_key": "po-authorize-pilot-001",
+    }
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json=payload, headers=_headers("po-authorizer"),
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["actor_id"] == "po-authorizer"
+    assert body["actor_role"] == ROLE_PO
+    assert body["decision"] == "AUTHORIZE_PILOT_SIGNAL"
+
+    db_session.refresh(link)
+    assert link.relationship_status == "CANDIDATE"
+    assert db_session.query(ProductProblemLinkPOAuthorization).count() == 1
+
+    queue = client.get(
+        "/api/v1/product-problem-links/candidates?problem_id=P17",
+        headers=_headers("po-authorizer"),
+    )
+    assert queue.status_code == 200, queue.text
+    candidate = next(item for item in queue.json()["candidates"] if item["link_id"] == link.link_id)
+    assert candidate["review_status"] == "REVIEW_CONFIRMED"
+    assert candidate["po_authorization_status"] == "PILOT_SIGNAL_AUTHORIZED"
+    assert candidate["recommendation_eligible"] if "recommendation_eligible" in candidate else True
+    assert queue.json()["recommendation_eligible"] is False
+
+    history = client.get(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization-history",
+        headers=_headers("po-authorizer"),
+    )
+    assert history.status_code == 200
+    assert len(history.json()) == 1
+
+
+def test_po_authorization_rejects_reviewer_only_actor(client, db_session):
+    link = _link(db_session, "po-role")
+    _grant(db_session, "qa-not-po", ROLE_REVIEWER_QA)
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json={
+            "decision": "DENY_PILOT_SIGNAL",
+            "reason": "Reviewer cannot impersonate PO authorization.",
+            "idempotency_key": "po-role-denial-001",
+        },
+        headers=_headers("qa-not-po"),
+    )
+    assert response.status_code == 403
+    assert db_session.query(ProductProblemLinkPOAuthorization).count() == 0
+
+
+def test_po_authorization_ledger_rejects_update_and_delete(db_session):
+    from app.services.product_problem_link_po_authorization_service import ProductProblemLinkPOAuthorizationService
+
+    link = _link(db_session, "po-immutable")
+    row = ProductProblemLinkPOAuthorizationService(db_session).submit(
+        link_id=link.link_id,
+        decision="DENY_PILOT_SIGNAL",
+        reason="Immutable PO ledger test.",
+        idempotency_key="po-immutable-key-001",
+        actor_id="po-immutable-actor",
+        actor_roles={ROLE_PO},
+    )
+    db_session.commit()
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('UPDATE "ProductProblemLinkPOAuthorization" SET reason = :reason WHERE authorization_id = :id'),
+            {"reason": "tampered", "id": row.authorization_id},
+        )
+    db_session.rollback()
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('DELETE FROM "ProductProblemLinkPOAuthorization" WHERE authorization_id = :id'),
+            {"id": row.authorization_id},
+        )
+    db_session.rollback()
