@@ -144,6 +144,26 @@ def test_retrieval_uses_latest_revision_and_hides_superseded_candidate(db_sessio
     assert result["candidate_count"] == 0
 
 
+def test_retrieval_marks_legacy_context_candidate_as_problem_blocked(db_session):
+    product, evidence, link, _ = _seed(db_session, "legacy-context")
+    # Simulate a legacy/manual row that bypassed current write validation.
+    link.problem_id = "P51"
+    link.relationship_role = "context"
+    db_session.flush()
+
+    result = ProductProblemCandidateRetrievalService(db_session).retrieve("P51")
+
+    assert result["candidate_count"] == 1
+    candidate = result["candidates"][0]
+    assert candidate["problem_gate_status"] == "BLOCKED"
+    assert candidate["problem_gate_blockers"] == [
+        "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE"
+    ]
+    assert candidate["review_gate"] == "HUMAN_REVIEW_ONLY"
+    assert candidate["product_id"] == product.product_id
+    assert candidate["evidence_id"] == evidence.evidence_id
+
+
 def test_retrieval_rejects_p22_context_only_and_invalid_problem_ids(db_session):
     service = ProductProblemCandidateRetrievalService(db_session)
     with pytest.raises(ValidationError, match="P22 is Context/reference only"):
