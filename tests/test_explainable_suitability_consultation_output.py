@@ -109,7 +109,33 @@ def test_candidate_with_clear_gates_still_requires_human_review(db_session):
     candidate = result["candidates"][0]
     assert candidate["suitability_status"] == "HUMAN_REVIEW_REQUIRED"
     assert candidate["product_gate_blockers"] == []
+    assert candidate["problem_gate_blockers"] == []
+    assert candidate["problem_gate_status"] == "REVIEWABLE_NOT_APPROVED"
     assert candidate["relationship_status"] == "CANDIDATE"
+    assert candidate["recommendation_eligible"] is False
+
+
+def test_context_only_legacy_candidate_is_blocked_from_suitability(db_session):
+    _product, _evidence, link = _seed_candidate(
+        db_session,
+        suffix="legacy-context",
+        product_state="ACTIVE",
+        qa="VALID",
+        identity="VERIFIED",
+        evidence_qa="VERIFIED",
+        variant="NON_COLOR",
+    )
+    # Simulate a pre-policy row so the read-side gate is independently tested.
+    link.problem_id = "P51"
+    link.relationship_role = "context"
+    db_session.flush()
+
+    result = ExplainableSuitabilityService(db_session).evaluate("P51")
+
+    candidate = result["candidates"][0]
+    assert candidate["suitability_status"] == "BLOCKED"
+    assert candidate["problem_gate_status"] == "BLOCKED"
+    assert "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE" in candidate["problem_gate_blockers"]
     assert candidate["recommendation_eligible"] is False
 
 
