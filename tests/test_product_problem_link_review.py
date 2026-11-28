@@ -187,3 +187,22 @@ def test_review_payload_rejects_extra_fields(client, db_session):
     )
     assert response.status_code == 422
     assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
+
+
+
+def test_non_candidate_assessment_cannot_enter_human_review_queue(client, db_session):
+    link = _link(db_session, "6")
+    link.relationship_status = "DEFERRED"
+    db_session.commit()
+    _grant(db_session, "reviewer-noncandidate", ROLE_REVIEWER_QA)
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Deferred assessment must be reassessed before review.",
+            "idempotency_key": "review-noncandidate-key-006",
+        },
+        headers=_headers("reviewer-noncandidate"),
+    )
+    assert response.status_code == 422
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
