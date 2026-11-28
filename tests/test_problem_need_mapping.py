@@ -193,3 +193,42 @@ def test_mapping_and_decision_ledgers_are_append_only(db_session):
             {"id": "PNMD-test"},
         )
     db_session.rollback()
+
+
+def test_p01_p02_mapping_cannot_be_po_accepted_while_source_status_is_deferred(client, db_session):
+    _grant(db_session, "mapping-editor-p01", ROLE_EDITOR)
+    _grant(db_session, "mapping-reviewer-p01", ROLE_REVIEWER_QA)
+    _grant(db_session, "mapping-po-p01", ROLE_PO)
+    for problem_id, need_id in (("P01", "dry_skin"), ("P02", "dry_skin")):
+        created = client.post(
+            "/api/v1/product-problem-links/problem-need-mappings/",
+            json={
+                **_payload(f"mapping-{problem_id}-deferred-001"),
+                "problem_id": problem_id,
+                "canonical_need_id": need_id,
+                "problem_definition_ref": f"SKIN_PROBLEM_SPACE_MAP_V0.1.md#{problem_id}",
+            },
+            headers=_headers("mapping-editor-p01"),
+        )
+        assert created.status_code == 201, created.text
+        mapping_id = created.json()["mapping_id"]
+        reviewed = client.post(
+            f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+            json={
+                "decision": "CONFIRM_MAPPING",
+                "reason": "Reviewer confirms only the wording and evidence package, not Need eligibility.",
+                "idempotency_key": f"mapping-{problem_id}-review-001",
+            },
+            headers=_headers("mapping-reviewer-p01"),
+        )
+        assert reviewed.status_code == 201
+        accepted = client.post(
+            f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+            json={
+                "decision": "ACCEPT_MAPPING",
+                "reason": "Attempt to accept a deferred source Problem mapping.",
+                "idempotency_key": f"mapping-{problem_id}-po-accept-001",
+            },
+            headers=_headers("mapping-po-p01"),
+        )
+        assert accepted.status_code == 422
