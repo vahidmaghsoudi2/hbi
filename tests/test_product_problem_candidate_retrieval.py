@@ -164,6 +164,18 @@ def test_retrieval_marks_legacy_context_candidate_as_problem_blocked(db_session)
     assert candidate["evidence_id"] == evidence.evidence_id
 
 
+def test_skin_candidate_requires_verified_safety_minimum(db_session):
+    product, _evidence, _link, _ = _seed(db_session, "skin-safety")
+    product.product_line = "SKIN"
+    db_session.flush()
+
+    result = ProductProblemCandidateRetrievalService(db_session).retrieve("P17")
+
+    candidate = result["candidates"][0]
+    assert "PRODUCT_SKIN_SAFETY_MINIMUM_NOT_SATISFIED" in candidate["product_gate_blockers"]
+    assert candidate["product_gate_status"] == "BLOCKED"
+
+
 def test_retrieval_rejects_p22_context_only_and_invalid_problem_ids(db_session):
     service = ProductProblemCandidateRetrievalService(db_session)
     with pytest.raises(ValidationError, match="P22 is Context/reference only"):
