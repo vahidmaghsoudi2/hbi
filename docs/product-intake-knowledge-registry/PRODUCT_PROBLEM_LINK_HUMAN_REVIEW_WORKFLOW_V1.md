@@ -1,6 +1,6 @@
 # ProductProblemLink Human Review Workflow V1
 
-Status: design contract on the isolated consultation branch. This document does not enable `SUPPORTED`, alter RecommendationService, or authorize production deployment.
+Status: design contract plus first implementation slice on the isolated consultation branch. This does not enable `SUPPORTED`, alter RecommendationService, or authorize production deployment.
 
 ## 1. Purpose
 
@@ -139,4 +139,15 @@ No direct bridge is authorized by this design. If a later phase is approved, it 
 5. Run the full CI suite on the feature branch.
 6. Only after owner review, design the separate Problem-to-Need mapping and recommendation signal. Do not enable it as part of the review-ledger implementation.
 
-This document is a design contract only. It does not claim that the workflow has been implemented, that any product/problem relationship is supported, or that any recommendation is approved.
+The first implementation slice now includes an immutable review-decision table, authenticated submit/history endpoints, current-revision and candidate-only checks, actor-bound idempotency, and focused API tests. The complete reviewer UI, a separate PO pilot authorization step, Problem-to-Need mapping, and recommendation bridge remain unimplemented. CI must pass on the exact branch head before this implementation slice is considered verified. No product/problem relationship is marked SUPPORTED, and no recommendation is approved.
+
+
+## 11. Implemented first slice (branch verification pending)
+
+- Table: `ProductProblemLinkReviewDecision`, with one decision per exact `link_id`, immutable decision fields, unique idempotency key, actor/role, revision, reason, correlation ID, and timestamp.
+- API: `POST /api/v1/product-problem-links/{link_id}/review` and `GET /api/v1/product-problem-links/{link_id}/review-history`.
+- Submission is restricted to authenticated `Reviewer/QA` or `Admin`; the actor and role are resolved server-side.
+- Only current `CANDIDATE` assessments can enter the review queue. A predecessor with a successor is rejected.
+- Idempotent retries by the same actor and payload return the original decision. Reusing the key with different content or submitting a second decision for the same revision returns a conflict.
+- The review record is separate from assessment rows and does not mutate ProductProblemLink, ProductKnowledge, Problem Bank, Need, or Recommendation.
+- The table is registered in SQLAlchemy metadata and created additively by the existing `init_db/create_all` lifecycle. No local operational database migration has been executed by this work.
