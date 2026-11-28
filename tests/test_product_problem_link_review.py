@@ -9,6 +9,7 @@ from app.models.product_problem_link import ProductProblemLink
 from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
 from app.models.user_role import UserRole, ROLE_PO, ROLE_REVIEWER_QA
 from app.services.product_problem_link_service import ProductProblemLinkService
+from app.services.product_problem_link_review_service import ProductProblemLinkReviewService
 
 
 def _grant(db, subject, role):
