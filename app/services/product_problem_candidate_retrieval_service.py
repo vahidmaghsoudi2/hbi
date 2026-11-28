@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ValidationError
+from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
 from app.domain.skin_problem_candidate_policy import candidate_blocker
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
 from app.services.skin_safety_minimum_service import SkinSafetyMinimumService
@@ -60,6 +61,20 @@ class ProductProblemCandidateRetrievalService:
             raise ValidationError("variant filter must be COLOR or NON_COLOR.")
 
         rows = self.repository.list_latest_candidate_rows(problem_id)
+        link_ids = [link.link_id for link, _product, _evidence in rows]
+        review_rows = (
+            self.db.query(ProductProblemLinkReviewDecision)
+            .filter(ProductProblemLinkReviewDecision.link_id.in_(link_ids))
+            .all()
+            if link_ids else []
+        )
+        review_by_link = {row.link_id: row for row in review_rows}
+        review_status_by_decision = {
+            "CONFIRM_ASSESSMENT": "REVIEW_CONFIRMED",
+            "REQUEST_REVISION": "REVISION_REQUIRED",
+            "REJECT_ASSESSMENT": "REVIEW_REJECTED",
+            "DEFER_ASSESSMENT": "DEFERRED",
+        }
         candidates: List[Dict[str, Any]] = []
         excluded_integrity_count = 0
 
@@ -99,6 +114,7 @@ class ProductProblemCandidateRetrievalService:
             if (link.variant or "").strip().upper() == "UNKNOWN":
                 blockers.append("VARIANT_UNKNOWN")
 
+            review = review_by_link.get(link.link_id)
             candidates.append({
                 "link_id": link.link_id,
                 "product_id": product.product_id,
@@ -133,6 +149,11 @@ class ProductProblemCandidateRetrievalService:
                 "revision_no": link.revision_no,
                 "supersedes_link_id": link.supersedes_link_id,
                 "review_gate": "HUMAN_REVIEW_ONLY",
+                "review_status": review_status_by_decision.get(review.decision, "PENDING") if review else "PENDING",
+                "review_decision": review.decision if review else None,
+                "review_actor_id": review.actor_id if review else None,
+                "review_reason": review.reason if review else None,
+                "reviewed_at": review.timestamp if review else None,
                 "problem_gate_blockers": problem_blockers,
                 "problem_gate_status": "BLOCKED" if problem_blockers else "REVIEWABLE_NOT_APPROVED",
                 "product_gate_blockers": blockers,
