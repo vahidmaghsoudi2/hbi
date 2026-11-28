@@ -5,6 +5,7 @@ from app.core.exceptions import ValidationError
 from app.models.evidence import Evidence
 from app.models.product import Product
 from app.models.user_role import UserRole, ROLE_REVIEWER_QA
+from app.services.product_problem_link_review_service import ProductProblemLinkReviewService
 from app.services.product_problem_link_service import ProductProblemLinkService
 from app.services.product_problem_candidate_retrieval_service import (
     ProductProblemCandidateRetrievalService,
@@ -216,3 +217,29 @@ def test_candidate_retrieval_api_is_role_protected_and_read_only(client, db_sess
     assert body["candidates"][0]["product_market_region"] == "MEXICO"
     assert body["recommendation_eligible"] is False
     assert body["candidates"][0]["review_gate"] == "HUMAN_REVIEW_ONLY"
+
+
+
+def test_retrieval_projects_review_decision_without_granting_recommendation_eligibility(db_session):
+    _product, _evidence, link, _payload = _seed(db_session, "reviewed")
+    decision = ProductProblemLinkReviewService(db_session).submit(
+        link_id=link.link_id,
+        decision="CONFIRM_ASSESSMENT",
+        reason="Assessment is coherent for the next controlled review step.",
+        idempotency_key="retrieval-review-decision-001",
+        actor_id="reviewer-retrieval",
+        actor_roles={ROLE_REVIEWER_QA},
+    )
+    db_session.commit()
+
+    result = ProductProblemCandidateRetrievalService(db_session).retrieve("P17")
+
+    assert result["candidate_count"] == 1
+    candidate = next(row for row in result["candidates"] if row["link_id"] == link.link_id)
+    assert candidate["review_status"] == "REVIEW_CONFIRMED"
+    assert candidate["review_decision"] == "CONFIRM_ASSESSMENT"
+    assert candidate["review_actor_id"] == "reviewer-retrieval"
+    assert candidate["review_reason"] == decision.reason
+    assert candidate["reviewed_at"] is not None
+    assert candidate["review_gate"] == "HUMAN_REVIEW_ONLY"
+    assert result["recommendation_eligible"] is False
