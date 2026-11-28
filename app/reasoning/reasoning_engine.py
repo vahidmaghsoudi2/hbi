@@ -72,6 +72,7 @@ class ReasoningEngine:
                 "source_type": ev.get("source_type"),
                 "evidence_strength": ev.get("evidence_strength"),
                 "qa_status": ev.get("qa_status"),
+                "conflict_status": ev.get("conflict_status"),
             })
 
         # 2. Analyze / surface conflicts (OD-04 severity)
