@@ -15,6 +15,7 @@ import type {
   ProductDTO,
   ProductUpdateRequest,
 } from "../types/api";
+import { getProductLineOptions, getTemplatesForLine } from "../config/productTaxonomy";
 
 type Props = {
   token?: string | null;
@@ -24,14 +25,8 @@ type Props = {
   onCancelEdit?: () => void;
 };
 
-/** Product Line V1 — operator classification only; never inferred from text/category/AI. */
-const PRODUCT_LINE_OPTIONS = [
-  { value: "SKIN", label: "پوست (SKIN)" },
-  { value: "HAIR", label: "مو (HAIR)" },
-  { value: "BEAUTY", label: "زیبایی (BEAUTY)" },
-  { value: "TOOLS", label: "ابزار (TOOLS)" },
-  { value: "OTHER", label: "متفرقه (OTHER)" },
-] as const;
+/** Product lines from taxonomy config — operator classification only; never inferred. */
+const PRODUCT_LINE_OPTIONS = getProductLineOptions();
 
 const SKIN_TEMPLATES = [
   ["HYDRATING_MOISTURIZER", "آبرسان / مرطوب‌کننده", ["فرم محصول (سرم / ژل / کرم / لوسیون / امولسیون / نامشخص)", "بافت", "حس پوستی اعلام‌شده", "روز / شب / هر دو طبق منبع", "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)", "مواد جاذب رطوبت اعلام‌شده (مثل هیالورونیک اسید، فقط با منبع)", "مواد نرم‌کننده اعلام‌شده (فقط با منبع)", "مواد کاهنده تبخیر آب اعلام‌شده (فقط با منبع)", "نقش ترکیبات در حفظ رطوبت (تفسیر علمی با منبع مستقل)", "فهرست INCI کامل یا جزئی و نسخه/بازار", "عطر / الکل طبق INCI همین نسخه"]],
