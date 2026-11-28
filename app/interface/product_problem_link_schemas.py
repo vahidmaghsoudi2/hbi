@@ -96,6 +96,11 @@ class ProductProblemCandidateItem(BaseModel):
     revision_no: Optional[int] = None
     supersedes_link_id: Optional[str] = None
     review_gate: Literal["HUMAN_REVIEW_ONLY"]
+    review_status: Literal["PENDING", "REVIEW_CONFIRMED", "REVISION_REQUIRED", "REVIEW_REJECTED", "DEFERRED"]
+    review_decision: Optional[str] = None
+    review_actor_id: Optional[str] = None
+    review_reason: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
     problem_gate_blockers: list[str]
     problem_gate_status: Literal["BLOCKED", "REVIEWABLE_NOT_APPROVED"]
     product_gate_blockers: list[str]
