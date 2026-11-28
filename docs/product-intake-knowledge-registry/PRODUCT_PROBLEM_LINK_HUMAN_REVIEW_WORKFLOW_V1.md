@@ -166,3 +166,16 @@ The first implementation slice now includes an immutable review-decision table, 
 - SQLite triggers reject direct UPDATE and DELETE of PO authorization rows. History remains append-only; a revocation is a new event, not an edit.
 - Candidate Retrieval projects the latest PO disposition for reviewer visibility only. Global and per-candidate recommendation eligibility remain false; RecommendationService is unchanged.
 - This authorization is permission to evaluate a bounded future pilot signal, not a production recommendation approval, ProductProblemLink `SUPPORTED` state, Product activation, or a database migration.
+
+
+
+## 13. Versioned Problem-to-Need mapping registry (implemented on branch)
+
+- Added immutable `ProblemNeedMapping` proposals with a stable mapping key, sequential mapping version, exact P-code, source Problem Map version, canonical Need ID/surface, accountable owner, authenticated proposal actor, rationale, and evidence reference.
+- Added a separate append-only `ProblemNeedMappingDecision` ledger. Reviewer/QA decisions (`CONFIRM_MAPPING`, `REQUEST_REVISION`, `REJECT_MAPPING`, `DEFER_MAPPING`) are separate from PO decisions (`ACCEPT_MAPPING`, `PO_REJECT_MAPPING`, `PO_DEFER_MAPPING`, `REVOKE_MAPPING`). PO acceptance requires an independent `CONFIRM_MAPPING` decision on the exact current mapping version.
+- Stale mapping versions cannot receive decisions. Revisions create a new immutable version; earlier versions and decisions remain auditable. Both ledgers reject SQLite UPDATE and DELETE operations.
+- Mapping targets are restricted to the existing deterministic `CANONICAL_NEEDS` vocabulary; unknown target IDs are rejected. P04/P22/P51 and items blocked by the current structural candidate policy cannot enter this ordinary mapping proposal path.
+- No Problem-to-Need mappings are pre-populated or inferred from wording. The registry starts empty. A proposal requires an accountable owner, explicit rationale, source Map version, exact Problem reference, evidence reference, and idempotency key.
+- A PO-accepted mapping means only that the specified relation has passed this mapping workflow. It does **not** accept the underlying Problem medically, create/accept a canonical Need, establish treatment efficacy, set ProductProblemLink `SUPPORTED`, activate products, or authorize RecommendationService.
+- RecommendationService, Need normalization behavior, scoring, ProductKnowledge, and candidate eligibility are unchanged. The mapping registry is not read by recommendation or candidate-retrieval paths.
+- The tables are registered through SQLAlchemy metadata and are created additively by the existing `init_db/create_all` lifecycle. No operational database migration or runtime database change has been executed by this work.
