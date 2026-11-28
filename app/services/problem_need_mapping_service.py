@@ -22,7 +22,7 @@ class ProblemNeedMappingService:
         "CONFIRM_MAPPING", "REQUEST_REVISION", "REJECT_MAPPING", "DEFER_MAPPING",
     })
     PO_DECISIONS = frozenset({
-        "ACCEPT_MAPPING", "REJECT_MAPPING", "DEFER_MAPPING", "REVOKE_MAPPING",
+        "ACCEPT_MAPPING", "PO_REJECT_MAPPING", "PO_DEFER_MAPPING", "REVOKE_MAPPING",
     })
     STATUS = {
         "CONFIRM_MAPPING": "REVIEW_CONFIRMED",
@@ -184,13 +184,15 @@ class ProblemNeedMappingService:
 
         latest = self._latest_decision(mapping_id)
         latest_decision = latest.decision if latest else None
+        if latest_decision == "ACCEPT_MAPPING" and decision in self.REVIEW_DECISIONS:
+            raise ValidationError("An accepted mapping must be revoked before a new reviewer disposition.")
         if decision == "ACCEPT_MAPPING" and latest_decision != "CONFIRM_MAPPING":
             raise ValidationError("PO acceptance requires a prior CONFIRM_MAPPING reviewer decision on this exact version.")
         if decision == "REVOKE_MAPPING" and latest_decision != "ACCEPT_MAPPING":
             raise ValidationError("REVOKE_MAPPING requires a currently PO-accepted mapping.")
         if decision == "ACCEPT_MAPPING" and latest_decision == "ACCEPT_MAPPING":
             raise ConflictError("This mapping version is already PO-accepted.")
-        if decision in {"REJECT_MAPPING", "DEFER_MAPPING"} and latest_decision == "ACCEPT_MAPPING":
+        if decision in {"PO_REJECT_MAPPING", "PO_DEFER_MAPPING"} and latest_decision == "ACCEPT_MAPPING":
             raise ValidationError("An accepted mapping must be revoked, not overwritten by a new disposition.")
 
         row = ProblemNeedMappingDecision(
