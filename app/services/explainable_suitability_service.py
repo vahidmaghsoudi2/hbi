@@ -17,6 +17,7 @@ from app.repositories.recommendation_repository import RecommendationRepository
 from app.services.product_problem_candidate_retrieval_service import (
     ProductProblemCandidateRetrievalService,
 )
+from app.services.skin_safety_minimum_service import SkinSafetyMinimumService
 
 
 _BLOCKER_EXPLANATIONS = {
@@ -177,6 +178,11 @@ class ExplainableSuitabilityService:
         """
         if product is None:
             return False
+        if (product.product_line or "").strip().upper() == "SKIN":
+            if not SkinSafetyMinimumService(self.db).evaluate(
+                product.product_id
+            ).satisfied:
+                return False
         if (product.identity_status or "").strip().upper() != "VERIFIED":
             return False
         if (product.qa_verdict or "").strip().upper() != "VALID":
