@@ -945,7 +945,7 @@ export default function ProductIntakePanel({
               id="product-line-select"
               className="pro-input"
               value={draft.product_line}
-              onChange={(e) => { setField("product_line", e.target.value); if (e.target.value !== "SKIN") setSkinTemplate(""); }}
+              onChange={(e) => { setField("product_line", e.target.value); setSkinTemplate(""); }}
               required={!editing}
             >
               <option value="">— انتخاب لاین —</option>
@@ -1025,24 +1025,29 @@ export default function ProductIntakePanel({
         </div>
       </fieldset>
 
-      {draft.product_line === "SKIN" && (
+      {draft.product_line && getTemplatesForLine(draft.product_line).length > 0 && (
         <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
-          <legend>۳) قالب ثابت محصول پوست (V1)</legend>
+          <legend>۳) قالب / زیرگروه محصول</legend>
           <p className="pro-lead">
             این مسیر فقط برای هفت محصول موجودِ ماتریس فعال است. هر باکسِ پرشده با منبع به‌صورت پیش‌نویس پژوهشی ثبت می‌شود؛
             فقط باکس‌هایی که نگاشت معنایی معتبر دارند field می‌گیرند. «سایر ویژگی‌ها» با field خالی و claim_type=UNKNOWN ذخیره می‌شود.
             این مسیر محصول نمی‌سازد و QA را تأیید نمی‌کند.
           </p>
-          <label className="pro-label" htmlFor="skin-template">قالب محصول پوست</label>
-          <select id="skin-template" className="pro-input" value={isApprovedSevenProduct ? selectedSkinTemplate : skinTemplate} onChange={(e) => setSkinTemplate(e.target.value)} disabled={isApprovedSevenProduct}>
+          <label className="pro-label" htmlFor="form-template">قالب محصول</label>
+          <select id="form-template" className="pro-input" value={draft.product_line === "SKIN" && isApprovedSevenProduct ? selectedSkinTemplate : skinTemplate} onChange={(e) => setSkinTemplate(e.target.value)} disabled={draft.product_line === "SKIN" && isApprovedSevenProduct}>
             <option value="">— انتخاب قالب —</option>
-            {SKIN_TEMPLATES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {getTemplatesForLine(draft.product_line).map((t) => (
+              <option key={t.code} value={t.code}>{t.labelFa}</option>
+            ))}
           </select>
-          {isApprovedSevenProduct && (
-            <p className="pro-lead">قالب این محصول از ماتریس مصوب هفت محصول تعیین شده است؛ برای جلوگیری از ثبت در قالب اشتباه، انتخاب قالب قفل است.</p>
+          {draft.product_line === "SKIN" && isApprovedSevenProduct && (
+            <p className="pro-lead">قالب این محصول از ماتریس مصوب هفت محصول تعیین شده و قفل است.</p>
           )}
-          {!isApprovedSevenProduct && (
-            <p className="pro-lead">ثبت باکس‌های این مسیر فعلاً فقط برای هفت شناسهٔ مصوب فعال است.</p>
+          {draft.product_line === "SKIN" && !isApprovedSevenProduct && (
+            <p className="pro-lead">ثبت باکس‌های Evidence پوست فعلاً فقط برای هفت شناسهٔ مصوب فعال است.</p>
+          )}
+          {draft.product_line !== "SKIN" && (
+            <p className="pro-lead">با انتخاب قالب، زیرگروه این لاین مشخص می‌شود. باکس‌های تخصصی لاین‌های غیرپوست به‌تدریج اضافه می‌شوند.</p>
           )}
 
           <div className="pro-grid-2" style={{ marginTop: "0.75rem" }}>
