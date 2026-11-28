@@ -1,0 +1,195 @@
+import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from app.core.auth import create_access_token
+from app.models.problem_need_mapping import ProblemNeedMapping
+from app.models.problem_need_mapping_decision import ProblemNeedMappingDecision
+from app.models.user_role import UserRole, ROLE_EDITOR, ROLE_PO, ROLE_REVIEWER_QA
+
+
+def _grant(db, subject, role):
+    db.add(UserRole(user_role_id=f"PNM-{subject}-{role}", subject_id=subject, role=role))
+    db.commit()
+
+
+def _headers(subject):
+    return {"Authorization": f"Bearer {create_access_token({'sub': subject})}"}
+
+
+def _payload(key="problem-need-map-001"):
+    return {
+        "problem_id": "P03",
+        "problem_definition_ref": "SKIN_PROBLEM_SPACE_MAP_V0.1.md#P03",
+        "canonical_need_id": "oil_control",
+        "source_problem_map_version": "SKIN_PROBLEM_SPACE_MAP_V0.1",
+        "owner": "Skin Consultation Product Owner",
+        "rationale": "Proposed mapping for human review only; no Need or recommendation authorization is implied.",
+        "evidence_reference": "Map V0.1 §S02 P03; supporting source review remains required.",
+        "idempotency_key": key,
+    }
+
+
+def test_mapping_requires_reviewer_confirmation_then_separate_po_acceptance(client, db_session):
+    _grant(db_session, "mapping-editor", ROLE_EDITOR)
+    created = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=_payload(), headers=_headers("mapping-editor"),
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["mapping_version"] == 1
+    assert body["mapping_status"] == "PENDING_REVIEW"
+
+    _grant(db_session, "mapping-po", ROLE_PO)
+    premature = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{body['mapping_id']}/decisions",
+        json={
+            "decision": "ACCEPT_MAPPING",
+            "reason": "Attempted acceptance before independent review.",
+            "idempotency_key": "mapping-po-premature-001",
+        },
+        headers=_headers("mapping-po"),
+    )
+    assert premature.status_code == 422
+
+    _grant(db_session, "mapping-reviewer", ROLE_REVIEWER_QA)
+    reviewed = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{body['mapping_id']}/decisions",
+        json={
+            "decision": "CONFIRM_MAPPING",
+            "reason": "The proposed relation is coherent for the controlled mapping review.",
+            "idempotency_key": "mapping-review-confirm-001",
+        },
+        headers=_headers("mapping-reviewer"),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+
+    accepted = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{body['mapping_id']}/decisions",
+        json={
+            "decision": "ACCEPT_MAPPING",
+            "reason": "PO accepts this exact mapping version for the governed mapping registry only.",
+            "idempotency_key": "mapping-po-accept-001",
+        },
+        headers=_headers("mapping-po"),
+    )
+    assert accepted.status_code == 201, accepted.text
+    projection = client.get(
+        f"/api/v1/product-problem-links/problem-need-mappings/{body['mapping_id']}",
+        headers=_headers("mapping-po"),
+    )
+    assert projection.status_code == 200
+    assert projection.json()["mapping_status"] == "PO_ACCEPTED"
+    assert projection.json()["canonical_need_id"] == "oil_control"
+
+    # Acceptance is not a recommendation gate or a mutation of the Need vocabulary.
+    assert "SUPPORTED" not in projection.json()
+    assert db_session.query(ProblemNeedMapping).count() == 1
+    assert db_session.query(ProblemNeedMappingDecision).count() == 2
+
+
+def test_mapping_rejects_non_po_acceptance_and_structural_exclusions(client, db_session):
+    _grant(db_session, "mapping-editor-2", ROLE_EDITOR)
+    for problem_id in ("P04", "P22", "P51", "P06", "P49"):
+        response = client.post(
+            "/api/v1/product-problem-links/problem-need-mappings/",
+            json={**_payload(f"mapping-block-{problem_id}-001"), "problem_id": problem_id},
+            headers=_headers("mapping-editor-2"),
+        )
+        assert response.status_code == 422, (problem_id, response.text)
+
+    created = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=_payload("mapping-role-check-001"),
+        headers=_headers("mapping-editor-2"),
+    )
+    assert created.status_code == 201
+    _grant(db_session, "mapping-not-po", ROLE_REVIEWER_QA)
+    denied = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{created.json()['mapping_id']}/decisions",
+        json={
+            "decision": "ACCEPT_MAPPING",
+            "reason": "Reviewer cannot act as PO.",
+            "idempotency_key": "mapping-not-po-accept-001",
+        },
+        headers=_headers("mapping-not-po"),
+    )
+    assert denied.status_code == 422
+
+
+def test_mapping_revisions_are_versioned_and_old_revision_cannot_be_decided(client, db_session):
+    _grant(db_session, "mapping-editor-3", ROLE_EDITOR)
+    first = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=_payload("mapping-version-001"), headers=_headers("mapping-editor-3"),
+    )
+    assert first.status_code == 201, first.text
+    second = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json={**_payload("mapping-version-002"), "rationale": "Revised rationale with additional source-bound distinctions for a new mapping revision."},
+        headers=_headers("mapping-editor-3"),
+    )
+    assert second.status_code == 201, second.text
+    assert second.json()["mapping_version"] == 2
+
+    _grant(db_session, "mapping-reviewer-3", ROLE_REVIEWER_QA)
+    stale = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{first.json()['mapping_id']}/decisions",
+        json={
+            "decision": "CONFIRM_MAPPING",
+            "reason": "Attempt to confirm an obsolete mapping version.",
+            "idempotency_key": "mapping-stale-review-001",
+        },
+        headers=_headers("mapping-reviewer-3"),
+    )
+    assert stale.status_code == 409
+
+
+def test_mapping_and_decision_ledgers_are_append_only(db_session):
+    from app.services.problem_need_mapping_service import ProblemNeedMappingService
+    from app.models.user_role import ROLE_EDITOR
+
+    service = ProblemNeedMappingService(db_session)
+    mapping = service.create(**{
+        **_payload("mapping-immutable-001"),
+        "actor_id": "mapping-owner",
+        "actor_roles": {ROLE_EDITOR},
+    })
+    mapping_id = mapping["mapping_id"]
+    db_session.commit()
+
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('UPDATE "ProblemNeedMapping" SET rationale = :r WHERE mapping_id = :id'),
+            {"r": "tampered", "id": mapping_id},
+        )
+    db_session.rollback()
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('DELETE FROM "ProblemNeedMapping" WHERE mapping_id = :id'),
+            {"id": mapping_id},
+        )
+    db_session.rollback()
+
+    row = db_session.query(ProblemNeedMapping).filter_by(mapping_id=mapping_id).one()
+    db_session.add(ProblemNeedMappingDecision(
+        decision_id="PNMD-test", mapping_id=mapping_id, mapping_key=row.mapping_key,
+        mapping_version=1, actor_id="reviewer", actor_role=ROLE_REVIEWER_QA,
+        decision="CONFIRM_MAPPING", reason="Immutable decision test reason.",
+        idempotency_key="mapping-decision-immutable-001",
+        request_fingerprint="fingerprint", correlation_id="mapping-decision-immutable-001",
+    ))
+    db_session.commit()
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('UPDATE "ProblemNeedMappingDecision" SET reason = :r WHERE decision_id = :id'),
+            {"r": "tampered", "id": "PNMD-test"},
+        )
+    db_session.rollback()
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text('DELETE FROM "ProblemNeedMappingDecision" WHERE decision_id = :id'),
+            {"id": "PNMD-test"},
+        )
+    db_session.rollback()
