@@ -324,6 +324,32 @@ def test_po_authorization_is_separate_immutable_and_never_sets_supported(client,
     assert history.status_code == 200
     assert len(history.json()) == 1
 
+    revoked = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json={
+            "decision": "REVOKE_PILOT_SIGNAL",
+            "reason": "Pilot signal permission is withdrawn pending renewed review.",
+            "idempotency_key": "po-revoke-pilot-001",
+        },
+        headers=_headers("po-authorizer"),
+    )
+    assert revoked.status_code == 201, revoked.text
+    queue_after_revoke = client.get(
+        "/api/v1/product-problem-links/candidates?problem_id=P17",
+        headers=_headers("po-authorizer"),
+    )
+    revoked_candidate = next(
+        item for item in queue_after_revoke.json()["candidates"]
+        if item["link_id"] == link.link_id
+    )
+    assert revoked_candidate["po_authorization_status"] == "PILOT_SIGNAL_REVOKED"
+    assert queue_after_revoke.json()["recommendation_eligible"] is False
+    history_after_revoke = client.get(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization-history",
+        headers=_headers("po-authorizer"),
+    )
+    assert len(history_after_revoke.json()) == 2
+
 
 def test_po_authorization_rejects_reviewer_only_actor(client, db_session):
     link = _link(db_session, "po-role")
