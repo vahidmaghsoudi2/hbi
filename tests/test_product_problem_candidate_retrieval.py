@@ -239,6 +239,7 @@ def test_retrieval_projects_review_decision_without_granting_recommendation_elig
     assert candidate["review_status"] == "REVIEW_CONFIRMED"
     assert candidate["review_decision"] == "CONFIRM_ASSESSMENT"
     assert candidate["review_actor_id"] == "reviewer-retrieval"
+    assert candidate["review_actor_role"] == ROLE_REVIEWER_QA
     assert candidate["review_reason"] == decision.reason
     assert candidate["reviewed_at"] is not None
     assert candidate["review_gate"] == "HUMAN_REVIEW_ONLY"
