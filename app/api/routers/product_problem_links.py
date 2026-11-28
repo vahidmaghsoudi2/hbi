@@ -21,7 +21,13 @@ from app.interface.product_problem_link_review_schemas import (
     ProductProblemLinkReviewSubmit, ProductProblemLinkReviewResponse,
 )
 from app.services.product_problem_link_review_service import ProductProblemLinkReviewService
-from app.models.user_role import ROLE_ADMIN, ROLE_PO, ROLE_REVIEWER_QA
+from app.models.user_role import ROLE_ADMIN, ROLE_PO, ROLE_REVIEWER_QA, ROLE_EDITOR
+from app.interface.problem_need_mapping_schemas import (
+    ProblemNeedMappingCreate, ProblemNeedMappingDecisionSubmit,
+    ProblemNeedMappingResponse, ProblemNeedMappingDecisionResponse,
+)
+from app.services.problem_need_mapping_service import ProblemNeedMappingService
+from app.models.user_role import ROLE_EDITOR
 from app.services.product_problem_link_service import ProductProblemLinkService
 from app.services.product_problem_candidate_retrieval_service import ProductProblemCandidateRetrievalService
 
@@ -327,3 +333,146 @@ async def get_product_problem_link_review_history(
     except (NotFoundError, ValidationError, ConflictError) as exc:
         _raise_http_domain_error(exc)
     return [ProductProblemLinkReviewResponse.model_validate(row) for row in records]
+
+
+@router.post(
+    "/problem-need-mappings/",
+    response_model=ProblemNeedMappingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_problem_need_mapping(
+    payload: ProblemNeedMappingCreate,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_EDITOR, ROLE_PO, ROLE_ADMIN)),
+):
+    """Create an immutable mapping proposal; no Need or recommendation is approved."""
+    subject_id, roles = auth
+    try:
+        projection = ProblemNeedMappingService(db).create(
+            **payload.model_dump(), actor_id=subject_id, actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "problem_need_mapping_create",
+            customer_id=subject_id,
+            path="/api/v1/product-problem-links/problem-need-mappings/",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles)},
+        )
+        _raise_http_domain_error(exc)
+    audit_event(
+        "problem_need_mapping_create",
+        customer_id=subject_id,
+        path="/api/v1/product-problem-links/problem-need-mappings/",
+        outcome="ok",
+        detail=projection["mapping_id"],
+        extra={
+            "actor_role": sorted(roles),
+            "problem_id": projection["problem_id"],
+            "canonical_need_id": projection["canonical_need_id"],
+            "mapping_version": projection["mapping_version"],
+        },
+    )
+    return ProblemNeedMappingResponse.model_validate(projection)
+
+
+@router.get(
+    "/problem-need-mappings/",
+    response_model=List[ProblemNeedMappingResponse],
+)
+async def list_problem_need_mappings(
+    problem_id: Optional[str] = Query(default=None, min_length=3, max_length=3, pattern=r"^P\d{2}$"),
+    canonical_need_id: Optional[str] = Query(default=None, min_length=1, max_length=64),
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN, ROLE_EDITOR)),
+):
+    if not problem_id and not canonical_need_id:
+        raise HTTPException(status_code=422, detail="Provide problem_id or canonical_need_id.")
+    rows = ProblemNeedMappingService(db).list(
+        problem_id=problem_id, canonical_need_id=canonical_need_id,
+    )
+    return [ProblemNeedMappingResponse.model_validate(row) for row in rows]
+
+
+@router.get(
+    "/problem-need-mappings/{mapping_id}",
+    response_model=ProblemNeedMappingResponse,
+)
+async def get_problem_need_mapping(
+    mapping_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN, ROLE_EDITOR)),
+):
+    try:
+        result = ProblemNeedMappingService(db).get(mapping_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return ProblemNeedMappingResponse.model_validate(result)
+
+
+@router.post(
+    "/problem-need-mappings/{mapping_id}/decisions",
+    response_model=ProblemNeedMappingDecisionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def decide_problem_need_mapping(
+    mapping_id: str,
+    payload: ProblemNeedMappingDecisionSubmit,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
+):
+    subject_id, roles = auth
+    try:
+        record = ProblemNeedMappingService(db).decide(
+            mapping_id=mapping_id,
+            **payload.model_dump(),
+            actor_id=subject_id,
+            actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "problem_need_mapping_decision",
+            customer_id=subject_id,
+            path=f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles), "mapping_id": mapping_id},
+        )
+        _raise_http_domain_error(exc)
+    audit_event(
+        "problem_need_mapping_decision",
+        customer_id=subject_id,
+        path=f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        outcome="ok",
+        detail=record.decision_id,
+        extra={
+            "actor_role": record.actor_role,
+            "mapping_id": record.mapping_id,
+            "mapping_version": record.mapping_version,
+            "decision": record.decision,
+        },
+    )
+    return ProblemNeedMappingDecisionResponse.model_validate(record)
+
+
+@router.get(
+    "/problem-need-mappings/{mapping_id}/history",
+)
+async def get_problem_need_mapping_history(
+    mapping_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN, ROLE_EDITOR)),
+):
+    try:
+        result = ProblemNeedMappingService(db).history(mapping_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return {
+        "mappings": [ProblemNeedMappingResponse.model_validate(row).model_dump(mode="json") for row in result["mappings"]],
+        "decisions": [ProblemNeedMappingDecisionResponse.model_validate(row).model_dump(mode="json") for row in result["decisions"]],
+    }
