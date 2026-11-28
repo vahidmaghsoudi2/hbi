@@ -154,3 +154,15 @@ The first implementation slice now includes an immutable review-decision table, 
 - SQLite storage triggers reject direct `UPDATE` and `DELETE` operations on review-decision rows; the metadata lifecycle installs the guards in fresh/test and initialized SQLite databases.
 - Candidate queue projection includes reviewer identity, server-resolved role, reason, and timestamp while keeping the global `recommendation_eligible=false` contract.
 - The table is registered in SQLAlchemy metadata and created additively by the existing `init_db/create_all` lifecycle. No local operational database migration has been executed by this work.
+
+
+
+## 12. Separate Product Owner authorization ledger (implemented on branch)
+
+- Added `ProductProblemLinkPOAuthorization` as a separate append-only ledger. It records `AUTHORIZE_PILOT_SIGNAL`, `DENY_PILOT_SIGNAL`, or `REVOKE_PILOT_SIGNAL` against the exact current `link_id` and `revision_no`.
+- The submission endpoint requires a server-resolved `PO` role; Reviewer/QA alone cannot submit a PO disposition.
+- `AUTHORIZE_PILOT_SIGNAL` requires a prior `CONFIRM_ASSESSMENT` decision for the same assessment revision and a clear current candidate projection with no product/problem blockers.
+- Every disposition records authenticated actor, role, reason, timestamp, idempotency key, fingerprint, and correlation ID. Repeated idempotency requests are safe; conflicting reuse is rejected.
+- SQLite triggers reject direct UPDATE and DELETE of PO authorization rows. History remains append-only; a revocation is a new event, not an edit.
+- Candidate Retrieval projects the latest PO disposition for reviewer visibility only. Global and per-candidate recommendation eligibility remain false; RecommendationService is unchanged.
+- This authorization is permission to evaluate a bounded future pilot signal, not a production recommendation approval, ProductProblemLink `SUPPORTED` state, Product activation, or a database migration.
