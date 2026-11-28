@@ -334,8 +334,6 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         without changing eligibility, scoring, ranking, or gate behavior.
         """
         product_unknowns = product_unknowns or []
-        if any(u.get("gate") == "SKIN_SAFETY_MINIMUM" for u in product_unknowns):
-            return "SKIN_SAFETY_MINIMUM_NOT_SATISFIED"
         if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in product_unknowns):
             return "CRITICAL_PRODUCT_UNKNOWN"
         if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in decision_state.get("unknowns", [])):
@@ -351,6 +349,8 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             return "HIGH_CRITICAL_CONFLICT"
         if engine_result.get("conflicts"):
             return "EVIDENCE_CONFLICT_REVIEW_REQUIRED"
+        if any(u.get("gate") == "SKIN_SAFETY_MINIMUM" for u in product_unknowns):
+            return "SKIN_SAFETY_MINIMUM_NOT_SATISFIED"
         if not decision_state.get("needs"):
             return "NO_CANONICAL_NEED"
         db = getattr(self, "db", None)
@@ -494,7 +494,10 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             product_conflicts = list(engine_result.get("conflicts", []))
             skin_safety = (
                 self.skin_safety.evaluate(product.product_id)
-                if (getattr(product, "product_line", None) or "").strip().upper() == "SKIN"
+                if (
+                    (case_type or "").strip().upper() == "SKIN"
+                    and (getattr(product, "product_line", None) or "").strip().upper() == "SKIN"
+                )
                 else None
             )
             if skin_safety is not None and not skin_safety.satisfied:
