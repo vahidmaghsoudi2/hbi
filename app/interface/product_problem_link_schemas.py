@@ -96,6 +96,8 @@ class ProductProblemCandidateItem(BaseModel):
     revision_no: Optional[int] = None
     supersedes_link_id: Optional[str] = None
     review_gate: Literal["HUMAN_REVIEW_ONLY"]
+    problem_gate_blockers: list[str]
+    problem_gate_status: Literal["BLOCKED", "REVIEWABLE_NOT_APPROVED"]
     product_gate_blockers: list[str]
     product_gate_status: Literal["BLOCKED", "REVIEWABLE_NOT_APPROVED"]
 
