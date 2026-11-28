@@ -147,6 +147,7 @@ The first implementation slice now includes an immutable review-decision table, 
 - Table: `ProductProblemLinkReviewDecision`, with one decision per exact `link_id`, immutable decision fields, unique idempotency key, actor/role, revision, reason, correlation ID, and timestamp.
 - API: `POST /api/v1/product-problem-links/{link_id}/review` and `GET /api/v1/product-problem-links/{link_id}/review-history`.
 - Submission is restricted to authenticated `Reviewer/QA` or `Admin`; the actor and role are resolved server-side.
+- Candidate Retrieval projects the latest review state (`PENDING`, `REVIEW_CONFIRMED`, `REVISION_REQUIRED`, `REVIEW_REJECTED`, or `DEFERRED`) and reviewer attribution alongside each current candidate; this is a review status only, never recommendation eligibility.
 - Only current `CANDIDATE` assessments can enter the review queue. A predecessor with a successor is rejected.
 - Idempotent retries by the same actor and payload return the original decision. Reusing the key with different content or submitting a second decision for the same revision returns a conflict.
 - The review record is separate from assessment rows and does not mutate ProductProblemLink, ProductKnowledge, Problem Bank, Need, or Recommendation.
