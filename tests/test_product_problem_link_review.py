@@ -77,6 +77,8 @@ def test_reviewer_decision_is_append_only_and_does_not_approve_link(client, db_s
     assert body["actor_id"] == "reviewer-one"
     assert body["actor_role"] == ROLE_REVIEWER_QA
     assert body["decision"] == "CONFIRM_ASSESSMENT"
+    assert '"review_status": "PENDING"' in body["before_state"]
+    assert '"review_status": "CONFIRM_ASSESSMENT"' in body["after_state"]
 
     db_session.refresh(link)
     assert link.relationship_status == "CANDIDATE"
