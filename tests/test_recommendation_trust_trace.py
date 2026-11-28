@@ -16,6 +16,7 @@ def ev(
     qa_status="APPROVED",
     conflict_status="NONE",
     claim="Supports hydration",
+    market_region="MEXICO",
 ):
     return SimpleNamespace(
         evidence_id=evidence_id,
@@ -26,6 +27,7 @@ def ev(
         claim_type="BENEFIT",
         source_type="OFFICIAL_MANUFACTURER",
         source_reference="https://example.test/source",
+        market_region=market_region,
         evidence_strength="HIGH",
         evidence_status="SUPPORTED",
         qa_status=qa_status,
@@ -65,6 +67,21 @@ def test_approved_trace_is_supporting_and_pending_is_excluded():
     excluded = {item["evidence_id"]: item["exclusion_reason"] for item in result["excluded_evidence"]}
     assert excluded["E2"] == "QA_STATUS_PENDING"
     assert result["trace_integrity"]["status"] == "VALID"
+
+
+def test_trace_preserves_market_provenance_for_supporting_and_excluded_evidence():
+    recommendation = rec("MX", "UK")
+    result = RecommendationTrustTraceService(None).build(
+        recommendation,
+        evidences=[
+            ev("MX", market_region="MEXICO", qa_status="APPROVED"),
+            ev("UK", market_region="UK", qa_status="PENDING"),
+        ],
+    )
+
+    assert result["supporting_evidence"][0]["market_region"] == "MEXICO"
+    excluded = {item["evidence_id"]: item for item in result["excluded_evidence"]}
+    assert excluded["UK"]["market_region"] == "UK"
 
 
 def test_rejected_loser_never_returns_as_supporting():
