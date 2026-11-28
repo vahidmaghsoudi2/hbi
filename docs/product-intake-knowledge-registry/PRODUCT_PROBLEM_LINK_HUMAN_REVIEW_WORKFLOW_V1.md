@@ -151,4 +151,6 @@ The first implementation slice now includes an immutable review-decision table, 
 - Only current `CANDIDATE` assessments can enter the review queue. A predecessor with a successor is rejected.
 - Idempotent retries by the same actor and payload return the original decision. Reusing the key with different content or submitting a second decision for the same revision returns a conflict.
 - The review record is separate from assessment rows and does not mutate ProductProblemLink, ProductKnowledge, Problem Bank, Need, or Recommendation.
+- SQLite storage triggers reject direct `UPDATE` and `DELETE` operations on review-decision rows; the metadata lifecycle installs the guards in fresh/test and initialized SQLite databases.
+- Candidate queue projection includes reviewer identity, server-resolved role, reason, and timestamp while keeping the global `recommendation_eligible=false` contract.
 - The table is registered in SQLAlchemy metadata and created additively by the existing `init_db/create_all` lifecycle. No local operational database migration has been executed by this work.
