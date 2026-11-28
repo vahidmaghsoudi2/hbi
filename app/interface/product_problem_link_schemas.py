@@ -99,8 +99,16 @@ class ProductProblemCandidateItem(BaseModel):
     review_status: Literal["PENDING", "REVIEW_CONFIRMED", "REVISION_REQUIRED", "REVIEW_REJECTED", "DEFERRED"]
     review_decision: Optional[str] = None
     review_actor_id: Optional[str] = None
+    review_actor_role: Optional[str] = None
     review_reason: Optional[str] = None
     reviewed_at: Optional[datetime] = None
+    po_authorization_status: Literal[
+        "PENDING", "PILOT_SIGNAL_AUTHORIZED", "PILOT_SIGNAL_DENIED", "PILOT_SIGNAL_REVOKED"
+    ] = "PENDING"
+    po_authorization_decision: Optional[str] = None
+    po_authorization_actor_id: Optional[str] = None
+    po_authorization_reason: Optional[str] = None
+    po_authorized_at: Optional[datetime] = None
     problem_gate_blockers: list[str]
     problem_gate_status: Literal["BLOCKED", "REVIEWABLE_NOT_APPROVED"]
     product_gate_blockers: list[str]
