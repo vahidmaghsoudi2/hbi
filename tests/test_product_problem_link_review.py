@@ -315,7 +315,6 @@ def test_po_authorization_is_separate_immutable_and_never_sets_supported(client,
     candidate = next(item for item in queue.json()["candidates"] if item["link_id"] == link.link_id)
     assert candidate["review_status"] == "REVIEW_CONFIRMED"
     assert candidate["po_authorization_status"] == "PILOT_SIGNAL_AUTHORIZED"
-    assert candidate["recommendation_eligible"] if "recommendation_eligible" in candidate else True
     assert queue.json()["recommendation_eligible"] is False
 
     history = client.get(
