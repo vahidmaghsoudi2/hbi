@@ -113,6 +113,61 @@ class ExplainableSuitabilityService:
             return []
         return decoded if isinstance(decoded, list) else []
 
+    def _has_current_referenced_support(self, row, evidences) -> bool:
+        """Require the recommendation's own original supporting Evidence to remain valid."""
+        refs = self._read_json_list(getattr(row, "evidence_refs", None))
+        if not refs:
+            return False
+
+        by_id = {ev.evidence_id: ev for ev in evidences}
+        by_claim_id = {
+            ev.claim_id: ev for ev in evidences if getattr(ev, "claim_id", None)
+        }
+        has_referenced_support = False
+
+        for raw_ref in refs:
+            if isinstance(raw_ref, str):
+                ref_id = raw_ref
+                snapshot = {}
+            elif isinstance(raw_ref, dict):
+                ref_id = raw_ref.get("evidence_id") or raw_ref.get("claim_id")
+                snapshot = raw_ref
+            else:
+                return False
+
+            if not ref_id:
+                return False
+            evidence = by_id.get(ref_id) or by_claim_id.get(ref_id)
+            if evidence is None:
+                return False
+
+            original_qa = (snapshot.get("qa_status") or "").strip().upper()
+            original_conflict = (
+                (snapshot.get("conflict_status") or "").strip().upper() == "CONFLICT"
+                or (snapshot.get("claim_type") or "").strip().upper() == "CONFLICT"
+            )
+            was_supporting = (
+                original_qa in {"APPROVED", "VERIFIED"} and not original_conflict
+            ) if original_qa else (
+                (evidence.qa_status or "").strip().upper() in {"APPROVED", "VERIFIED"}
+                and (evidence.conflict_status or "").strip().upper() != "CONFLICT"
+                and (evidence.claim_type or "").strip().upper() != "CONFLICT"
+            )
+
+            if not was_supporting:
+                continue
+
+            current_qa = (evidence.qa_status or "").strip().upper()
+            current_conflict = (
+                (evidence.conflict_status or "").strip().upper() == "CONFLICT"
+                or (evidence.claim_type or "").strip().upper() == "CONFLICT"
+            )
+            if current_qa not in {"APPROVED", "VERIFIED"} or current_conflict:
+                return False
+            has_referenced_support = True
+
+        return has_referenced_support
+
     def _is_currently_eligible(self, row, product: Optional[Product]) -> bool:
         """Recheck mutable product, stock, and evidence gates at read time.
 
@@ -156,11 +211,10 @@ class ExplainableSuitabilityService:
             for ev in evidences
         ):
             return False
-        has_approved_evidence = any(
-            (ev.qa_status or "").strip().upper() in {"APPROVED", "VERIFIED"}
-            for ev in evidences
+        has_current_referenced_support = self._has_current_referenced_support(
+            row, evidences
         )
-        return has_approved_evidence and (row.evidence_score or 0.0) > 0.0
+        return has_current_referenced_support and (row.evidence_score or 0.0) > 0.0
 
     def consultation_output(self, case_id: str) -> Dict[str, Any]:
         """Return the visit context and only already-eligible persisted recommendations."""
