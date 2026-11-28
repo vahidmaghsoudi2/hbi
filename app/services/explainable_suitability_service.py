@@ -24,6 +24,7 @@ _BLOCKER_EXPLANATIONS = {
     "PRODUCT_IDENTITY_NOT_VERIFIED": "هویت محصول هنوز تأیید نشده است.",
     "PRODUCT_QA_NOT_VALID": "کنترل کیفیت محصول وضعیت معتبر ندارد.",
     "PRODUCT_NOT_ACTIVE": "چرخه عمر محصول اجازه عرضه فعال نمی‌دهد.",
+    "PRODUCT_SKIN_SAFETY_MINIMUM_NOT_SATISFIED": "حداقل شواهد تأییدشده درباره موارد منع مصرف و احتیاط محصول پوستی موجود نیست.",
     "EVIDENCE_NOT_VERIFIED": "شاهد متصل به این ادعا هنوز تأیید QA نشده است.",
     "EVIDENCE_CONFLICT": "برای شاهد یا ادعای متصل تعارض ثبت شده است.",
     "VARIANT_UNKNOWN": "نسخه یا نوع محصول برای این ارتباط مشخص نیست.",
