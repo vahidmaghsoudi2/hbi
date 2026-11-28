@@ -46,6 +46,7 @@ class RecommendationTrustTraceService:
             "claim_type": ev.claim_type,
             "source_type": ev.source_type,
             "source_reference": ev.source_reference,
+            "market_region": getattr(ev, "market_region", None),
             "evidence_strength": ev.evidence_strength,
             "evidence_status": ev.evidence_status,
             "qa_status": ev.qa_status,
