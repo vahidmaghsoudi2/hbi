@@ -36,7 +36,6 @@ class ProblemNeedMapping(Base):
 
     __table_args__ = (
         CheckConstraint("mapping_version >= 1", name="ck_problem_need_mapping_version"),
-        CheckConstraint("problem_id GLOB 'P[0-9][0-9]'", name="ck_problem_need_mapping_problem_id"),
         UniqueConstraint("mapping_key", "mapping_version", name="uq_problem_need_mapping_version"),
         UniqueConstraint("idempotency_key", name="uq_problem_need_mapping_idempotency"),
         Index("ix_problem_need_mapping_problem", "problem_id"),
