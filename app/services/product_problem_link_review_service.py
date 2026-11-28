@@ -70,6 +70,8 @@ class ProductProblemLinkReviewService:
         link = self.repository.get_by_id(link_id)
         if link is None:
             raise NotFoundError(f"ProductProblemLink {link_id} not found.")
+        if (link.relationship_status or "").strip().upper() != "CANDIDATE":
+            raise ValidationError("Only CANDIDATE assessments can enter the human review queue.")
         if self.repository.find_successor(link_id) is not None:
             raise ConflictError("Stale assessment revision; review the latest successor revision.")
         if link.assertion_key:
