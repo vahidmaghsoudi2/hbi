@@ -13,6 +13,10 @@ from app.interface.product_problem_link_schemas import (
     ProductProblemLinkResponse,
     ProductProblemCandidateRetrievalResponse,
 )
+from app.interface.product_problem_link_review_schemas import (
+    ProductProblemLinkReviewSubmit, ProductProblemLinkReviewResponse,
+)
+from app.services.product_problem_link_review_service import ProductProblemLinkReviewService
 from app.models.user_role import ROLE_ADMIN, ROLE_PO, ROLE_REVIEWER_QA
 from app.services.product_problem_link_service import ProductProblemLinkService
 from app.services.product_problem_candidate_retrieval_service import ProductProblemCandidateRetrievalService
