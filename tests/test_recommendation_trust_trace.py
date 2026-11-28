@@ -17,6 +17,7 @@ def ev(
     conflict_status="NONE",
     claim="Supports hydration",
     market_region="MEXICO",
+    claim_type="BENEFIT",
 ):
     return SimpleNamespace(
         evidence_id=evidence_id,
@@ -24,7 +25,7 @@ def ev(
         product_id=product_id,
         claim=claim,
         field="claimed_benefits",
-        claim_type="BENEFIT",
+        claim_type=claim_type,
         source_type="OFFICIAL_MANUFACTURER",
         source_reference="https://example.test/source",
         market_region=market_region,
@@ -107,6 +108,25 @@ def test_unresolved_conflict_is_excluded_and_visible_as_warning():
     result = RecommendationTrustTraceService(None).build(
         recommendation,
         evidences=[ev("E1", qa_status="APPROVED", conflict_status="CONFLICT")],
+    )
+
+    assert result["supporting_evidence"] == []
+    assert result["excluded_evidence"][0]["exclusion_reason"] == "UNRESOLVED_CONFLICT"
+    assert "Unresolved evidence conflict exists for this product." in result["warnings"]
+
+
+def test_conflict_typed_evidence_is_excluded_even_without_conflict_status():
+    recommendation = rec("E1")
+    result = RecommendationTrustTraceService(None).build(
+        recommendation,
+        evidences=[
+            ev(
+                "E1",
+                qa_status="APPROVED",
+                conflict_status="NONE",
+                claim_type="CONFLICT",
+            )
+        ],
     )
 
     assert result["supporting_evidence"] == []
