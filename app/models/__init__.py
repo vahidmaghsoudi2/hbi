@@ -3,6 +3,7 @@ from app.models.product import Product
 from app.models.product_knowledge import ProductKnowledge
 from app.models.product_problem_link import ProductProblemLink
 from app.models.product_problem_link_assessment_event import ProductProblemLinkAssessmentEvent
+from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
 from app.models.evidence import Evidence
 from app.models.evidence_mutation_log import EvidenceMutationLog
 from app.models.customer import Customer
@@ -28,7 +29,7 @@ from app.models.admin_credential import AdminCredential
 
 __all__ = [
     "Base", "Product", "ProductKnowledge", "ProductProblemLink",
-    "ProductProblemLinkAssessmentEvent", "Evidence", "EvidenceMutationLog",
+    "ProductProblemLinkAssessmentEvent", "ProductProblemLinkReviewDecision", "Evidence", "EvidenceMutationLog",
     "Customer", "ProfileFact", "Case", "Recommendation", "Inventory", "Sale",
     "SaleItem", "Category", "StockMovement", "Payment", "SaleReturn",
     "OperationalFxRate", "ProductMutationLog", "DuplicateCheckAudit", "UserRole",
