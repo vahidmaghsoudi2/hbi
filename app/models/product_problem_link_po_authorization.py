@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from sqlalchemy import CheckConstraint, Column, DateTime, Index, Integer, String, Text, UniqueConstraint
 from sqlalchemy.sql import func
 
@@ -24,7 +26,7 @@ class ProductProblemLinkPOAuthorization(Base):
     idempotency_key = Column(String, nullable=False)
     request_fingerprint = Column(String, nullable=False)
     correlation_id = Column(String, nullable=False)
-    timestamp = Column(DateTime, nullable=False, server_default=func.current_timestamp())
+    timestamp = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None), server_default=func.current_timestamp())
 
     __table_args__ = (
         CheckConstraint(
