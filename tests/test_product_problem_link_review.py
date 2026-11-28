@@ -1,0 +1,189 @@
+import pytest
+
+from app.core.auth import create_access_token
+from app.models.evidence import Evidence
+from app.models.product import Product
+from app.models.product_problem_link import ProductProblemLink
+from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
+from app.models.user_role import UserRole, ROLE_PO, ROLE_REVIEWER_QA
+from app.services.product_problem_link_service import ProductProblemLinkService
+
+
+def _grant(db, subject, role):
+    db.add(UserRole(user_role_id=f"REVIEW-{subject}-{role}", subject_id=subject, role=role))
+    db.commit()
+
+
+def _headers(subject):
+    return {"Authorization": f"Bearer {create_access_token({'sub': subject})}"}
+
+
+def _link(db, suffix="1"):
+    product = Product(
+        product_id=f"REVIEW-PRODUCT-{suffix}", brand="Test",
+        product_name="Review fixture skin product",
+        identity_status="PARTIAL_IDENTITY", qa_verdict="PENDING", status="DRAFT",
+    )
+    db.add(product)
+    db.flush()
+    evidence = Evidence(
+        evidence_id=f"REVIEW-EVIDENCE-{suffix}", product_id=product.product_id,
+        claim_id=f"REVIEW-CLAIM-{suffix}", source_type="MANUFACTURER",
+        source_reference="review-test-fixture",
+        claim="A limited manufacturer-reported visible dark-spot claim.",
+        claim_type="MANUFACTURER_CLAIM", evidence_status="UNKNOWN",
+        evidence_strength="UNVERIFIED", qa_status="PENDING",
+        conflict_status="NONE", market_region="MEXICO",
+    )
+    db.add(evidence)
+    db.commit()
+    link = ProductProblemLinkService(db).create_link(
+        product_id=product.product_id, evidence_id=evidence.evidence_id,
+        claim_id=evidence.claim_id, problem_id="P17",
+        problem_type="Problem/presentation",
+        problem_definition_ref="SKIN_PROBLEM_SPACE_MAP_V0.1.md#P17",
+        relationship_role="presentation", relationship_status="CANDIDATE",
+        feature_basis="Exact evidence-bound feature.",
+        outcome="Visible presentation only; no diagnosis or causal inference.",
+        semantic_basis="Limited candidate mapping for a presentation-level problem.",
+        limitations="Evidence and product identity remain pending review.",
+        decision_basis="Human review only; no recommendation eligibility.",
+        reason="Create controlled review fixture.",
+        idempotency_key=f"review-link-key-{suffix}-001",
+        problem_map_version="SKIN_PROBLEM_SPACE_MAP_V0.1",
+        variant="UNKNOWN", market_region="MEXICO",
+        actor_id="po-fixture", actor_role="PO",
+    )
+    db.commit()
+    return link
+
+
+def test_reviewer_decision_is_append_only_and_does_not_approve_link(client, db_session):
+    link = _link(db_session)
+    _grant(db_session, "reviewer-one", ROLE_REVIEWER_QA)
+    payload = {
+        "decision": "CONFIRM_ASSESSMENT",
+        "reason": "Assessment is coherent for the next controlled review step.",
+        "idempotency_key": "review-decision-key-001",
+    }
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json=payload, headers=_headers("reviewer-one"),
+    )
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert body["link_id"] == link.link_id
+    assert body["revision_no"] == link.revision_no
+    assert body["actor_id"] == "reviewer-one"
+    assert body["actor_role"] == ROLE_REVIEWER_QA
+    assert body["decision"] == "CONFIRM_ASSESSMENT"
+
+    db_session.refresh(link)
+    assert link.relationship_status == "CANDIDATE"
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 1
+    history = client.get(
+        f"/api/v1/product-problem-links/{link.link_id}/review-history",
+        headers=_headers("reviewer-one"),
+    )
+    assert history.status_code == 200
+    assert len(history.json()) == 1
+    assert history.json()[0]["decision_id"] == body["decision_id"]
+
+
+def test_review_requires_reviewer_or_admin_role(client, db_session):
+    link = _link(db_session, "2")
+    _grant(db_session, "review-po", ROLE_PO)
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "REJECT_ASSESSMENT",
+            "reason": "PO is not the independent QA reviewer.",
+            "idempotency_key": "review-decision-key-002",
+        },
+        headers=_headers("review-po"),
+    )
+    assert response.status_code == 403
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
+
+
+def test_review_rejects_stale_assessment_revision(client, db_session):
+    link = _link(db_session, "3")
+    # Create a successor revision through the normal append-only assessment service.
+    evidence = db_session.query(Evidence).filter(Evidence.evidence_id == link.evidence_id).one()
+    successor = ProductProblemLinkService(db_session).reassess_link(
+        link.link_id, expected_revision_no=1,
+        actor_id="po-fixture", actor_role="PO",
+        product_id=link.product_id, evidence_id=link.evidence_id,
+        claim_id=link.claim_id, problem_id=link.problem_id,
+        problem_type=link.problem_type,
+        problem_definition_ref=link.problem_definition_ref,
+        relationship_role=link.relationship_role, relationship_status="DEFERRED",
+        feature_basis=link.feature_basis, outcome=link.outcome,
+        semantic_basis=link.semantic_basis, limitations=link.limitations,
+        decision_basis=link.decision_basis, reason="Create successor revision.",
+        idempotency_key="review-successor-key-003",
+        problem_map_version=link.problem_map_version,
+        variant=link.variant, market_region=link.market_region,
+    )
+    db_session.commit()
+    _grant(db_session, "reviewer-stale", ROLE_REVIEWER_QA)
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Attempt to review predecessor.",
+            "idempotency_key": "review-stale-key-003",
+        },
+        headers=_headers("reviewer-stale"),
+    )
+    assert response.status_code == 409
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
+    assert successor.supersedes_link_id == link.link_id
+
+
+def test_review_idempotency_and_one_decision_per_revision(client, db_session):
+    link = _link(db_session, "4")
+    _grant(db_session, "reviewer-idempotent", ROLE_REVIEWER_QA)
+    headers = _headers("reviewer-idempotent")
+    payload = {
+        "decision": "DEFER_ASSESSMENT",
+        "reason": "Awaiting additional source-bound detail.",
+        "idempotency_key": "review-idempotency-key-004",
+    }
+    first = client.post(f"/api/v1/product-problem-links/{link.link_id}/review", json=payload, headers=headers)
+    retry = client.post(f"/api/v1/product-problem-links/{link.link_id}/review", json=payload, headers=headers)
+    assert first.status_code == 201 and retry.status_code == 201
+    assert retry.json()["decision_id"] == first.json()["decision_id"]
+
+    mismatch = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={**payload, "decision": "REJECT_ASSESSMENT"},
+        headers=headers,
+    )
+    assert mismatch.status_code == 409
+
+    second_key = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={**payload, "idempotency_key": "review-idempotency-key-005"},
+        headers=headers,
+    )
+    assert second_key.status_code == 409
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 1
+
+
+def test_review_payload_rejects_extra_fields(client, db_session):
+    link = _link(db_session, "5")
+    _grant(db_session, "reviewer-extra", ROLE_REVIEWER_QA)
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "No client-controlled approval flags.",
+            "idempotency_key": "review-extra-key-005",
+            "actor_role": "PO",
+            "relationship_status": "SUPPORTED",
+        },
+        headers=_headers("reviewer-extra"),
+    )
+    assert response.status_code == 422
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
