@@ -115,6 +115,90 @@ def test_low_need_match_does_not_exclude_an_eligible_product(db_session):
     assert recs[0].need_match_score == 0.0
 
 
+def test_skin_recommendation_requires_verified_contraindications_evidence(db_session):
+    customer = Customer(customer_id="CUST-SKIN-SAFETY-001", name="Skin Safety Customer")
+    case = Case(
+        case_id="CASE-SKIN-SAFETY-001",
+        customer_id=customer.customer_id,
+        case_type="SKIN",
+    )
+    product = Product(
+        product_id="PROD-SKIN-SAFETY-001",
+        brand="HBI Safety Test",
+        product_name="Skin Safety Test Product",
+        product_line="SKIN",
+        identity_status="VERIFIED",
+        identity_confidence=1.0,
+        qa_verdict="VALID",
+        status="ACTIVE",
+    )
+    knowledge = ProductKnowledge(
+        product_knowledge_id="PK-PROD-SKIN-SAFETY-001",
+        product_id=product.product_id,
+        known_use_cases="sun protection",
+        evidence_status="SUPPORTED",
+        knowledge_confidence=1.0,
+    )
+    use_case_evidence = Evidence(
+        evidence_id="EV-SKIN-SAFETY-USE-001",
+        product_id=product.product_id,
+        claim_id="CLM-SKIN-SAFETY-USE-001",
+        source_type="OFFICIAL_MANUFACTURER",
+        source_reference="test://skin-safety/use-case",
+        claim="Manufacturer-stated sun protection use case.",
+        field="known_use_cases",
+        claim_type="MANUFACTURER_CLAIM",
+        evidence_strength="HIGH",
+        qa_status="APPROVED",
+        conflict_status="NONE",
+    )
+    inventory = Inventory(
+        inventory_id="INV-SKIN-SAFETY-001",
+        product_id=product.product_id,
+        quantity_available=10,
+        quantity_reserved=0,
+        quantity_damaged=0,
+        stock_status="active",
+        sale_price_usd=10.0,
+    )
+    db_session.add_all([customer, case, product])
+    db_session.flush()
+    db_session.add_all([knowledge, use_case_evidence, inventory])
+    db_session.commit()
+    _record_skin_consultation_answer(db_session, case)
+
+    service = RecommendationService(db_session)
+    assert service.generate_recommendations(
+        case.case_id, {"concerns": "ضدآفتاب"}
+    ) == []
+    persisted = db_session.query(Recommendation).filter_by(
+        case_id=case.case_id, product_id=product.product_id
+    ).one()
+    assert persisted.eligibility_status == "INELIGIBLE_PENDING_REVIEW"
+    assert "SKIN_SAFETY_MINIMUM_NOT_SATISFIED" in persisted.exclusion_reasons
+
+    db_session.add(Evidence(
+        evidence_id="EV-SKIN-SAFETY-CONTRA-001",
+        product_id=product.product_id,
+        claim_id="CLM-SKIN-SAFETY-CONTRA-001",
+        source_type="OFFICIAL_MANUFACTURER",
+        source_reference="test://skin-safety/contraindications",
+        claim="Avoid contact with eyes.",
+        field="contraindications",
+        claim_type="FACT",
+        evidence_strength="VERIFIED",
+        qa_status="VERIFIED",
+        conflict_status="NONE",
+    ))
+    db_session.commit()
+
+    recommendations = service.generate_recommendations(
+        case.case_id, {"concerns": "ضدآفتاب"}
+    )
+    assert len(recommendations) == 1
+    assert recommendations[0].eligibility_status == "ELIGIBLE"
+
+
 def test_inventory_quantity_does_not_change_ranking_score(db_session):
     customer = Customer(customer_id="CUST-RV1-002", name="Contract Customer")
     case = Case(case_id="CASE-RV1-002", customer_id=customer.customer_id)
