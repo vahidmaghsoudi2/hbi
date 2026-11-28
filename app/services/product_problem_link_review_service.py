@@ -92,6 +92,15 @@ class ProductProblemLinkReviewService:
                 actor_role=actor_role,
                 decision=decision,
                 reason=reason,
+                before_state=json.dumps({
+                    "review_status": "PENDING", "link_id": link.link_id,
+                    "revision_no": link.revision_no,
+                }, sort_keys=True, ensure_ascii=False),
+                after_state=json.dumps({
+                    "review_status": decision, "decision": decision,
+                    "reason": reason, "actor_id": actor_id, "actor_role": actor_role,
+                    "link_id": link.link_id, "revision_no": link.revision_no,
+                }, sort_keys=True, ensure_ascii=False),
                 idempotency_key=idempotency_key,
                 request_fingerprint=fingerprint,
                 correlation_id=idempotency_key,
