@@ -1,0 +1,142 @@
+# ProductProblemLink Human Review Workflow V1
+
+Status: design contract on the isolated consultation branch. This document does not enable `SUPPORTED`, alter RecommendationService, or authorize production deployment.
+
+## 1. Purpose
+
+ProductProblemLink currently stores an append-only assessment proposition and its reassessment history. Candidate Retrieval exposes current `CANDIDATE` rows for human review, but there is no first-class record of the reviewer's decision. A review decision must therefore be modeled separately from the proposition itself.
+
+This workflow closes that audit gap without turning a reviewer action into product suitability, a canonical Need, or a customer-facing recommendation.
+
+## 2. Patterns reviewed and selectively adopted
+
+### 2.1 RecBole: keep retrieval, ranking, and evaluation contracts distinct
+
+RecBole separates data structures, model implementations, and standardized evaluation protocols. Its documented evaluation layer compares candidate recommenders under common splits and metrics rather than treating a model score as proof of quality.
+
+HBI adaptation:
+- ProductProblemLink Candidate Retrieval remains a bounded, explainable review queue.
+- RecommendationService remains a separate Need/evidence-based service.
+- Any future bridge must be evaluated as a distinct signal and must not silently rewrite the existing Need or evidence contracts.
+- Given the current six-product operational scope and absence of a validated interaction dataset, HBI should not introduce collaborative filtering or a learned ranker merely because mature recommender projects use them.
+
+References:
+- https://github.com/RUCAIBox/RecBole
+- https://www.recbole.io/docs/user_guide/train_eval_intro.html
+
+### 2.2 Argilla: explicit review queues and submitted responses
+
+Argilla distinguishes Pending, Draft, Submitted, and Discarded responses. It also supports saving incomplete work as a draft and submitting a completed response. This is useful because a partially completed review is not the same thing as a final reviewer decision.
+
+HBI adaptation:
+- Pending: no review decision exists for this exact assessment revision.
+- Draft: reserved for a future UI workflow; a draft must never be interpreted as a decision.
+- Submitted: a reviewer has submitted one of the explicit decision outcomes below.
+- Discarded: a review attempt was abandoned; it is not a rejection of the ProductProblemLink proposition.
+
+References:
+- https://docs.argilla.io/latest/how_to_guides/annotate/
+- https://github.com/argilla-io/argilla
+
+## 3. Domain boundaries
+
+Three records have different meanings and must remain separate:
+
+| Record | Meaning | Must not do |
+|---|---|---|
+| ProductProblemLink assessment | An evidence-anchored proposition for one product, problem, role, variant, market, and map version | Approve itself or generate a recommendation |
+| Human review decision | A named, authenticated reviewer's disposition of one exact assessment revision | Rewrite the assessment or change Product / ProductKnowledge / Need |
+| Recommendation | A case-specific output from the existing recommendation pipeline | Treat a review decision as evidence or as a canonical Need |
+
+A review decision is attached to the exact `link_id` and `revision_no`. It is never inherited by a successor assessment. Reassessment creates a new proposition revision and returns it to Pending review.
+
+## 4. Allowed review outcomes
+
+The first implementation should support only these outcomes:
+
+- `CONFIRM_ASSESSMENT`: reviewer confirms that the proposition is coherent and sufficiently documented for the next controlled review step. This is not a scientific SUPPORTED status and does not establish clinical efficacy.
+- `REQUEST_REVISION`: reviewer identifies a concrete deficiency that requires a new append-only assessment revision.
+- `REJECT_ASSESSMENT`: reviewer concludes that the proposition is not acceptable for the stated scope; the assessment remains immutable.
+- `DEFER_ASSESSMENT`: evidence, definition, variant, or scope is incomplete and review is postponed.
+
+Every submitted decision requires:
+- authenticated actor ID and server-resolved role;
+- exact assessment ID and revision;
+- non-empty reason;
+- decision timestamp;
+- idempotency key and request fingerprint;
+- immutable before/after decision snapshots.
+
+The reviewer cannot supply their own actor identity or role in the request body.
+
+## 5. Authorization and separation of duties
+
+- `Reviewer/QA` may submit a technical review decision.
+- `PO` may submit a product-owner disposition.
+- `Admin` may perform either action only through the same authenticated audit path.
+- A future approval-to-pilot transition must require an explicit, separately authorized PO action and a documented policy gate. A QA review alone cannot authorize recommendation use.
+- A reviewer cannot decide on a stale assessment revision. The service must verify that the submitted `link_id` is still the current revision for its assertion.
+
+## 6. State projection
+
+The review queue status is a projection of immutable review events, not a mutable field on ProductProblemLink:
+
+| Latest event | Queue projection |
+|---|---|
+| No submitted decision | `PENDING` |
+| `CONFIRM_ASSESSMENT` | `REVIEW_CONFIRMED` |
+| `REQUEST_REVISION` | `REVISION_REQUIRED` |
+| `REJECT_ASSESSMENT` | `REVIEW_REJECTED` |
+| `DEFER_ASSESSMENT` | `DEFERRED` |
+
+Draft and discarded UI actions, if implemented later, must be stored as review-workflow events and must not overwrite a submitted decision. The queue projection must always identify the decision actor, role, timestamp, reason, and exact assessment revision.
+
+## 7. Hard non-effects
+
+Recording any review outcome must not:
+- set `relationship_status = SUPPORTED`;
+- alter the ProductProblemLink assessment row;
+- mutate the Problem Bank or mark a P-code Accepted;
+- write P-codes into `ProductKnowledge.known_use_cases`;
+- generate or modify canonical Needs;
+- change RecommendationService eligibility, ranking, or persisted recommendations;
+- bypass product identity, QA, stock, safety, or evidence-conflict gates;
+- expose internal review details through customer-facing recommendation endpoints.
+
+The current `SUPPORTED` prohibition remains in force.
+
+## 8. Future bridge to RecommendationService
+
+No direct bridge is authorized by this design. If a later phase is approved, it must use a separate, versioned mapping contract:
+
+1. A canonical Problem must have an explicitly accepted mapping to a canonical Need. Similar wording is not enough.
+2. The mapping must record owner, version, rationale, and source Problem Bank version.
+3. Only a separately approved and current ProductProblemLink disposition may contribute a bounded ranking signal.
+4. The signal must retain traceability to `link_id`, `revision_no`, `problem_id`, `claim_id`, `evidence_id`, map version, and limitations.
+5. It may not satisfy evidence, safety, identity, inventory, consultation-input, or medical-context gates.
+6. It must not silently turn a candidate into an eligible recommendation.
+7. Offline evaluation must compare the existing baseline against the added signal and report ranking quality, coverage, false-positive review rate, and safety-gate regressions before any pilot.
+
+## 9. Required acceptance tests
+
+- A review decision is linked to the exact current assessment revision.
+- A stale revision cannot receive a new decision.
+- Repeating the same idempotency key and payload returns the original decision; reusing the key with a different payload conflicts.
+- An unauthenticated or unauthorized actor cannot submit a decision.
+- Empty reasons and unknown decision values are rejected.
+- Review history is append-only and includes actor, role, timestamp, reason, revision, and correlation ID.
+- Reassessment creates a new Pending review state; prior decisions remain attached to the predecessor.
+- `CONFIRM_ASSESSMENT` does not set `SUPPORTED` and does not alter Candidate Retrieval or RecommendationService eligibility.
+- Rejected, deferred, or revision-requested assessments remain unavailable as approved recommendation signals.
+- Customer-facing APIs do not expose internal review decisions unless a future contract explicitly authorizes a safe projection.
+
+## 10. Implementation sequence
+
+1. Add a dedicated append-only review-decision record and migration; do not overload ProductProblemLink assessment fields.
+2. Add authenticated decision submission and history projection with idempotency and stale-revision protection.
+3. Add a reviewer queue projection with Pending / Submitted / Deferred / Revision Required states.
+4. Add isolated service, API, migration, authorization, and no-side-effect tests.
+5. Run the full CI suite on the feature branch.
+6. Only after owner review, design the separate Problem-to-Need mapping and recommendation signal. Do not enable it as part of the review-ledger implementation.
+
+This document is a design contract only. It does not claim that the workflow has been implemented, that any product/problem relationship is supported, or that any recommendation is approved.
