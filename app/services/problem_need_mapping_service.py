@@ -30,7 +30,8 @@ class ProblemNeedMappingService:
         "REJECT_MAPPING": "REVIEW_REJECTED",
         "DEFER_MAPPING": "DEFERRED",
         "ACCEPT_MAPPING": "PO_ACCEPTED",
-        "REJECT_MAPPING": "PO_REJECTED",
+        "PO_REJECT_MAPPING": "PO_REJECTED",
+        "PO_DEFER_MAPPING": "PO_DEFERRED",
         "REVOKE_MAPPING": "PO_REVOKED",
     }
 
@@ -167,8 +168,6 @@ class ProblemNeedMappingService:
         ).first()
         if mapping is None:
             raise NotFoundError(f"ProblemNeedMapping {mapping_id} not found.")
-        self._assert_current(mapping)
-
         fingerprint = self._fingerprint({
             "mapping_id": mapping_id, "mapping_version": mapping.mapping_version,
             "decision": decision, "reason": reason, "actor_id": actor_id,
@@ -182,10 +181,13 @@ class ProblemNeedMappingService:
                 raise ConflictError("idempotency_key was already used with a different decision.")
             return existing
 
+        self._assert_current(mapping)
         latest = self._latest_decision(mapping_id)
         latest_decision = latest.decision if latest else None
         if latest_decision == "ACCEPT_MAPPING" and decision in self.REVIEW_DECISIONS:
             raise ValidationError("An accepted mapping must be revoked before a new reviewer disposition.")
+        if decision == "ACCEPT_MAPPING" and mapping.problem_id in {"P01", "P02"}:
+            raise ValidationError("P01/P02 Need eligibility remains deferred/unresolved in the owner-designated Problem Map records.")
         if decision == "ACCEPT_MAPPING" and latest_decision != "CONFIRM_MAPPING":
             raise ValidationError("PO acceptance requires a prior CONFIRM_MAPPING reviewer decision on this exact version.")
         if decision == "REVOKE_MAPPING" and latest_decision != "ACCEPT_MAPPING":
