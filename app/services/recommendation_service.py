@@ -334,7 +334,11 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         without changing eligibility, scoring, ranking, or gate behavior.
         """
         product_unknowns = product_unknowns or []
-        if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in product_unknowns):
+        if any(
+            u.get("unknown_priority") == "CRITICAL_UNKNOWN"
+            and u.get("gate") != "SKIN_SAFETY_MINIMUM"
+            for u in product_unknowns
+        ):
             return "CRITICAL_PRODUCT_UNKNOWN"
         if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in decision_state.get("unknowns", [])):
             return "CRITICAL_CASE_UNKNOWN"
