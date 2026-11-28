@@ -8,6 +8,8 @@ from entering the ordinary product-candidate suitability queue.
 PROBLEM_CANDIDATE_BLOCKERS = {
     # State descriptor, not an independent Problem.
     "P04": "PROBLEM_DESCRIPTOR_ONLY",
+    # Map boundary is explicitly open; do not treat it as a reviewable match.
+    "P43": "PROBLEM_BOUNDARY_OPEN",
     # Clinical anchors / clinical conditions / clinical-severity anchors.
     "P06": "PROBLEM_CLINICAL_ANCHOR_ONLY",
     "P12": "PROBLEM_CLINICAL_ANCHOR_ONLY",
