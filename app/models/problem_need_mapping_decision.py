@@ -34,7 +34,7 @@ class ProblemNeedMappingDecision(Base):
     __table_args__ = (
         CheckConstraint(
             "decision IN ('CONFIRM_MAPPING','REQUEST_REVISION','REJECT_MAPPING','DEFER_MAPPING',"
-            "'ACCEPT_MAPPING','REVOKE_MAPPING')",
+            "'ACCEPT_MAPPING','PO_REJECT_MAPPING','PO_DEFER_MAPPING','REVOKE_MAPPING')",
             name="ck_problem_need_mapping_decision_value",
         ),
         CheckConstraint("mapping_version >= 1", name="ck_problem_need_mapping_decision_version"),
