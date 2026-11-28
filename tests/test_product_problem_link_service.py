@@ -158,6 +158,28 @@ def test_p22_cannot_receive_an_independent_product_problem_link(db_session):
         )
 
 
+def test_context_descriptor_clinical_anchor_and_safety_items_cannot_be_candidates(db_session):
+    product = _product(db_session)
+    evidence = _evidence(db_session, product.product_id)
+    service = ProductProblemLinkService(db_session)
+
+    blocked_items = [
+        ("P04", "presentation", "PROBLEM_DESCRIPTOR_ONLY"),
+        ("P18", "clinical_anchor", "PROBLEM_CLINICAL_ANCHOR_ONLY"),
+        ("P49", "presentation", "PROBLEM_SAFETY_REFERRAL_ONLY"),
+        ("P51", "context", "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE"),
+    ]
+    for index, (problem_id, role, blocker) in enumerate(blocked_items):
+        with pytest.raises(ValidationError, match=blocker):
+            service.create_link(**_candidate_payload(
+                product, evidence,
+                problem_id=problem_id,
+                relationship_role=role,
+                idempotency_key=f"blocked-problem-candidate-{index:02d}",
+            ))
+    assert db_session.query(ProductProblemLink).count() == 0
+
+
 def test_unknown_problem_code_is_rejected(db_session):
     product = _product(db_session)
     evidence = _evidence(db_session, product.product_id)
