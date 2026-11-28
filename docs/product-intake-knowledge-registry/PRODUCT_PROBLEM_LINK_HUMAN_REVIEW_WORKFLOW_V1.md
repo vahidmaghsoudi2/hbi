@@ -179,3 +179,8 @@ The first implementation slice now includes an immutable review-decision table, 
 - A PO-accepted mapping means only that the specified relation has passed this mapping workflow. It does **not** accept the underlying Problem medically, create/accept a canonical Need, establish treatment efficacy, set ProductProblemLink `SUPPORTED`, activate products, or authorize RecommendationService.
 - RecommendationService, Need normalization behavior, scoring, ProductKnowledge, and candidate eligibility are unchanged. The mapping registry is not read by recommendation or candidate-retrieval paths.
 - The tables are registered through SQLAlchemy metadata and are created additively by the existing `init_db/create_all` lifecycle. No operational database migration or runtime database change has been executed by this work.
+
+
+### Source eligibility hold
+
+- P01 and P02 proposals may be recorded for traceability and reviewed for wording/evidence completeness, but PO acceptance is blocked while their source Problem Bank dispositions remain deferred/unresolved. A reviewer confirmation of mapping quality cannot override that source-level hold.
