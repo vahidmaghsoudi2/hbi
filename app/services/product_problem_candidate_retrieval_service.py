@@ -11,6 +11,7 @@ from typing import Any, Dict, List, Optional
 from sqlalchemy.orm import Session
 
 from app.core.exceptions import ValidationError
+from app.domain.skin_problem_candidate_policy import candidate_blocker
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
 
 
@@ -69,6 +70,12 @@ class ProductProblemCandidateRetrievalService:
                 continue
 
             blockers: List[str] = []
+            problem_blockers: List[str] = []
+            problem_policy_blocker = candidate_blocker(
+                link.problem_id, link.relationship_role
+            )
+            if problem_policy_blocker:
+                problem_blockers.append(problem_policy_blocker)
             if (product.identity_status or "").strip().upper() != "VERIFIED":
                 blockers.append("PRODUCT_IDENTITY_NOT_VERIFIED")
             if (product.qa_verdict or "").strip().upper() != "VALID":
@@ -119,6 +126,8 @@ class ProductProblemCandidateRetrievalService:
                 "revision_no": link.revision_no,
                 "supersedes_link_id": link.supersedes_link_id,
                 "review_gate": "HUMAN_REVIEW_ONLY",
+                "problem_gate_blockers": problem_blockers,
+                "problem_gate_status": "BLOCKED" if problem_blockers else "REVIEWABLE_NOT_APPROVED",
                 "product_gate_blockers": blockers,
                 "product_gate_status": "BLOCKED" if blockers else "REVIEWABLE_NOT_APPROVED",
             })
