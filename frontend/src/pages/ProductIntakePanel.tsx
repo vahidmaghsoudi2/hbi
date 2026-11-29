@@ -918,7 +918,7 @@ export default function ProductIntakePanel({
       )}
 
       <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
-        <legend>۲) فیلدهای پروتکل (قابل ویرایش قبل از ذخیره)</legend>
+        <legend>ورود محصول — ۲) فیلدهای پروتکل (قابل ویرایش قبل از ذخیره)</legend>
         <div className="pro-grid-2">
           {!editing && (
             <div style={{ gridColumn: "1 / -1" }}>
@@ -956,8 +956,7 @@ export default function ProductIntakePanel({
               ))}
             </select>
             <p className="pro-lead" style={{ marginTop: "0.25rem", fontSize: "0.85rem" }}>
-              انتخاب صریح اپراتور؛ از متن، برند، دسته یا پیشنهاد هوشمند استخراج نمی‌شود.
-              در ویرایش، فقط در صورت تغییر واقعی لاین به سرور ارسال می‌شود.
+              لاین و قالب را خودتان انتخاب کنید. تکمیل هوشمند فقط پیشنهاد می‌دهد؛ تأیید نهایی با شماست.
             </p>
           </div>
           <div>
