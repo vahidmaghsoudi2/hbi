@@ -332,3 +332,10 @@ The following locators identify the exact source sections reviewed. Line numbers
 - The JAMA 2026 paper is recorded as a clinical expert-consensus source. Its medical management recommendations are not copied into the cosmetic recommendation engine.
 
 **Evidence packet completeness remains NOT COMPLETE.** These locators improve reproducibility; they do not replace independent review of full source documents, source-version archival, and PO approval of the Problem Bank boundary.
+
+
+## 13. Independent reviewer worksheet
+
+The blank, per-P-code review form is maintained in [Problem-to-Need A1 Independent Review Worksheet V1](./PROBLEM_TO_NEED_A1_REVIEW_WORKSHEET_V1.md). It captures source-by-source verification, P-code-specific boundary questions, evidence sufficiency, and the separation between packet review, mapping review, and PO disposition.
+
+The worksheet is intentionally blank. It does not record a reviewer decision, and its existence must not be represented as completed human review. A separate copy/review event is required for each P-code.
