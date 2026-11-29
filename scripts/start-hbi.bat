@@ -82,44 +82,61 @@ if errorlevel 1 (
 )
 
 REM ------------------------------------------------------------
-REM 3) انتخاب نسخه اجرا
+REM 3) انتخاب نسخه اجرا — اول برنچ جاری، بعد master
 REM ------------------------------------------------------------
 set "TARGET_REF="
+set "CURRENT_BRANCH="
 
-git -C "%ROOT%" merge-base --is-ancestor HEAD origin/master
+for /f "delims=" %%B in ('git -C "%ROOT%" symbolic-ref --short -q HEAD 2^>nul') do set "CURRENT_BRANCH=%%B"
+if defined CURRENT_BRANCH (
+  git -C "%ROOT%" show-ref --verify --quiet "refs/remotes/origin/!CURRENT_BRANCH!"
+  if not errorlevel 1 (
+    set "TARGET_REF=origin/!CURRENT_BRANCH!"
+    goto :sync
+  )
+)
+
+git -C "%ROOT%" show-ref --verify --quiet "refs/remotes/origin/master"
 if not errorlevel 1 (
   set "TARGET_REF=origin/master"
   goto :sync
 )
 
-for /f "delims=" %%B in ('git -C "%ROOT%" symbolic-ref --short -q HEAD 2^>nul') do set "CURRENT_BRANCH=%%B"
-if defined CURRENT_BRANCH (
-  git -C "%ROOT%" show-ref --verify --quiet "refs/remotes/origin/!CURRENT_BRANCH!"
-  if not errorlevel 1 set "TARGET_REF=origin/!CURRENT_BRANCH!"
-)
-
-if defined TARGET_REF goto :sync
-
-for /f "delims=" %%B in ('git -C "%ROOT%" branch -r --contains HEAD 2^>nul ^| findstr /R /C:"origin/"') do (
-  if not defined TARGET_REF set "TARGET_REF=%%B"
+for /f "delims=" %%B in ('git -C "%ROOT%" branch -r --contains HEAD 2^>nul') do (
+  if not defined TARGET_REF (
+    set "CAND=%%B"
+    set "CAND=!CAND: =!"
+    if /I not "!CAND!"=="origin/HEAD" set "TARGET_REF=!CAND!"
+  )
 )
 
 if not defined TARGET_REF (
   echo [خطا] نسخه قابل‌تشخیص برای همگام‌سازی پیدا نشد.
+  echo برنچ جاری را مشخص کنید یا origin/master را fetch کنید.
   pause
   exit /b 1
 )
 
-set "TARGET_REF=%TARGET_REF: =%"
-
 :sync
 echo [۲/۵] همگام‌سازی با %TARGET_REF%...
+if defined CURRENT_BRANCH (
+  if /I "%TARGET_REF%"=="origin/!CURRENT_BRANCH!" (
+    git -C "%ROOT%" pull --ff-only origin "!CURRENT_BRANCH!"
+    if errorlevel 1 (
+      echo [هشدار] pull ناموفق بود؛ ادامه با وضعیت محلی برنچ.
+    )
+    goto :after_sync
+  )
+)
+
 git -C "%ROOT%" checkout --detach "%TARGET_REF%"
 if errorlevel 1 (
   echo [خطا] همگام‌سازی فایل‌های پروژه ناموفق بود.
   pause
   exit /b 1
 )
+
+:after_sync
 
 REM ------------------------------------------------------------
 REM 4) وابستگی Frontend
@@ -155,7 +172,6 @@ echo  در انتظار آماده‌شدن Home روی %HOME_URL% ...
 
 set "READY=0"
 for /L %%N in (1,1,45) do (
-  REM Prefer explicit exit code check with delayed expansion (FOR-block safe).
   curl.exe --noproxy "*" --silent --show-error --connect-timeout 1 --max-time 2 --output NUL --write-out "%%{http_code}" http://127.0.0.1:5173/ > "%TEMP%\hbi_home_code.txt" 2>NUL
   set "CODE="
   set /p CODE=<"%TEMP%\hbi_home_code.txt"
@@ -175,13 +191,12 @@ if "!READY!"=="1" (
   echo مرورگر را به‌هرحال باز می‌کنیم تا مسیر دستی هم در دسترس باشد.
 )
 
-REM Always open browser — do NOT hard-fail if readiness probe is flaky.
-REM Avoid labels inside IF blocks (invalid Batch structure).
 if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" (
   start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" "%HOME_URL%"
   goto :done
 )
 if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" (
+ 
   start "" "%LocalAppData%\Google\Chrome\Application\chrome.exe" "%HOME_URL%"
   goto :done
 )
