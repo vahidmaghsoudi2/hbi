@@ -18,6 +18,13 @@ class ProblemNeedMappingService:
     """Versioned Problem→Need proposals; acceptance never activates Recommendation use."""
 
     PROBLEM_MAP_VERSION = "SKIN_PROBLEM_SPACE_MAP_V0.1"
+    # Empty by design: no P-code currently has a completed, independently
+    # reviewed evidence packet in the active Problem Bank evidence queue.
+    # Add a code only through a reviewed code change backed by the packet.
+    EVIDENCE_PACKET_READY_PROBLEM_IDS = frozenset()
+    # Separate source-level PO acceptance gate. A mapping cannot be PO-accepted
+    # while its underlying Problem Bank item remains unaccepted/unresolved.
+    PO_ACCEPTANCE_READY_PROBLEM_IDS = frozenset()
     REVIEW_DECISIONS = frozenset({
         "CONFIRM_MAPPING", "REQUEST_REVISION", "REJECT_MAPPING", "DEFER_MAPPING",
     })
@@ -93,6 +100,11 @@ class ProblemNeedMappingService:
         blocker = candidate_blocker(problem_id, "presentation")
         if blocker:
             raise ValidationError(f"{blocker}: this Problem Map item is not eligible for an ordinary Problem-to-Need mapping proposal.")
+        if problem_id not in self.EVIDENCE_PACKET_READY_PROBLEM_IDS:
+            raise ValidationError(
+                f"{problem_id} has no completed, independently reviewed evidence packet; "
+                "mapping proposal creation remains blocked."
+            )
 
         canonical_need_id = self._required(canonical_need_id, "canonical_need_id").lower()
         if canonical_need_id not in CANONICAL_NEEDS:
@@ -215,6 +227,14 @@ class ProblemNeedMappingService:
             raise ValidationError("An accepted mapping must be revoked before a new reviewer disposition.")
         if decision == "ACCEPT_MAPPING" and mapping.problem_id in {"P01", "P02"}:
             raise ValidationError("P01/P02 Need eligibility remains deferred/unresolved in the owner-designated Problem Map records.")
+        if (
+            decision == "ACCEPT_MAPPING"
+            and mapping.problem_id not in self.PO_ACCEPTANCE_READY_PROBLEM_IDS
+        ):
+            raise ValidationError(
+                f"{mapping.problem_id} has no recorded source-level PO acceptance; "
+                "PO mapping acceptance remains blocked."
+            )
         if decision == "ACCEPT_MAPPING" and latest_decision != "CONFIRM_MAPPING":
             raise ValidationError("PO acceptance requires a prior CONFIRM_MAPPING reviewer decision on this exact version.")
         if decision == "REVOKE_MAPPING" and latest_decision != "ACCEPT_MAPPING":
