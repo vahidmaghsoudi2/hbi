@@ -79,3 +79,21 @@ The current evidence review is preliminary and bounded:
 - Technical/governance gates: [#657](https://github.com/vahidmaghsoudi2/hbi/issues/657)
 - Synthetic implementation PR (Draft; not merged): [#656](https://github.com/vahidmaghsoudi2/hbi/pull/656)
 
+
+
+## 7. Follow-up source discovery — 2026-11-30
+
+A fresh source-discovery pass was performed after the initial inventory. These are leads and identity/catalog observations only; none is specialist validation.
+
+| Source | Observation from current retrieval | Classification / permitted use | Validation limitation |
+|---|---|---|---|
+| Emad Ara Products public Telegram channel: https://t.me/s/EmadAraProducts | Public channel identifies itself as Emad Ara Products and includes posts tagged for Bijourka hair color and a Bijourka hair-color video post (observed in retrieved public page). | Manufacturer-associated source lead; use to locate original product material and confirm source/product identity. | Retrieved page did not provide product-specific technical instructions, formulation/version, safety/compatibility evidence, or qualified sign-off. |
+| Emper Kish Bijourka brand listing: https://www.emperkperfumes.com/brands/bijourka/ | Listing shows Bijourka hair color, oxidant 6/9/12%, hair spray and mask product categories. | Retail/distribution catalog identity lead only. | Does not establish manufacturer, formula, exact market/version, compatibility, or specialist rules. |
+| Technolife Bijourka product listings (examples): https://www.technolife.com/product-357426/ and https://www.technolife.com/product-357732/ | Retail pages list BI1 and BI5 shade identifiers, 100 ml and retail labeling/claims. | Retail identity/label cross-check only. | Listings are not manufacturer technical documents; shade equivalence or claims cannot be inferred. |
+| Nariix listing example: https://nariix.com/ | Search result surfaced BI5 listing and retailer product attributes. | Retail identity lead only. | Exact product URL/source snapshot still needs capture; no technical validation. |
+
+### Immediate evidence disposition
+- **New authoritative technical documents found in this pass:** none.
+- **Qualified specialist sign-off found:** none.
+- **Catalog identity leads:** additional listing evidence for BI1/BI5 and product-category existence; does not resolve the 88-row reconciliation or naming/version conflicts.
+- **Next execution task:** reconcile the existing 88-row catalog snapshot against these identity leads and record row-level match/conflict/unknown. Do not activate any rules or infer equivalence.
