@@ -895,12 +895,12 @@ export default function NewHomePage() {
           <section className="pro-panel" aria-labelledby="main-menu-title">
             <h1 id="main-menu-title">مرکز عملیات روزانه گالری</h1>
             <p className="pro-lead">دسترسی سریع به مشاوره و فروش؛ منوهای عملیاتی در ادامه.</p>
-            <div className="pro-product-card" style={{ marginBottom: "1rem" }} aria-label="نوار وضعیت روز">
+                        <div className="pro-product-card" style={{ marginBottom: "1rem" }} aria-label="نوار وضعیت روز">
               <div className="pro-product-grid" style={{ marginBottom: 0 }}>
                 <div>
                   <div className="pro-muted">فروش امروز</div>
-                  <div className="pro-summary">{dashboardSales ? ${dashboardSales.revenue_toman.toLocaleString("fa-IR")} تومان : "—"}</div>
-                  <div className="pro-muted">{dashboardSales ? ${dashboardSales.sale_count.toLocaleString("fa-IR")} فاکتور : ""}</div>
+                  <div className="pro-summary">{dashboardSales ? dashboardSales.revenue_toman.toLocaleString("fa-IR") + " تومان" : "—"}</div>
+                  <div className="pro-muted">{dashboardSales ? dashboardSales.sale_count.toLocaleString("fa-IR") + " فاکتور" : ""}</div>
                 </div>
                 <div>
                   <div className="pro-muted">موجودی کم</div>
@@ -911,12 +911,13 @@ export default function NewHomePage() {
                   <div className="pro-summary">{dashboardInventory ? dashboardInventory.length.toLocaleString("fa-IR") : "—"}</div>
                 </div>
                 <div>
-                  <button type="button" className="pro-btn-secondary" onClick={() => void refreshDashboard()} disabled={dashboardLoading}>{dashboardLoading ? "…" : "نوسازی"}</button>
+                  <button type="button" className="pro-btn-secondary" onClick={() => void refreshDashboard()} disabled={dashboardLoading}>{dashboardLoading ? "..." : "نوسازی"}</button>
                   <button type="button" className="pro-btn-secondary" style={{ marginInlineStart: "0.5rem" }} onClick={() => openMainSection("home")}>داشبورد کامل</button>
                 </div>
               </div>
               {dashboardError ? <p className="pro-error" style={{ marginTop: "0.5rem" }}>{dashboardError}</p> : null}
             </div>
+
             <div className="pro-product-grid" style={{ marginBottom: "1.25rem" }} aria-label="دسترسی سریع">
               <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">شروع مسیر مشاوره روی فرایند موجود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>مشاوره جدید</button></article>
               <article className="pro-product-card"><h2>جست‌وجوی محصول</h2><p className="pro-muted">فهرست محصولات گالری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>مدیریت محصولات</button></article>
