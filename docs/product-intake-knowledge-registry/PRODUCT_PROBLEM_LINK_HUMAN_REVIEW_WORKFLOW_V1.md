@@ -250,3 +250,6 @@ The same exact-revision creator identity is also checked again at PO authorizati
 ## 19. Exact evidence-packet binding for Problem-to-Need proposals
 
 A non-empty free-text evidence reference is not sufficient to create a mapping. The service now requires an exact packet reference registered for that P-code in EVIDENCE_PACKET_READY_REFERENCES. The production registry is empty. When a packet is independently reviewed, its immutable packet identifier or content digest must be registered explicitly; a caller cannot substitute another URL, note, or arbitrary string. This packet gate remains separate from source Problem Bank PO acceptance.
+
+
+The trigger protection is also installed through an additive SQLite startup migration (init_db), so an already-existing assessment-event table receives the same UPDATE/DELETE guards; relying only on SQLAlchemy after_create would protect fresh test databases but not an existing local database.
