@@ -190,6 +190,10 @@ class ProblemNeedMappingService:
         self._assert_current(mapping)
         latest = self._latest_decision(mapping_id)
         latest_decision = latest.decision if latest else None
+        if latest_decision in {"PO_REJECT_MAPPING", "PO_DEFER_MAPPING", "REVOKE_MAPPING"}:
+            raise ValidationError(
+                "This mapping version has a terminal PO disposition; create a new mapping revision before further review."
+            )
         if latest_decision == "ACCEPT_MAPPING" and decision in self.REVIEW_DECISIONS:
             raise ValidationError("An accepted mapping must be revoked before a new reviewer disposition.")
         if decision == "ACCEPT_MAPPING" and mapping.problem_id in {"P01", "P02"}:
