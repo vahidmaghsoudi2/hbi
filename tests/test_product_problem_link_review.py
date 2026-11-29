@@ -451,3 +451,47 @@ def test_po_authorization_requires_actor_independent_from_reviewer(client, db_se
         headers=_headers("independent-po-sod"),
     )
     assert authorized.status_code == 201, authorized.text
+
+
+def test_po_pilot_authorization_is_blocked_until_source_problem_is_accepted(
+    client, db_session, monkeypatch
+):
+    monkeypatch.setattr(
+        skin_problem_candidate_policy, "PRODUCT_LINK_READY_PROBLEM_IDS", frozenset()
+    )
+    link = _link(db_session, "source-hold")
+    product = db_session.query(Product).filter(Product.product_id == link.product_id).one()
+    evidence = db_session.query(Evidence).filter(Evidence.evidence_id == link.evidence_id).one()
+    product.identity_status = "VERIFIED"
+    product.qa_verdict = "VALID"
+    product.status = "ACTIVE"
+    product.product_line = "OTHER"
+    evidence.qa_status = "VERIFIED"
+    link.variant = "NON_COLOR"
+    db_session.commit()
+
+    _grant(db_session, "source-hold-reviewer", ROLE_REVIEWER_QA)
+    reviewed = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Assessment is reviewed but source Problem acceptance remains separate.",
+            "idempotency_key": "source-hold-review-001",
+        },
+        headers=_headers("source-hold-reviewer"),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+
+    _grant(db_session, "source-hold-po", ROLE_PO)
+    authorization = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json={
+            "decision": "AUTHORIZE_PILOT_SIGNAL",
+            "reason": "Attempt to authorize before source Problem Bank acceptance.",
+            "idempotency_key": "source-hold-po-authorization-001",
+        },
+        headers=_headers("source-hold-po"),
+    )
+    assert authorization.status_code == 422
+    assert "PROBLEM_SOURCE_NOT_ACCEPTED" in authorization.text
+    assert db_session.query(ProductProblemLinkPOAuthorization).count() == 0
