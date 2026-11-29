@@ -34,6 +34,7 @@ _BLOCKER_EXPLANATIONS = {
     "PROBLEM_PARKED_EVIDENCE_BOUNDARY": "این مورد در مرز شواهد متوقف شده و برای نامزد محصول عادی مجاز نیست.",
     "PROBLEM_SAFETY_REFERRAL_ONLY": "این مورد سیگنال ایمنی/ارجاع است و نباید به نامزد مراقبت معمول تبدیل شود.",
     "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE": "این مورد زمینه/اکتشافی است و طبق نقشه، واجد شرایط Need نیست.",
+    "PROBLEM_SOURCE_NOT_ACCEPTED": "وضعیت منبع این مشکل در بانک مشکلات هنوز پذیرش مستقل PO ندارد؛ ارتباط محصول وارد مرحله مجوز پایلوت نمی‌شود.",
     "RELATIONSHIP_ROLE_CONTEXT_ONLY": "نقش ارتباط، زمینه‌ای است و برای صف نامزد محصول عادی مجاز نیست.",
     "RELATIONSHIP_ROLE_CLINICAL_ANCHOR_ONLY": "نقش ارتباط، لنگر بالینی است و برای صف نامزد محصول عادی مجاز نیست.",
 }
