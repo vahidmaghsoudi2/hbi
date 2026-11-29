@@ -219,3 +219,14 @@ The API now enforces actor separation using authenticated subject IDs, not merel
 - Rejected attempts create no decision or authorization ledger row. A different authenticated actor must perform the next stage.
 
 This is a control on actor identity and workflow accountability. It does not imply that the organization has completed an access review or that any real-world reviewer/PO assignment has occurred.
+
+
+## 16. Source-readiness enforcement for Problem-to-Need proposals
+
+The Problem-to-Need service now enforces the evidence queue rather than relying on a human to notice a documentation warning:
+
+- EVIDENCE_PACKET_READY_PROBLEM_IDS is a closed-by-default allowlist. Proposal creation is rejected unless the P-code has a completed, independently reviewed evidence packet. Its current production value is empty.
+- PO_ACCEPTANCE_READY_PROBLEM_IDS is a separate closed-by-default allowlist. PO acceptance is rejected unless the source Problem Bank item has its own recorded PO acceptance. Its current production value is empty.
+- A free-text evidence_reference cannot satisfy either gate.
+- These gates are separate from mapping reviewer confirmation and cannot be bypassed by a role or a reviewer decision.
+- The allowlists require a future, separately reviewed code change supported by the actual evidence packet and source-level PO record. No P-code is silently promoted by this implementation.
