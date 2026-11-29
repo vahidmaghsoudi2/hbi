@@ -46,6 +46,7 @@ class RecommendationTrustTraceService:
             "claim_type": ev.claim_type,
             "source_type": ev.source_type,
             "source_reference": ev.source_reference,
+            "market_region": getattr(ev, "market_region", None),
             "evidence_strength": ev.evidence_strength,
             "evidence_status": ev.evidence_status,
             "qa_status": ev.qa_status,
@@ -100,7 +101,10 @@ class RecommendationTrustTraceService:
                 })
                 continue
             qa = (ev.qa_status or "").strip().upper()
-            conflict = (ev.conflict_status or "").strip().upper()
+            conflict = (
+                (ev.conflict_status or "").strip().upper() == "CONFLICT"
+                or (ev.claim_type or "").strip().upper() == "CONFLICT"
+            )
             if qa not in SUPPORTING_QA_STATUSES:
                 excluded.append({
                     **self._evidence_dict(ev),
@@ -108,7 +112,7 @@ class RecommendationTrustTraceService:
                     "exclusion_reason": f"QA_STATUS_{qa or 'MISSING'}",
                 })
                 continue
-            if conflict == "CONFLICT":
+            if conflict:
                 excluded.append({
                     **self._evidence_dict(ev),
                     "decision_use": "EXCLUDED",
@@ -125,9 +129,12 @@ class RecommendationTrustTraceService:
             if ev.evidence_id in supporting_ids or ev.evidence_id in resolved_refs:
                 continue
             qa = (ev.qa_status or "").strip().upper()
-            conflict = (ev.conflict_status or "").strip().upper()
+            conflict = (
+                (ev.conflict_status or "").strip().upper() == "CONFLICT"
+                or (ev.claim_type or "").strip().upper() == "CONFLICT"
+            )
             reason = "NOT_IN_RECOMMENDATION_TRACE"
-            if conflict == "CONFLICT":
+            if conflict:
                 reason = "UNRESOLVED_CONFLICT"
             elif qa not in SUPPORTING_QA_STATUSES:
                 reason = f"QA_STATUS_{qa or 'MISSING'}"
@@ -143,7 +150,11 @@ class RecommendationTrustTraceService:
             stop_reasons.append(
                 f"Recommendation status: {getattr(recommendation, 'eligibility_status', None)}"
             )
-        if any((ev.conflict_status or "").strip().upper() == "CONFLICT" for ev in evidence_rows):
+        if any(
+            (ev.conflict_status or "").strip().upper() == "CONFLICT"
+            or (ev.claim_type or "").strip().upper() == "CONFLICT"
+            for ev in evidence_rows
+        ):
             warnings.append("Unresolved evidence conflict exists for this product.")
 
         seen = set()

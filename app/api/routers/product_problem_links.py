@@ -13,7 +13,20 @@ from app.interface.product_problem_link_schemas import (
     ProductProblemLinkResponse,
     ProductProblemCandidateRetrievalResponse,
 )
-from app.models.user_role import ROLE_ADMIN, ROLE_PO, ROLE_REVIEWER_QA
+from app.interface.product_problem_link_po_authorization_schemas import (
+    ProductProblemLinkPOAuthorizationSubmit, ProductProblemLinkPOAuthorizationResponse,
+)
+from app.services.product_problem_link_po_authorization_service import ProductProblemLinkPOAuthorizationService
+from app.interface.product_problem_link_review_schemas import (
+    ProductProblemLinkReviewSubmit, ProductProblemLinkReviewResponse,
+)
+from app.services.product_problem_link_review_service import ProductProblemLinkReviewService
+from app.models.user_role import ROLE_ADMIN, ROLE_PO, ROLE_REVIEWER_QA, ROLE_EDITOR
+from app.interface.problem_need_mapping_schemas import (
+    ProblemNeedMappingCreate, ProblemNeedMappingDecisionSubmit,
+    ProblemNeedMappingResponse, ProblemNeedMappingDecisionResponse,
+)
+from app.services.problem_need_mapping_service import ProblemNeedMappingService
 from app.services.product_problem_link_service import ProductProblemLinkService
 from app.services.product_problem_candidate_retrieval_service import ProductProblemCandidateRetrievalService
 
@@ -184,3 +197,281 @@ async def list_product_problem_links(
     except (NotFoundError, ValidationError, ConflictError) as exc:
         _raise_http_domain_error(exc)
     return [ProductProblemLinkResponse.model_validate(row) for row in records]
+
+
+
+@router.post(
+    "/{link_id}/review",
+    response_model=ProductProblemLinkReviewResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_product_problem_link_review(
+    link_id: str,
+    payload: ProductProblemLinkReviewSubmit,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_ADMIN)),
+):
+    """Append one immutable human review decision for the exact current assessment revision."""
+    subject_id, roles = auth
+    try:
+        record = ProductProblemLinkReviewService(db).submit(
+            link_id=link_id,
+            decision=payload.decision,
+            reason=payload.reason,
+            idempotency_key=payload.idempotency_key,
+            actor_id=subject_id,
+            actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "product_problem_link_review",
+            customer_id=subject_id,
+            path=f"/api/v1/product-problem-links/{link_id}/review",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles), "link_id": link_id},
+        )
+        _raise_http_domain_error(exc)
+
+    audit_event(
+        "product_problem_link_review",
+        customer_id=subject_id,
+        path=f"/api/v1/product-problem-links/{link_id}/review",
+        outcome="ok",
+        detail=record.decision_id,
+        extra={
+            "actor_role": record.actor_role,
+            "link_id": record.link_id,
+            "revision_no": record.revision_no,
+            "decision": record.decision,
+        },
+    )
+    return ProductProblemLinkReviewResponse.model_validate(record)
+
+
+@router.post(
+    "/{link_id}/po-authorization",
+    response_model=ProductProblemLinkPOAuthorizationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def submit_product_problem_link_po_authorization(
+    link_id: str,
+    payload: ProductProblemLinkPOAuthorizationSubmit,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_PO)),
+):
+    """Append a separate PO disposition; it never sets SUPPORTED or enables recommendations."""
+    subject_id, roles = auth
+    try:
+        record = ProductProblemLinkPOAuthorizationService(db).submit(
+            link_id=link_id,
+            decision=payload.decision,
+            reason=payload.reason,
+            idempotency_key=payload.idempotency_key,
+            actor_id=subject_id,
+            actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "product_problem_link_po_authorization",
+            customer_id=subject_id,
+            path=f"/api/v1/product-problem-links/{link_id}/po-authorization",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles), "link_id": link_id},
+        )
+        _raise_http_domain_error(exc)
+
+    audit_event(
+        "product_problem_link_po_authorization",
+        customer_id=subject_id,
+        path=f"/api/v1/product-problem-links/{link_id}/po-authorization",
+        outcome="ok",
+        detail=record.authorization_id,
+        extra={
+            "actor_role": record.actor_role,
+            "link_id": record.link_id,
+            "revision_no": record.revision_no,
+            "decision": record.decision,
+        },
+    )
+    return ProductProblemLinkPOAuthorizationResponse.model_validate(record)
+
+
+@router.get(
+    "/{link_id}/po-authorization-history",
+    response_model=List[ProductProblemLinkPOAuthorizationResponse],
+)
+async def get_product_problem_link_po_authorization_history(
+    link_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
+):
+    try:
+        records = ProductProblemLinkPOAuthorizationService(db).history(link_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return [ProductProblemLinkPOAuthorizationResponse.model_validate(row) for row in records]
+
+
+@router.get(
+    "/{link_id}/review-history",
+    response_model=List[ProductProblemLinkReviewResponse],
+)
+async def get_product_problem_link_review_history(
+    link_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
+):
+    try:
+        records = ProductProblemLinkReviewService(db).history(link_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return [ProductProblemLinkReviewResponse.model_validate(row) for row in records]
+
+
+@router.post(
+    "/problem-need-mappings/",
+    response_model=ProblemNeedMappingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def create_problem_need_mapping(
+    payload: ProblemNeedMappingCreate,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_EDITOR, ROLE_PO, ROLE_ADMIN)),
+):
+    """Create an immutable mapping proposal; no Need or recommendation is approved."""
+    subject_id, roles = auth
+    try:
+        projection = ProblemNeedMappingService(db).create(
+            **payload.model_dump(), actor_id=subject_id, actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "problem_need_mapping_create",
+            customer_id=subject_id,
+            path="/api/v1/product-problem-links/problem-need-mappings/",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles)},
+        )
+        _raise_http_domain_error(exc)
+    audit_event(
+        "problem_need_mapping_create",
+        customer_id=subject_id,
+        path="/api/v1/product-problem-links/problem-need-mappings/",
+        outcome="ok",
+        detail=projection["mapping_id"],
+        extra={
+            "actor_role": sorted(roles),
+            "problem_id": projection["problem_id"],
+            "canonical_need_id": projection["canonical_need_id"],
+            "mapping_version": projection["mapping_version"],
+        },
+    )
+    return ProblemNeedMappingResponse.model_validate(projection)
+
+
+@router.get(
+    "/problem-need-mappings/",
+    response_model=List[ProblemNeedMappingResponse],
+)
+async def list_problem_need_mappings(
+    problem_id: Optional[str] = Query(default=None, min_length=3, max_length=3, pattern=r"^P\d{2}$"),
+    canonical_need_id: Optional[str] = Query(default=None, min_length=1, max_length=64),
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN, ROLE_EDITOR)),
+):
+    if not problem_id and not canonical_need_id:
+        raise HTTPException(status_code=422, detail="Provide problem_id or canonical_need_id.")
+    rows = ProblemNeedMappingService(db).list(
+        problem_id=problem_id, canonical_need_id=canonical_need_id,
+    )
+    return [ProblemNeedMappingResponse.model_validate(row) for row in rows]
+
+
+@router.get(
+    "/problem-need-mappings/{mapping_id}",
+    response_model=ProblemNeedMappingResponse,
+)
+async def get_problem_need_mapping(
+    mapping_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN, ROLE_EDITOR)),
+):
+    try:
+        result = ProblemNeedMappingService(db).get(mapping_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return ProblemNeedMappingResponse.model_validate(result)
+
+
+@router.post(
+    "/problem-need-mappings/{mapping_id}/decisions",
+    response_model=ProblemNeedMappingDecisionResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def decide_problem_need_mapping(
+    mapping_id: str,
+    payload: ProblemNeedMappingDecisionSubmit,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
+):
+    subject_id, roles = auth
+    try:
+        record = ProblemNeedMappingService(db).decide(
+            mapping_id=mapping_id,
+            **payload.model_dump(),
+            actor_id=subject_id,
+            actor_roles=roles,
+        )
+        db.commit()
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        db.rollback()
+        audit_event(
+            "problem_need_mapping_decision",
+            customer_id=subject_id,
+            path=f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+            outcome="denied",
+            detail=str(exc),
+            extra={"actor_role": sorted(roles), "mapping_id": mapping_id},
+        )
+        _raise_http_domain_error(exc)
+    audit_event(
+        "problem_need_mapping_decision",
+        customer_id=subject_id,
+        path=f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        outcome="ok",
+        detail=record.decision_id,
+        extra={
+            "actor_role": record.actor_role,
+            "mapping_id": record.mapping_id,
+            "mapping_version": record.mapping_version,
+            "decision": record.decision,
+        },
+    )
+    return ProblemNeedMappingDecisionResponse.model_validate(record)
+
+
+@router.get(
+    "/problem-need-mappings/{mapping_id}/history",
+)
+async def get_problem_need_mapping_history(
+    mapping_id: str,
+    db: Session = Depends(get_db),
+    auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN, ROLE_EDITOR)),
+):
+    try:
+        result = ProblemNeedMappingService(db).history(mapping_id)
+    except (NotFoundError, ValidationError, ConflictError) as exc:
+        _raise_http_domain_error(exc)
+    return {
+        "mappings": [ProblemNeedMappingResponse.model_validate(row).model_dump(mode="json") for row in result["mappings"]],
+        "decisions": [ProblemNeedMappingDecisionResponse.model_validate(row).model_dump(mode="json") for row in result["decisions"]],
+    }

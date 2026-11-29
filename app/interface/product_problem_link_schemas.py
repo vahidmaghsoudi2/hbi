@@ -67,6 +67,7 @@ class ProductProblemCandidateItem(BaseModel):
     product_id: str
     brand: str
     product_name: str
+    product_market_region: Optional[str] = None
     product_identity_status: str
     product_qa_verdict: str
     product_lifecycle_status: str
@@ -95,6 +96,21 @@ class ProductProblemCandidateItem(BaseModel):
     revision_no: Optional[int] = None
     supersedes_link_id: Optional[str] = None
     review_gate: Literal["HUMAN_REVIEW_ONLY"]
+    review_status: Literal["PENDING", "REVIEW_CONFIRMED", "REVISION_REQUIRED", "REVIEW_REJECTED", "DEFERRED"]
+    review_decision: Optional[str] = None
+    review_actor_id: Optional[str] = None
+    review_actor_role: Optional[str] = None
+    review_reason: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+    po_authorization_status: Literal[
+        "PENDING", "PILOT_SIGNAL_AUTHORIZED", "PILOT_SIGNAL_DENIED", "PILOT_SIGNAL_REVOKED"
+    ] = "PENDING"
+    po_authorization_decision: Optional[str] = None
+    po_authorization_actor_id: Optional[str] = None
+    po_authorization_reason: Optional[str] = None
+    po_authorized_at: Optional[datetime] = None
+    problem_gate_blockers: list[str]
+    problem_gate_status: Literal["BLOCKED", "REVIEWABLE_NOT_APPROVED"]
     product_gate_blockers: list[str]
     product_gate_status: Literal["BLOCKED", "REVIEWABLE_NOT_APPROVED"]
 
@@ -103,6 +119,9 @@ class ProductProblemCandidateRetrievalResponse(BaseModel):
     problem_id: str
     problem_map_version: str
     retrieval_mode: Literal["CURRENT_CANDIDATES_ONLY"]
+    market_scope_mode: Literal["MARKET_NEUTRAL"]
+    market_filter_applied: Literal[False]
+    requested_market_region: Optional[str] = None
     review_gate: Literal["HUMAN_REVIEW_ONLY"]
     recommendation_eligible: Literal[False]
     candidate_count: int

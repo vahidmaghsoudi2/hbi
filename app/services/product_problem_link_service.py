@@ -11,6 +11,7 @@ from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models.evidence import Evidence
 from app.models.product import Product
 from app.models.product_problem_link import ProductProblemLink
+from app.domain.skin_problem_candidate_policy import candidate_blocker
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
 
 
@@ -96,6 +97,14 @@ class ProductProblemLinkService:
             raise ValidationError("SUPPORTED is disabled; this service cannot approve suitability or recommendations.")
         if data["relationship_status"] not in self.ALLOWED_STATUSES:
             raise ValidationError(f"Invalid relationship_status. Allowed: {sorted(self.ALLOWED_STATUSES)}")
+        if data["relationship_status"] == "CANDIDATE":
+            problem_blocker = candidate_blocker(
+                data["problem_id"], data["relationship_role"]
+            )
+            if problem_blocker:
+                raise ValidationError(
+                    f"{problem_blocker}: this Map V0.1 item/role cannot enter the ordinary product candidate queue."
+                )
         if data["variant"] not in self.ALLOWED_VARIANTS:
             raise ValidationError(f"Invalid variant. Allowed: {sorted(self.ALLOWED_VARIANTS)}")
         product = self.db.query(Product).filter(Product.product_id == data["product_id"]).first()
@@ -108,16 +117,14 @@ class ProductProblemLinkService:
             raise ValidationError("Evidence must belong to the same product as the link.")
         if not evidence.claim_id or evidence.claim_id != data["claim_id"]:
             raise ValidationError("claim_id must exactly match the selected Evidence claim_id.")
-        if (evidence.conflict_status or "NONE").strip().upper() == "CONFLICT":
+        if (
+            (evidence.conflict_status or "NONE").strip().upper() == "CONFLICT"
+            or (evidence.claim_type or "").strip().upper() == "CONFLICT"
+        ):
             raise ValidationError("Conflicted Evidence cannot anchor a ProductProblemLink.")
         if (evidence.qa_status or "PENDING").strip().upper() == "REJECTED":
             raise ValidationError("Rejected Evidence cannot anchor a ProductProblemLink.")
-        product_market = (product.market_region or "").strip().upper()
-        evidence_market = (evidence.market_region or "").strip().upper()
-        if product_market and product_market != "UNKNOWN" and product_market != data["market_region"]:
-            raise ValidationError("Link market_region does not match the Product market.")
-        if evidence_market and evidence_market != "UNKNOWN" and evidence_market != data["market_region"]:
-            raise ValidationError("Link market_region does not match the Evidence market.")
+
 
     def _existing_idempotent(self, key, fingerprint):
         existing = self.repository.find_by_idempotency_key(key)

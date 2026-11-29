@@ -18,6 +18,7 @@ from app.repositories.evidence_repository import EvidenceRepository
 from app.services.base import BaseService
 from app.services.need_normalization import normalize_needs_from_factors, CANONICAL_NEEDS
 from app.services.product_compatibility import product_compatibility_ids
+from app.services.skin_safety_minimum_service import SkinSafetyMinimumService
 from app.reasoning.reasoning_engine import ReasoningEngine
 from app.reasoning.conflict_analyzer import ConflictSeverity
 from app.domain.product_knowledge_gaps import (
@@ -71,6 +72,7 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         self.pk_repo = ProductKnowledgeRepository(db)
         self.evidence_repo = EvidenceRepository(db)
         self.reasoning_engine = ReasoningEngine()
+        self.skin_safety = SkinSafetyMinimumService(db)
 
     def find_by_case(self, case_id: str) -> List[Recommendation]:
         return self.repository.find_by_case(case_id)
@@ -239,24 +241,13 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         product_ids = set(product_compatibility_ids(known_use_cases))
         return round(len(generated_ids & product_ids) / max(len(generated_ids), 1), 4)
 
-    @staticmethod
-    def _evidence_matches_product_market(evidence: Evidence, product_market: Optional[str]) -> bool:
-        """Keep Evidence and Product in the same explicit market scope.
-
-        Two genuinely unscoped records retain the legacy unscoped path. A known
-        Product market never inherits an Evidence row with an unknown market.
-        """
-        product_scope = product_market.strip().upper() if isinstance(product_market, str) else ""
-        evidence_market = getattr(evidence, "market_region", None)
-        evidence_scope = evidence_market.strip().upper() if isinstance(evidence_market, str) else ""
-        return product_scope == evidence_scope
-
     def _compute_evidence_score(self, evidences: List[Evidence]) -> float:
         """Score only Evidence explicitly approved by QA for decision use."""
         approved_evidences = [
             ev for ev in evidences
             if (getattr(ev, "qa_status", None) or "").strip().upper() in {"APPROVED", "VERIFIED"}
             and (getattr(ev, "conflict_status", None) or "NONE").strip().upper() == "NONE"
+            and (getattr(ev, "claim_type", None) or "").strip().upper() != "CONFLICT"
         ]
         if not approved_evidences:
             return 0.0
@@ -289,6 +280,8 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         if evidence_score is None:
             evidence_score = engine_result.get("evidence_score", 1.0)
         product_unknowns = product_unknowns or []
+        if any(u.get("gate") == "SKIN_SAFETY_MINIMUM" for u in product_unknowns):
+            return "INELIGIBLE_PENDING_REVIEW"
         for u in product_unknowns:
             if u.get("unknown_priority") == "CRITICAL_UNKNOWN":
                 return "INELIGIBLE_PENDING_REVIEW"
@@ -341,7 +334,11 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         without changing eligibility, scoring, ranking, or gate behavior.
         """
         product_unknowns = product_unknowns or []
-        if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in product_unknowns):
+        if any(
+            u.get("unknown_priority") == "CRITICAL_UNKNOWN"
+            and u.get("gate") != "SKIN_SAFETY_MINIMUM"
+            for u in product_unknowns
+        ):
             return "CRITICAL_PRODUCT_UNKNOWN"
         if any(u.get("unknown_priority") == "CRITICAL_UNKNOWN" for u in decision_state.get("unknowns", [])):
             return "CRITICAL_CASE_UNKNOWN"
@@ -356,6 +353,8 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             return "HIGH_CRITICAL_CONFLICT"
         if engine_result.get("conflicts"):
             return "EVIDENCE_CONFLICT_REVIEW_REQUIRED"
+        if any(u.get("gate") == "SKIN_SAFETY_MINIMUM" for u in product_unknowns):
+            return "SKIN_SAFETY_MINIMUM_NOT_SATISFIED"
         if not decision_state.get("needs"):
             return "NO_CANONICAL_NEED"
         db = getattr(self, "db", None)
@@ -404,7 +403,8 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         conflicts: List[Dict[str, Any]] = []
         for ev in evidences or []:
             status = (getattr(ev, "conflict_status", None) or "").strip().upper()
-            if status != "CONFLICT":
+            claim_type = (getattr(ev, "claim_type", None) or "").strip().upper()
+            if status != "CONFLICT" and claim_type != "CONFLICT":
                 continue
             conflicts.append({
                 "field": (getattr(ev, "field", None) or "general"),
@@ -446,11 +446,6 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             pk = self.pk_repo.find_by_product(product.product_id)
             known_use_cases = pk.known_use_cases if pk else None
             evidences = self.evidence_repo.find_by_product(product.product_id)
-            product_market = getattr(product, "market_region", None)
-            decision_evidences = [
-                ev for ev in evidences
-                if self._evidence_matches_product_market(ev, product_market)
-            ]
             inv = self.inventory_repo.find_by_product(product.product_id)
             # Inventory is a V1 entry gate. Keep the service-level check as a
             # defense-in-depth invariant for alternate/test candidate providers.
@@ -469,20 +464,21 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             # Inventory quantity is availability-only and must not influence ranking.
             inventory_score = 1.0
             need_match = self._calculate_need_match(needs, known_use_cases)
-            evidence_score = self._compute_evidence_score(decision_evidences)
+            evidence_score = self._compute_evidence_score(evidences)
             evidence_list = [{
                 "evidence_id": ev.evidence_id,
                 "claim_id": ev.claim_id,
                 "field": ev.field,
                 "claim_type": ev.claim_type,
                 "source_reference": ev.source_reference,
+                "market_region": getattr(ev, "market_region", None),
                 "source_type": ev.source_type,
                 "evidence_strength": ev.evidence_strength,
                 "qa_status": ev.qa_status,
                 "claim": ev.claim,
                 "conflict_status": getattr(ev, "conflict_status", None),
-            } for ev in decision_evidences]
-            existing_conflicts = self._existing_conflicts_from_evidence(decision_evidences, product.product_id)
+            } for ev in evidences]
+            existing_conflicts = self._existing_conflicts_from_evidence(evidences, product.product_id)
             pk_snapshot = {}
             if pk:
                 pk_snapshot = {"known_use_cases": pk.known_use_cases, "claimed_benefits": pk.claimed_benefits, "contraindications": pk.contraindications, "ingredients": pk.ingredients}
@@ -500,6 +496,23 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             for u in engine_result.get("unknowns", []):
                 product_unknowns.append({"field": u.get("field"), "unknown_priority": self._map_unknown_priority(u.get("severity", "LOW")), "action": u.get("action"), "notes": u.get("notes"), "product_id": product.product_id})
             product_conflicts = list(engine_result.get("conflicts", []))
+            skin_safety = (
+                self.skin_safety.evaluate(product.product_id)
+                if (
+                    (case_type or "").strip().upper() == "SKIN"
+                    and (getattr(product, "product_line", None) or "").strip().upper() == "SKIN"
+                )
+                else None
+            )
+            if skin_safety is not None and not skin_safety.satisfied:
+                product_unknowns.append({
+                    "field": "contraindications",
+                    "unknown_priority": "CRITICAL_UNKNOWN",
+                    "action": "REVIEW_SKIN_SAFETY_MINIMUM",
+                    "notes": skin_safety.summary,
+                    "product_id": product.product_id,
+                    "gate": "SKIN_SAFETY_MINIMUM",
+                })
             inferences = self._build_inferences(engine_result, decision_state, product.product_id)
             eligibility = self._map_eligibility(engine_result, decision_state, need_match, evidence_score, product_unknowns=product_unknowns)
             final_score = engine_result.get("final_score", 0.0)
@@ -509,12 +522,18 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             # PK incompleteness is disclosed and retained for later completion;
             # it never changes eligibility or bypasses existing independent gates.
             pk_completeness = evaluate_product_knowledge_completeness(
-                pk, evidences, product_market_region=getattr(product, "market_region", None)
+                pk, evidences,
+                product_market_region=getattr(product, "market_region", None),
+                market_neutral=True,
             )
             pk_gap_report = pk_completeness["domain_report"]
             trace_warnings.extend(consultation_gap_warnings(
                 pk_gap_report, pk_record_missing=pk_completeness["pk_record_missing"]
             ))
+            if skin_safety is not None and not skin_safety.satisfied:
+                trace_warnings.append(
+                    "Skin safety minimum not satisfied: " + skin_safety.summary
+                )
             if eligibility != "ELIGIBLE" and not trace_warnings:
                 trace_warnings.append(f"Recommendation gated: {eligibility}")
             profile_fact_context = decision_state.get("profile_fact_context") or {}

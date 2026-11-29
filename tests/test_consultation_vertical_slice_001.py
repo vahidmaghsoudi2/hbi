@@ -72,6 +72,21 @@ def client(monkeypatch):
         )
     )
     session.add(
+        Evidence(
+            evidence_id="EV-CVS001-CONTRA",
+            product_id="ISDIN-FOTOUTRA100-50ML",
+            source_type="INDEPENDENT",
+            source_reference="TEST-CVS-001-CONTRA",
+            claim="Test fixture: avoid contact with eyes.",
+            field="contraindications",
+            claim_type="FACT",
+            evidence_status="SUPPORTED",
+            evidence_strength="VERIFIED",
+            qa_status="VERIFIED",
+            conflict_status="NONE",
+        )
+    )
+    session.add(
         Customer(
             customer_id="CUST-CVS-1",
             name="Consultation VS Owner",

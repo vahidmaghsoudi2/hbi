@@ -24,3 +24,28 @@ class ProductProblemLinkAssessmentEvent(Base):
     timestamp = Column(DateTime, nullable=False, server_default=func.current_timestamp())
 
     __table_args__ = (Index("ix_ppl_event_link_time", "link_id", "timestamp"),)
+
+
+# Creator/reviser identity is used as a separation-of-duties control. Protect
+# the source event at the SQLite boundary so that identity cannot be rewritten
+# after the review decision has been recorded.
+from sqlalchemy import DDL, event
+
+event.listen(
+    ProductProblemLinkAssessmentEvent.__table__,
+    "after_create",
+    DDL(
+        'CREATE TRIGGER IF NOT EXISTS "trg_ppl_assessment_event_no_update" '
+        'BEFORE UPDATE ON "ProductProblemLinkAssessmentEvent" '
+        "BEGIN SELECT RAISE(ABORT, 'ProductProblemLinkAssessmentEvent is append-only'); END"
+    ).execute_if(dialect="sqlite"),
+)
+event.listen(
+    ProductProblemLinkAssessmentEvent.__table__,
+    "after_create",
+    DDL(
+        'CREATE TRIGGER IF NOT EXISTS "trg_ppl_assessment_event_no_delete" '
+        'BEFORE DELETE ON "ProductProblemLinkAssessmentEvent" '
+        "BEGIN SELECT RAISE(ABORT, 'ProductProblemLinkAssessmentEvent is append-only'); END"
+    ).execute_if(dialect="sqlite"),
+)

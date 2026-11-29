@@ -178,9 +178,39 @@ def _ensure_product_knowledge_columns():
             )
 
 
+def _ensure_product_problem_link_assessment_event_immutable_triggers(target_engine=None):
+    """Install creator-event immutability guards even when the table predates this code."""
+    target = target_engine or engine
+    if target.dialect.name != "sqlite":
+        return
+    if "ProductProblemLinkAssessmentEvent" not in inspect(target).get_table_names():
+        return
+
+    def _install(conn):
+        conn.exec_driver_sql(
+            'CREATE TRIGGER IF NOT EXISTS "trg_ppl_assessment_event_no_update" '
+            'BEFORE UPDATE ON "ProductProblemLinkAssessmentEvent" '
+            "BEGIN SELECT RAISE(ABORT, 'ProductProblemLinkAssessmentEvent is append-only'); END"
+        )
+        conn.exec_driver_sql(
+            'CREATE TRIGGER IF NOT EXISTS "trg_ppl_assessment_event_no_delete" '
+            'BEFORE DELETE ON "ProductProblemLinkAssessmentEvent" '
+            "BEGIN SELECT RAISE(ABORT, 'ProductProblemLinkAssessmentEvent is append-only'); END"
+        )
+
+    # Accept an existing Connection for tests/migrations already inside a
+    # transaction; otherwise own a short transaction from the Engine.
+    if hasattr(target, "exec_driver_sql"):
+        _install(target)
+    else:
+        with target.begin() as conn:
+            _install(conn)
+
+
 def init_db():
-    from app.models import product, product_knowledge, product_problem_link, evidence, evidence_mutation_log, customer, case, recommendation, inventory, sale, sale_item, category, stock_movement, payment, sale_return, operational_fx_rate, product_mutation_log, duplicate_check_audit, user_role, profile_fact, admin_credential, feedback, follow_up, outcome_assessment
+    from app.models import product, product_knowledge, product_problem_link, product_problem_link_review_decision, evidence, evidence_mutation_log, customer, case, recommendation, inventory, sale, sale_item, category, stock_movement, payment, sale_return, operational_fx_rate, product_mutation_log, duplicate_check_audit, user_role, profile_fact, admin_credential, feedback, follow_up, outcome_assessment
     Base.metadata.create_all(bind=engine)
+    _ensure_product_problem_link_assessment_event_immutable_triggers()
     _ensure_customer_family_name_column()
     _ensure_recommendation_trace_columns()
     _ensure_accounting_control_columns()
