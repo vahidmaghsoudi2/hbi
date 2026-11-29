@@ -11,6 +11,15 @@ from app.models.product_problem_link_po_authorization import ProductProblemLinkP
 from app.models.user_role import UserRole, ROLE_PO, ROLE_REVIEWER_QA
 from app.services.product_problem_link_service import ProductProblemLinkService
 from app.services.product_problem_link_review_service import ProductProblemLinkReviewService
+from app.domain import skin_problem_candidate_policy
+
+
+@pytest.fixture(autouse=True)
+def allow_p17_test_fixtures(monkeypatch):
+    monkeypatch.setattr(
+        skin_problem_candidate_policy, "PRODUCT_LINK_READY_PROBLEM_IDS",
+        frozenset({"P17"}),
+    )
 
 
 def _grant(db, subject, role):
