@@ -516,14 +516,18 @@ def test_assessment_creator_cannot_review_own_product_problem_link(client, db_se
 
 
 def test_assessment_creator_event_storage_rejects_update_and_delete(db_session):
-    from sqlalchemy.exc import IntegrityError
-    from sqlalchemy import text
     from app.models.product_problem_link_assessment_event import ProductProblemLinkAssessmentEvent
+    from app.database import _ensure_product_problem_link_assessment_event_immutable_triggers
 
     link = _link(db_session, "event-immutable")
     event = db_session.query(ProductProblemLinkAssessmentEvent).filter_by(
         link_id=link.link_id
     ).one()
+    # Simulate an existing SQLite database whose table predates the trigger migration.
+    db_session.execute(text('DROP TRIGGER IF EXISTS "trg_ppl_assessment_event_no_update"'))
+    db_session.execute(text('DROP TRIGGER IF EXISTS "trg_ppl_assessment_event_no_delete"'))
+    db_session.commit()
+    _ensure_product_problem_link_assessment_event_immutable_triggers(db_session.get_bind())
     with pytest.raises(IntegrityError):
         db_session.execute(
             text(
