@@ -14,8 +14,12 @@ from app.services.problem_need_mapping_service import ProblemNeedMappingService
 def allow_explicit_mapping_fixtures(monkeypatch):
     # Tests opt into ready states; production defaults remain closed.
     monkeypatch.setattr(
-        ProblemNeedMappingService, "EVIDENCE_PACKET_READY_PROBLEM_IDS",
-        frozenset({"P01", "P02", "P03"}),
+        ProblemNeedMappingService, "EVIDENCE_PACKET_READY_REFERENCES",
+        {
+            "P01": "Map V0.1 §S02 P03; supporting source review remains required.",
+            "P02": "Map V0.1 §S02 P03; supporting source review remains required.",
+            "P03": "Map V0.1 §S02 P03; supporting source review remains required.",
+        },
     )
     monkeypatch.setattr(
         ProblemNeedMappingService, "PO_ACCEPTANCE_READY_PROBLEM_IDS",
@@ -377,7 +381,7 @@ def test_mapping_proposal_is_blocked_without_independently_reviewed_evidence_pac
     client, db_session, monkeypatch
 ):
     monkeypatch.setattr(
-        ProblemNeedMappingService, "EVIDENCE_PACKET_READY_PROBLEM_IDS", frozenset()
+        ProblemNeedMappingService, "EVIDENCE_PACKET_READY_REFERENCES", {}
     )
     _grant(db_session, "mapping-no-packet", ROLE_EDITOR)
     response = client.post(
@@ -427,3 +431,17 @@ def test_po_mapping_acceptance_is_blocked_until_source_problem_is_accepted(
     )
     assert accepted.status_code == 422
     assert "no recorded source-level PO acceptance" in accepted.text
+
+
+def test_mapping_requires_exact_registered_evidence_packet_reference(client, db_session):
+    _grant(db_session, "mapping-evidence-reference", ROLE_EDITOR)
+    payload = _payload("mapping-evidence-reference-001")
+    payload["evidence_reference"] = "invented-or-unreviewed-source-reference"
+    response = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=payload,
+        headers=_headers("mapping-evidence-reference"),
+    )
+    assert response.status_code == 422
+    assert "must exactly match the independently reviewed packet" in response.text
+    assert db_session.query(ProblemNeedMapping).count() == 0
