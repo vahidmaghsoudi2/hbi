@@ -206,3 +206,16 @@ This guard preserves the Map record and does not create a clinical determination
 - Actual evidence packets: not yet supplied/verified.
 - Actual Problem-to-Need proposals and PO-accepted mappings: none authorized by this phase.
 - ProductProblemLink `SUPPORTED`, Recommendation eligibility, ProductKnowledge, and operational databases: unchanged.
+
+
+## 15. Enforced separation of duties
+
+The API now enforces actor separation using authenticated subject IDs, not merely role names:
+
+- A Problem-to-Need mapping proposer cannot submit a reviewer decision or a PO disposition for that same mapping.
+- The actor who submitted the latest reviewer decision cannot submit the PO disposition for that mapping version.
+- For ProductProblemLink pilot authorization, the PO actor must differ from the reviewer recorded against the exact assessment revision.
+- Multi-role accounts do not bypass these checks: holding both Reviewer/QA and PO roles does not permit one person to review and authorize the same record.
+- Rejected attempts create no decision or authorization ledger row. A different authenticated actor must perform the next stage.
+
+This is a control on actor identity and workflow accountability. It does not imply that the organization has completed an access review or that any real-world reviewer/PO assignment has occurred.
