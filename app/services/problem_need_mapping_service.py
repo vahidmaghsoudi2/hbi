@@ -21,7 +21,9 @@ class ProblemNeedMappingService:
     # Empty by design: no P-code currently has a completed, independently
     # reviewed evidence packet in the active Problem Bank evidence queue.
     # Add a code only through a reviewed code change backed by the packet.
-    EVIDENCE_PACKET_READY_PROBLEM_IDS = frozenset()
+    # Exact packet references, not a bare P-code allowlist. A future packet
+    # must be independently reviewed and registered by exact immutable ID/hash.
+    EVIDENCE_PACKET_READY_REFERENCES = {}
     # Separate source-level PO acceptance gate. A mapping cannot be PO-accepted
     # while its underlying Problem Bank item remains unaccepted/unresolved.
     PO_ACCEPTANCE_READY_PROBLEM_IDS = frozenset()
@@ -100,7 +102,8 @@ class ProblemNeedMappingService:
         blocker = candidate_blocker(problem_id, "presentation")
         if blocker:
             raise ValidationError(f"{blocker}: this Problem Map item is not eligible for an ordinary Problem-to-Need mapping proposal.")
-        if problem_id not in self.EVIDENCE_PACKET_READY_PROBLEM_IDS:
+        expected_packet_reference = self.EVIDENCE_PACKET_READY_REFERENCES.get(problem_id)
+        if not expected_packet_reference:
             raise ValidationError(
                 f"{problem_id} has no completed, independently reviewed evidence packet; "
                 "mapping proposal creation remains blocked."
@@ -125,6 +128,11 @@ class ProblemNeedMappingService:
         owner = self._required(owner, "owner")
         rationale = self._required(rationale, "rationale")
         evidence_reference = self._required(evidence_reference, "evidence_reference")
+        if evidence_reference != expected_packet_reference:
+            raise ValidationError(
+                f"evidence_reference must exactly match the independently reviewed packet "
+                f"registered for {problem_id}."
+            )
         idempotency_key = self._required(idempotency_key, "idempotency_key")
         if len(idempotency_key) < 8 or len(idempotency_key) > 128:
             raise ValidationError("idempotency_key must contain 8 to 128 characters.")
