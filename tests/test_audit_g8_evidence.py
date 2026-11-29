@@ -7,7 +7,7 @@ class AuditTests(unittest.TestCase):
         s = root / "session1"; s.mkdir()
         (s / "database-readback.json").write_text(json.dumps({"database_integrity_check":"ok","tables":{"t":{"rows":[]}}}))
         raw = s / "raw-http"; raw.mkdir()
-        (raw / "1.json").write_text(json.dumps({"schema":"hbi.g8.raw-http.v1","request_id":"id1","request":{"complete":True,"method":"GET","route":"/health"},"response":{"started":True,"complete":True,"status":200}}))
+        (raw / "1.json").write_text(json.dumps({"schema":"hbi.g8.raw-http.v1","request_id":"id1","request":{"complete":True,"method":"GET","path":"/health"},"response":{"started":True,"complete":True,"status":200}}))
         meta = {"status":"FINALIZED","session_id":"session1","code_sha":"a"*40,"raw_http_files":["raw-http/1.json"]}
         (s / "session-metadata.json").write_text(json.dumps(meta))
         artifact_names = ["database-readback.json","raw-http/1.json","session-metadata.json"]
@@ -23,7 +23,7 @@ class AuditTests(unittest.TestCase):
     def test_unknown_route_does_not_count_as_operational(self):
         with tempfile.TemporaryDirectory() as d:
             s=self.fixture_session(Path(d)); raw=s/"raw-http/1.json"
-            obj=json.loads(raw.read_text()); obj["request"]["route"]="UNKNOWN"; raw.write_text(json.dumps(obj))
+            obj=json.loads(raw.read_text()); obj["request"]["path"]="UNKNOWN"; obj["request"].pop("route", None); raw.write_text(json.dumps(obj))
             manifest=json.loads((s/"integrity-manifest.json").read_text())
             for item in manifest["artifacts"]:
                 p=s/item["path"]; item["size_bytes"]=p.stat().st_size; item["sha256"]=hashlib.sha256(p.read_bytes()).hexdigest()
@@ -40,7 +40,7 @@ class AuditTests(unittest.TestCase):
     def test_non_health_route_sets_operational(self):
         with tempfile.TemporaryDirectory() as d:
             s=self.fixture_session(Path(d)); raw=s/"raw-http/1.json"
-            obj=json.loads(raw.read_text()); obj["request"]["route"]="/api/items"; raw.write_text(json.dumps(obj))
+            obj=json.loads(raw.read_text()); obj["request"]["path"]="/api/items"; raw.write_text(json.dumps(obj))
             meta=json.loads((s/"session-metadata.json").read_text()); (s/"session-metadata.json").write_text(json.dumps(meta))
             manifest=json.loads((s/"integrity-manifest.json").read_text())
             for item in manifest["artifacts"]:
