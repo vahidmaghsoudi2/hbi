@@ -546,3 +546,44 @@ def test_assessment_creator_event_storage_rejects_update_and_delete(db_session):
         event_id=event.event_id
     ).one()
     assert persisted.actor_id == "po-fixture"
+
+
+def test_assessment_creator_cannot_po_authorize_own_product_problem_link(
+    client, db_session
+):
+    link = _link(db_session, "creator-po", actor_id="creator-po")
+    product = db_session.query(Product).filter(Product.product_id == link.product_id).one()
+    evidence = db_session.query(Evidence).filter(Evidence.evidence_id == link.evidence_id).one()
+    product.identity_status = "VERIFIED"
+    product.qa_verdict = "VALID"
+    product.status = "ACTIVE"
+    product.product_line = "OTHER"
+    evidence.qa_status = "VERIFIED"
+    link.variant = "NON_COLOR"
+    db_session.commit()
+
+    _grant(db_session, "independent-reviewer-creator-po", ROLE_REVIEWER_QA)
+    reviewed = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Independent reviewer confirms the assessment.",
+            "idempotency_key": "creator-po-independent-review-001",
+        },
+        headers=_headers("independent-reviewer-creator-po"),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+
+    _grant(db_session, "creator-po", ROLE_PO)
+    self_authorized = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json={
+            "decision": "AUTHORIZE_PILOT_SIGNAL",
+            "reason": "Attempt by assessment creator to authorize their own assessment.",
+            "idempotency_key": "creator-po-self-authorization-001",
+        },
+        headers=_headers("creator-po"),
+    )
+    assert self_authorized.status_code == 422
+    assert "creator cannot authorize their own assessment" in self_authorized.text
+    assert db_session.query(ProductProblemLinkPOAuthorization).count() == 0
