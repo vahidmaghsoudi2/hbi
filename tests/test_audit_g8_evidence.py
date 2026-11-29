@@ -20,6 +20,15 @@ class AuditTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             s=self.fixture_session(Path(d)); r=audit_session(s)
             self.assertEqual(r["integrity"],"PASS"); self.assertFalse(r["operational_http"]); self.assertEqual(r["acceptance"],"NOT_VERIFIED")
+    def test_unknown_route_does_not_count_as_operational(self):
+        with tempfile.TemporaryDirectory() as d:
+            s=self.fixture_session(Path(d)); raw=s/"raw-http/1.json"
+            obj=json.loads(raw.read_text()); obj["request"]["route"]="UNKNOWN"; raw.write_text(json.dumps(obj))
+            manifest=json.loads((s/"integrity-manifest.json").read_text())
+            for item in manifest["artifacts"]:
+                p=s/item["path"]; item["size_bytes"]=p.stat().st_size; item["sha256"]=hashlib.sha256(p.read_bytes()).hexdigest()
+            (s/"integrity-manifest.json").write_text(json.dumps(manifest))
+            r=audit_session(s); self.assertEqual(r["integrity"],"PASS"); self.assertFalse(r["operational_http"])
     def test_hash_mismatch_detected(self):
         with tempfile.TemporaryDirectory() as d:
             s=self.fixture_session(Path(d)); (s/"database-readback.json").write_text("{}")
