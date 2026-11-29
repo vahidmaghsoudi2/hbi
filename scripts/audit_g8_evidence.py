@@ -74,6 +74,9 @@ def audit_session(session: Path) -> dict:
         result["errors"].append("raw HTTP file list invalid")
         raw_files = []
     for rel in raw_files:
+        if not isinstance(rel, str):
+            result["errors"].append("raw HTTP artifact path invalid")
+            continue
         if rel not in seen:
             result["errors"].append(f"raw HTTP artifact not covered by integrity manifest: {rel}")
     counts = {}
