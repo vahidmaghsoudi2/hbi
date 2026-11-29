@@ -55,7 +55,7 @@ test("Stage 15-16: customer consultation survives API round-trip and renders exp
   await expect(page.getByText("کاندیدای جاری: 0")).toBeVisible();
   await expect(page.getByText(/این نتیجه به معنی نامناسب بودن محصول نیست/)).toBeVisible();
 
-  // Positive browser path: candidate is visible but never becomes a recommendation.
+  // Candidate remains visible for audit, but source Problem acceptance blocks the pilot path.
   await page.locator("#suitability_problem_id").fill("P17");
   const suitabilityResponse = page.waitForResponse((response) =>
     response.url().includes(`/recommendations/case/${caseId}/suitability/P17`) &&
@@ -68,11 +68,13 @@ test("Stage 15-16: customer consultation survives API round-trip and renders exp
   expect(suitabilityBody.candidate_count).toBe(1);
   expect(suitabilityBody.recommendation_eligible).toBe(false);
   expect(suitabilityBody.candidates[0].review_gate).toBe("HUMAN_REVIEW_ONLY");
-  expect(suitabilityBody.candidates[0].suitability_status).toBe("HUMAN_REVIEW_REQUIRED");
+  expect(suitabilityBody.candidates[0].suitability_status).toBe("BLOCKED");
+  expect(suitabilityBody.candidates[0].problem_gate_blockers).toContain("PROBLEM_SOURCE_NOT_ACCEPTED");
   expect(suitabilityBody.candidates[0].product_gate_blockers).toEqual([]);
   await expect(page.getByText("کاندیدای جاری: 1")).toBeVisible();
   await expect(page.getByText("COSRX · The 6 Peptide Skin Booster Serum")).toBeVisible();
-  await expect(page.getByText("وضعیت تناسب: HUMAN_REVIEW_REQUIRED")).toBeVisible();
+  await expect(page.getByText("وضعیت تناسب: BLOCKED")).toBeVisible();
+  await expect(page.getByText("وضعیت منبع این مشکل در بانک مشکلات هنوز پذیرش مستقل PO ندارد؛ ارتباط محصول وارد مرحله مجوز پایلوت نمی‌شود.")).toBeVisible();
   await expect(page.getByText("توصیه‌پذیر: خیر، بررسی انسانی الزامی است.")).toBeVisible();
 
   await page.locator("#suitability_problem_id").fill("P22");
