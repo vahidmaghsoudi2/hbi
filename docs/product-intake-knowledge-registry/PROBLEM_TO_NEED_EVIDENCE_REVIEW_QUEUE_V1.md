@@ -351,3 +351,10 @@ The mapping service now has two explicit, closed-by-default allowlists:
 This closes a gap between the evidence queue documented hold and the API former ability to accept any non-empty evidence_reference string. A citation locator is not a reviewed packet. A reviewer-confirmed mapping is not source Problem acceptance.
 
 The allowlists are deliberately not populated by this implementation. They may be changed only in a separately reviewed code change that cites the completed packet and the authoritative source-level PO disposition. Until then, no Problem-to-Need proposal can be created through the production service and no mapping can be PO-accepted. Existing structural exclusions and the P01/P02 hold remain in force.
+
+
+## 15. ProductProblemLink source-level gate
+
+The same source-readiness principle applies to product/problem candidates. Candidate rows may be stored for traceability, but Candidate Retrieval now blocks the ordinary pilot-review path with PROBLEM_SOURCE_NOT_ACCEPTED unless the P-code appears in PRODUCT_LINK_READY_PROBLEM_IDS. The production allowlist is empty because the current Problem Bank records do not establish source-level PO acceptance for an operational P-code.
+
+A reviewer decision alone cannot clear this blocker. PO pilot authorization remains unavailable until the source Problem Bank disposition and evidence packet have both been explicitly cleared through a separately reviewed code change. The blocker is projected in Explainable Suitability and is enforced again by the PO authorization service through the current candidate projection.
