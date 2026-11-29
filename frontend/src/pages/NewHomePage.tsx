@@ -1332,41 +1332,79 @@ export default function NewHomePage() {
             <div className="pro-panel-head">
               <div>
                 <h1>پروفایل مشتری</h1>
-                <p className="pro-lead">این پروفایل برای مشاوره و پرونده فعال است؛ اتصال مشتری به فروش فقط با انتخاب صریح در فرم فروش انجام می‌شود.</p>
+                <p className="pro-lead">ثبت هویت پایه و یادداشت گالری. فروش به پروفایل اجباری نیست؛ سابقه خرید پس از انتخاب مشتری در «جست‌وجو» دیده می‌شود.</p>
               </div>
               <button type="button" className="pro-btn-secondary" onClick={startNewCustomer}>مشتری جدید</button>
             </div>
+
             <fieldset className="pro-fieldset">
-              <legend>اطلاعات مشتری فعال</legend>
+              <legend>۱) هویت</legend>
               <div className="pro-grid-2">
-                <div><label className="pro-label" htmlFor="profile-name">نام خانوادگی *</label><input id="profile-name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-                <div><label className="pro-label" htmlFor="profile-mobile">موبایل *</label><input id="profile-mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" /></div>
+                <div>
+                  <label className="pro-label" htmlFor="profile-name">نام خانوادگی *</label>
+                  <input id="profile-name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="نام خانوادگی" />
+                </div>
+                <div>
+                  <label className="pro-label" htmlFor="profile-mobile">موبایل *</label>
+                  <input id="profile-mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" />
+                </div>
+              </div>
+              <p className="pro-muted" style={{ marginTop: "0.5rem" }}>شناسه مشتری: {customerId ?? "پس از ذخیره صادر می‌شود"}</p>
+            </fieldset>
+
+            <fieldset className="pro-fieldset">
+              <legend>۲) پوست و دغدغه (اختیاری)</legend>
+              <div className="pro-checks pro-checks-inline">
+                {SKIN_TYPES.map((item) => (
+                  <label key={item} className="pro-check">
+                    <input type="checkbox" checked={skin.includes(item)} onChange={() => toggleSkin(item)} />
+                    <span>{item}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="pro-checks pro-checks-inline" style={{ marginTop: "0.75rem" }}>
+                {CONCERNS.map((item) => (
+                  <label key={item} className="pro-check">
+                    <input type="checkbox" checked={concerns.includes(item)} onChange={() => toggleConcern(item)} />
+                    <span>{item}</span>
+                  </label>
+                ))}
+              </div>
+              <div style={{ marginTop: "0.75rem" }}>
+                <label className="pro-label" htmlFor="profile-note">یادداشت اپراتور</label>
+                <textarea id="profile-note" className="pro-input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="حساسیت، ترجیح، نکته مراجعه…" />
               </div>
             </fieldset>
-            <dl className="pro-dl">
-              <div>
-                <dt>مشتری</dt>
-                <dd>{customerId ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>پرونده</dt>
-                <dd>{caseId ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>توکن</dt>
-                <dd>{token ? "فعال" : "ندارد"}</dd>
-              </div>
-              <div>
-                <dt>concerns</dt>
-                <dd>{sessionStorage.getItem("hbi_concerns") ?? "—"}</dd>
-              </div>
-            </dl>
+
+            <fieldset className="pro-fieldset">
+              <legend>۳) سابقه خرید در این نشست</legend>
+              {purchaseHistory.length > 0 ? (
+                <div className="pro-product-grid">
+                  {purchaseHistory.map((sale) => (
+                    <article key={sale.sale_id} className="pro-product-card">
+                      <h3>{sale.sale_id}</h3>
+                      <p className="pro-muted">{Number((sale as { total_amount_toman?: number }).total_amount_toman ?? 0).toLocaleString("fa-IR")} تومان</p>
+                      {(sale.items ?? []).map((item) => (
+                        <p key={item.sale_item_id} className="pro-muted">
+                          {item.product_id} × {item.quantity}
+                        </p>
+                      ))}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="pro-muted">سابقه‌ای در این نشست بارگذاری نشده. از «جست‌وجو و سابقه خرید» مشتری را انتخاب کنید.</p>
+              )}
+            </fieldset>
+
             <div className="pro-actions">
               <button type="button" className="pro-btn-primary" disabled={profileSaving} onClick={() => void saveActiveProfile()}>
-                {profileSaving ? "در حال ذخیره…" : "ذخیره پروفایل مشتری"}
+                {profileSaving ? "در حال ذخیره…" : "ذخیره پروفایل"}
               </button>
-              <button type="button" className="pro-btn-secondary" disabled={!customerId || profileSaving} onClick={() => go("consult")}>{customerId ? "مشاوره همین مشتری" : "ابتدا مشتری را ذخیره کنید"}</button>
-              <button type="button" className="pro-btn-secondary" onClick={clearSession}>مشتری جدید</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => go("previous")}>جست‌وجو و سابقه</button>
+              <button type="button" className="pro-btn-secondary" disabled={!customerId || profileSaving} onClick={() => go("consult")}>
+                {customerId ? "مشاوره همین مشتری" : "ابتدا ذخیره کنید"}
+              </button>
             </div>
           </section>
         )}
@@ -1530,8 +1568,8 @@ export default function NewHomePage() {
 
         {pageView === "content" && active === "sales" && (
           <section className="pro-panel" id="sales">
-            <h1>ثبت فروش</h1>
-            <p className="pro-lead">الگوی صندوق فروش: ابتدا کالا و مبلغ. مشتری اجباری نیست — فروش حضوری بدون طرف‌حساب مجاز است.</p>
+            <h1>فاکتور فروش (صندوق)</h1>
+            <p className="pro-lead">صدور فاکتور فروش حضوری مانند صندوق فروشگاهی: کالا و مبلغ اول؛ طرف‌حساب اختیاری است و به مشاوره وصل نیست.</p>
             <form className="pro-form" onSubmit={onSaleSubmit}>
                 <fieldset className="pro-fieldset">
                   <legend>اقلام فاکتور</legend>
