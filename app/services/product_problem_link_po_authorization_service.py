@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models.product_problem_link import ProductProblemLink
 from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
+from app.models.product_problem_link_assessment_event import ProductProblemLinkAssessmentEvent
 from app.models.product_problem_link_po_authorization import ProductProblemLinkPOAuthorization
 from app.models.user_role import ROLE_PO
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
@@ -84,6 +85,25 @@ class ProductProblemLinkPOAuthorizationService:
             ProductProblemLinkPOAuthorization.authorization_id.desc(),
         ).first()
         latest_decision = latest_disposition.decision if latest_disposition else None
+        assessment_event = self.db.query(ProductProblemLinkAssessmentEvent).filter(
+            ProductProblemLinkAssessmentEvent.link_id == link_id,
+            ProductProblemLinkAssessmentEvent.event_type.in_(
+                {"ASSESSMENT_CREATED", "ASSESSMENT_REVISED"}
+            ),
+        ).order_by(
+            ProductProblemLinkAssessmentEvent.timestamp.asc(),
+            ProductProblemLinkAssessmentEvent.event_id.asc(),
+        ).first()
+        if assessment_event is None:
+            raise ValidationError(
+                "Assessment creator cannot be verified from an immutable event; "
+                "PO disposition remains blocked."
+            )
+        if assessment_event.actor_id == actor_id:
+            raise ValidationError(
+                "The ProductProblemLink assessment creator cannot authorize their own assessment."
+            )
+
         review = self.db.query(ProductProblemLinkReviewDecision).filter(
             ProductProblemLinkReviewDecision.link_id == link_id
         ).first()
