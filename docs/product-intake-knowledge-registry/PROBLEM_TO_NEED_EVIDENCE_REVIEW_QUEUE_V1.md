@@ -64,7 +64,7 @@ This packet standard is an evidence-intake control for this workstream. It does 
 
 ## 4. Initial review queue
 
-The following ordering prioritizes source clarity and structural reviewability. It is not a declaration that any item is ready, accepted, or mapped.
+The following ordering is an engineering evidence-intake triage proposal based on recorded source gaps and structural reviewability. It is not a PO-approved priority, nor a declaration that any item is ready, accepted, or mapped.
 
 | Priority | P-code(s) | Current recorded position | Required evidence/review work | Current mapping disposition |
 |---|---|---|---|---|
