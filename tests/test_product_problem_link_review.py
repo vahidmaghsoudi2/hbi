@@ -31,7 +31,7 @@ def _headers(subject):
     return {"Authorization": f"Bearer {create_access_token({'sub': subject})}"}
 
 
-def _link(db, suffix="1"):
+def _link(db, suffix="1", actor_id="po-fixture"):
     product = Product(
         product_id=f"REVIEW-PRODUCT-{suffix}", brand="Test",
         product_name="Review fixture skin product",
@@ -65,7 +65,7 @@ def _link(db, suffix="1"):
         idempotency_key=f"review-link-key-{suffix}-001",
         problem_map_version="SKIN_PROBLEM_SPACE_MAP_V0.1",
         variant="UNKNOWN", market_region="MEXICO",
-        actor_id="po-fixture", actor_role="PO",
+        actor_id=actor_id, actor_role="PO",
     )
     db.commit()
     return link
@@ -495,3 +495,45 @@ def test_po_pilot_authorization_is_blocked_until_source_problem_is_accepted(
     assert authorization.status_code == 422
     assert "PROBLEM_SOURCE_NOT_ACCEPTED" in authorization.text
     assert db_session.query(ProductProblemLinkPOAuthorization).count() == 0
+
+
+def test_assessment_creator_cannot_review_own_product_problem_link(client, db_session):
+    link = _link(db_session, "self-review", actor_id="same-person")
+    _grant(db_session, "same-person", ROLE_REVIEWER_QA)
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Attempt by the assessment creator to self-review.",
+            "idempotency_key": "review-self-owner-001",
+        },
+        headers=_headers("same-person"),
+    )
+    assert response.status_code == 422
+    assert "creator cannot review their own assessment" in response.text
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
+
+
+def test_legacy_assessment_without_creator_event_fails_closed_for_review(
+    client, db_session
+):
+    link = _link(db_session, "missing-event")
+    from app.models.product_problem_link_assessment_event import ProductProblemLinkAssessmentEvent
+
+    db_session.query(ProductProblemLinkAssessmentEvent).filter_by(
+        link_id=link.link_id
+    ).delete()
+    db_session.commit()
+    _grant(db_session, "legacy-reviewer", ROLE_REVIEWER_QA)
+    response = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Legacy assessment has no verifiable creator event.",
+            "idempotency_key": "review-missing-event-001",
+        },
+        headers=_headers("legacy-reviewer"),
+    )
+    assert response.status_code == 422
+    assert "creator cannot be verified" in response.text
+    assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
