@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ValidationError
 from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
 from app.models.product_problem_link_po_authorization import ProductProblemLinkPOAuthorization
-from app.domain.skin_problem_candidate_policy import candidate_blocker
+from app.domain.skin_problem_candidate_policy import (
+    candidate_blocker, source_problem_readiness_blocker,
+)
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
 from app.services.skin_safety_minimum_service import SkinSafetyMinimumService
 
@@ -111,6 +113,10 @@ class ProductProblemCandidateRetrievalService:
             )
             if problem_policy_blocker:
                 problem_blockers.append(problem_policy_blocker)
+            else:
+                source_blocker = source_problem_readiness_blocker(link.problem_id)
+                if source_blocker:
+                    problem_blockers.append(source_blocker)
             if (product.identity_status or "").strip().upper() != "VERIFIED":
                 blockers.append("PRODUCT_IDENTITY_NOT_VERIFIED")
             if (product.qa_verdict or "").strip().upper() != "VALID":
