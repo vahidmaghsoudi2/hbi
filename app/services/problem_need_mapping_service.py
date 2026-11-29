@@ -68,6 +68,15 @@ class ProblemNeedMappingService:
         if latest is None or latest.mapping_id != mapping.mapping_id:
             raise ConflictError("Stale mapping revision; submit the decision against the latest mapping version.")
 
+    def _latest_review_decision(self, mapping_id):
+        return self.db.query(ProblemNeedMappingDecision).filter(
+            ProblemNeedMappingDecision.mapping_id == mapping_id,
+            ProblemNeedMappingDecision.decision.in_(self.REVIEW_DECISIONS),
+        ).order_by(
+            ProblemNeedMappingDecision.timestamp.desc(),
+            ProblemNeedMappingDecision.decision_id.desc(),
+        ).first()
+
     def create(self, *, problem_id, problem_definition_ref, canonical_need_id,
                source_problem_map_version, owner, rationale, evidence_reference,
                idempotency_key, actor_id, actor_roles):
@@ -190,6 +199,14 @@ class ProblemNeedMappingService:
         self._assert_current(mapping)
         latest = self._latest_decision(mapping_id)
         latest_decision = latest.decision if latest else None
+
+        # Enforce separation of duties by authenticated actor identity, not role labels alone.
+        if actor_id == mapping.owner_actor_id:
+            raise ValidationError("The mapping proposer cannot review or approve their own mapping.")
+        if decision in self.PO_DECISIONS:
+            latest_review = self._latest_review_decision(mapping_id)
+            if latest_review is not None and actor_id == latest_review.actor_id:
+                raise ValidationError("PO disposition must be performed by a different actor than the mapping reviewer.")
         if latest_decision in {"PO_REJECT_MAPPING", "PO_DEFER_MAPPING", "REVOKE_MAPPING"}:
             raise ValidationError(
                 "This mapping version has a terminal PO disposition; create a new mapping revision before further review."
