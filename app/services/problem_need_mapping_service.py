@@ -95,6 +95,12 @@ class ProblemNeedMappingService:
             raise ValidationError(f"Unsupported source_problem_map_version: {source_problem_map_version}")
 
         problem_definition_ref = self._required(problem_definition_ref, "problem_definition_ref")
+        expected_definition_ref = f"SKIN_PROBLEM_SPACE_MAP_V0.1.md#{problem_id}"
+        if problem_definition_ref != expected_definition_ref:
+            raise ValidationError(
+                f"problem_definition_ref must point to the exact source definition for {problem_id}: "
+                f"{expected_definition_ref}"
+            )
         owner = self._required(owner, "owner")
         rationale = self._required(rationale, "rationale")
         evidence_reference = self._required(evidence_reference, "evidence_reference")
