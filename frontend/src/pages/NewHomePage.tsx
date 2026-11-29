@@ -947,7 +947,13 @@ export default function NewHomePage() {
                 reports: "حسابداری و گزارش‌ها", home: "خانه و داشبورد", encyclopedia: "دانشنامه", "skin-knowledge": "دانش پوست",
               } as Record<MainSection, string>)[mainSection]}</h1>
             </div>
-            <p className="pro-lead">{mainSection === "skin-knowledge" ? "ویژگی محصولات پوستی و مشکلات پوستی دو مرجع مستقل‌اند؛ رابطهٔ مستند میان آن‌ها فقط از ProductProblemLink موجود پیروی می‌کند. این صفحه صرفاً مسیر دسترسی را سامان می‌دهد و داده‌ها را تکثیر نمی‌کند." : "فقط عملیات مربوط به این حوزه در این صفحه قرار دارد."}</p>
+            <p className="pro-lead">
+              <button type="button" className="pro-btn-secondary" onClick={() => { setPageView("main"); setError(null); }}>بازگشت به منوی اصلی</button>
+              {" "}
+              {mainSection === "skin-knowledge"
+                ? "ویژگی محصولات پوستی و مشکلات پوستی دو مرجع مستقل‌اند؛ رابطهٔ مستند میان آن‌ها فقط از ProductProblemLink موجود پیروی می‌کند."
+                : "فقط عملیات مربوط به این حوزه در این صفحه قرار دارد."}
+            </p>
             <div className="pro-product-grid">
               {mainSection === "customers" ? <>
                 <article className="pro-product-card"><h2>جست‌وجو و سابقه</h2><p className="pro-muted">یافتن مشتری و مشاهدهٔ سابقهٔ خرید.</p><button type="button" className="pro-btn-primary" onClick={() => go("previous")}>بازکردن جست‌وجوی مشتری</button></article>
@@ -964,7 +970,6 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">ایجاد پیش‌نویس (DRAFT) بر اساس طبقه‌بندی عملیاتی گالری: پوست، مو، آرایشی، عطر، بدن، ابزار، برقی، اکسسوری و متفرقه. موجودی فیزیکی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>شروع ورود محصول</button></article>
               </> : null}
               {mainSection === "inventory" ? <>
-                <p className="pro-lead"><button type="button" className="pro-btn-secondary" onClick={() => { setPageView("main"); setError(null); }}>بازگشت به منوی اصلی</button></p>
                 <article className="pro-product-card"><h2>موجودی کالا</h2><p className="pro-muted">موجودی قابل مشاهده و ارزش‌گذاری‌شده بر پایه آخرین قیمت خرید ثبت‌شده.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">بازکردن گزارش موجودی</Link></article>
                 <article className="pro-product-card"><h2>کمبود موجودی</h2><p className="pro-muted">کالاهایی که مقدار ثبت‌شدهٔ موجودی آن‌ها به آستانهٔ هشدار رسیده است.</p><Link to="/inventory?section=low-stock" className="pro-btn-primary">بازکردن کمبود موجودی</Link></article>
                 <article className="pro-product-card"><h2>گردش کالا</h2><p className="pro-muted">بررسی گردش‌های ثبت‌شدهٔ ورود و خروج کالا.</p><Link to="/inventory?section=stock-flow" className="pro-btn-primary">بازکردن گردش کالا</Link></article>
