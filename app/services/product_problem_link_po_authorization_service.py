@@ -84,6 +84,11 @@ class ProductProblemLinkPOAuthorizationService:
             ProductProblemLinkPOAuthorization.authorization_id.desc(),
         ).first()
         latest_decision = latest_disposition.decision if latest_disposition else None
+        review = self.db.query(ProductProblemLinkReviewDecision).filter(
+            ProductProblemLinkReviewDecision.link_id == link_id
+        ).first()
+        if review is not None and review.actor_id == actor_id:
+            raise ValidationError("PO disposition must be performed by a different actor than the assessment reviewer.")
         if decision == "REVOKE_PILOT_SIGNAL" and latest_decision != "AUTHORIZE_PILOT_SIGNAL":
             raise ValidationError("REVOKE_PILOT_SIGNAL requires a currently authorized pilot signal.")
         if decision == "DENY_PILOT_SIGNAL" and latest_decision == "AUTHORIZE_PILOT_SIGNAL":
@@ -92,9 +97,6 @@ class ProductProblemLinkPOAuthorizationService:
             raise ConflictError("This assessment revision already has an active PO pilot authorization.")
 
         if decision == "AUTHORIZE_PILOT_SIGNAL":
-            review = self.db.query(ProductProblemLinkReviewDecision).filter(
-                ProductProblemLinkReviewDecision.link_id == link_id
-            ).first()
             if review is None or review.decision != "CONFIRM_ASSESSMENT":
                 raise ValidationError("A CONFIRM_ASSESSMENT reviewer decision is required before PO pilot authorization.")
             evaluated = ProductProblemCandidateRetrievalService(self.db).retrieve(
