@@ -213,3 +213,12 @@ A fresh source-discovery pass was performed after the initial inventory. These a
 ### Stage 3 disposition
 
 This pass establishes a traceable retailer identity cross-check for the rows marked above and isolates label discrepancies. It does not close Stage 3. Next evidence work is to obtain primary manufacturer-issued catalog/technical documents with edition/version and exact product identifiers, then prepare claim-level items for qualified specialist review. No specialist rule or product equivalence is activated.
+
+
+## 7. Executed 88-row catalog crosswalk — 2026-11-30
+
+- Parsed the repository's canonical Bijourka CSV snapshot (88 records; source artifact SHA recorded in master manifest) and generated a row-preserving crosswalk with the original brand, series, shade-code, and shade-name fields.
+- Crosswalk file: `catalog/bijourka-88-row-source-crosswalk-2026-11-30.csv` (88 rows; 22 code matches against the codes explicitly visible in the returned Technolife listing excerpt).
+- Cross-check source reviewed: Technolife Bijourka listing, https://www.technolife.com/brand/bijourka — search excerpt reports 101 listings and explicitly displays a subset of BI codes and shade codes. A Nariix listing excerpt independently displays some slash-format shade identifiers: https://nariix.com/.
+- Crosswalk match means **code visible in the retrieved marketplace excerpt only**; it does not certify manufacturer identity, technical content, formulation, or product version. `NOT_VISIBLE_IN_EXCERPT` means not surfaced in that excerpt, not absent from the marketplace or catalog.
+- This is a completed first-pass reconciliation artifact, not a full 88-row external-source audit. All 88 canonical rows are preserved; only 22 have a code explicitly surfaced in the returned listing excerpt. No chemistry/technical claims are inferred.
