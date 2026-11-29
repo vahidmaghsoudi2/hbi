@@ -29,6 +29,15 @@ class AuditTests(unittest.TestCase):
                 p=s/item["path"]; item["size_bytes"]=p.stat().st_size; item["sha256"]=hashlib.sha256(p.read_bytes()).hexdigest()
             (s/"integrity-manifest.json").write_text(json.dumps(manifest))
             r=audit_session(s); self.assertEqual(r["integrity"],"PASS"); self.assertFalse(r["operational_http"])
+    def test_raw_http_artifact_must_be_manifest_covered(self):
+        with tempfile.TemporaryDirectory() as d:
+            s=self.fixture_session(Path(d)); manifest=json.loads((s/"integrity-manifest.json").read_text())
+            manifest["artifacts"]=[item for item in manifest["artifacts"] if item["path"] != "raw-http/1.json"]
+            (s/"integrity-manifest.json").write_text(json.dumps(manifest))
+            r=audit_session(s)
+            self.assertEqual(r["integrity"],"FAIL")
+            self.assertTrue(any("not covered by integrity manifest" in e for e in r["errors"]))
+
     def test_hash_mismatch_detected(self):
         with tempfile.TemporaryDirectory() as d:
             s=self.fixture_session(Path(d)); (s/"database-readback.json").write_text("{}")
