@@ -144,3 +144,54 @@ This queue does not:
 - modify any operational database.
 
 **Current result:** the workflow and evidence queue are prepared; actual mappings remain unproposed until the required source-backed packets exist.
+
+## 9. Preliminary source leads for the A1 cohort
+
+The sources below were located during initial desk research. They are **source leads, not completed evidence packets**. Their presence does not approve a P-code definition, establish a Need, or justify a product mapping. An independent reviewer must still verify the source version, exact claim, applicability, limitations, and any conflicting evidence.
+
+### P03 — Oily skin / seborrhoea
+
+| Source | Potentially supported point | Limitation / required follow-up |
+|---|---|---|
+| [MedlinePlus — Oily skin](https://medlineplus.gov/ency/article/002043.htm) (reviewed 2024-10-14; clinical review noted on page) | Describes oily skin as increased oil production by sebaceous glands and notes genetic/hormonal influence | General patient information; does not establish an HBI Need or define a customer threshold |
+| [DermNet — Seborrhoea](https://dermnetnz.org/topics/seborrhoea) (reviewed/updated June 2014) | Treats seborrhoea as excessively oily skin associated with overactive sebaceous glands; distinguishes greasy/scaly patches of seborrhoeic dermatitis | Older page; its synonym/category presentation must be reconciled with current terminology and the P03 boundary |
+| [AAD — How to control oily skin](https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin) (last updated 2024-09-03) | Dermatologist-reviewed consumer guidance on routine care, gentle cleansing, moisturization, and avoiding overly harsh cleansing | Advice page, not a diagnostic definition or evidence that oil-control is the correct HBI Need target |
+
+**Unresolved:** P03's combined Map label “Oily skin/Seborrhoea” may cover consumer-visible oiliness and a named clinical term. Evidence must define the safe HBI presentation boundary and determine whether these terms can be treated as one operational unit. None of these sources selects a canonical Need.
+
+### P05 — Sensitive skin
+
+| Source | Potentially supported point | Limitation / required follow-up |
+|---|---|---|
+| [Misery et al. — IFSI Expert Position Paper, Acta Dermato-Venereologica 97(1), 2017, DOI 10.2340/00015555-2397](https://doi.org/10.2340/00015555-2397) | Delphi-derived definition based on unpleasant sensations to normally non-provocative stimuli, not explained by lesions attributable to a skin disease; skin may appear normal or with erythema | Expert consensus paper; symptoms are subjective and the paper records unresolved questions. It does not establish product suitability |
+| [DermNet — Sensitive skin](https://dermnetnz.org/topics/sensitive-skin) (page currently presents an older 2009 author credit) | Secondary overview records that “sensitive skin” is used as a lay term and can overlap with irritant/allergic dermatitis, rosacea, dry skin, and other conditions | The page's author credit is old and its broad usage differs in emphasis from the IFSI syndrome definition; do not treat it as resolving the HBI boundary |
+| [IFSI position paper — Pathophysiology and management of sensitive skin](https://pubmed.ncbi.nlm.nih.gov/31660659/) (2019; consensus statement) | Notes nervous-system involvement, frequent barrier abnormalities without proving a direct causal relation, and insufficient evidence for a uniform treatment consensus | Does not authorize treatment recommendations; reinforces the need to avoid simplistic barrier-repair assumptions |
+
+**Unresolved:** the operational definition must distinguish self-reported sensory sensitivity from visible dermatitis or another underlying dermatosis. P05 must remain independent of P01 and P06; do not collapse it into dryness or irritant dermatitis.
+
+### P07 — Fissuring / cracking
+
+| Source | Potentially supported point | Limitation / required follow-up |
+|---|---|---|
+| [DermNet — Glossary: Fissure](https://dermnetnz.org/glossary) | Defines a fissure as a split/crack and notes that skin fissures may present as erosion or narrow ulceration | Terminology only; does not determine cause, severity, referral threshold, or relationship to P01 |
+| [Augustin et al. — Diagnosis and treatment of xerosis cutis: a position paper, JDDG 17 Suppl 7 (2019), DOI 10.1111/ddg.13906](https://doi.org/10.1111/ddg.13906) | Includes fissures/rhagades among symptom-specific features considered in xerosis care | Does not prove that every P07 fissure is caused by xerosis or that P07 should be merged with P01 |
+
+**Unresolved:** the Map and PO-confirmed working record explicitly preserve P07 as an independent ID and its relationship to P01 as UNKNOWN / NOT VERIFIED. These sources are not sufficient to change that decision. The packet must distinguish superficial dryness-associated fissuring from deeper erosion, ulceration, infection, wounds, or other presentations requiring referral.
+
+### P15 — Pseudofolliculitis / razor bumps
+
+| Source | Potentially supported point | Limitation / required follow-up |
+|---|---|---|
+| [DermNet — Pseudofolliculitis barbae](https://dermnetnz.org/topics/pseudofolliculitis-barbae) (February 2022) | Describes an inflammatory follicular reaction commonly associated with shaving and distinguishes folliculitis barbae, which is due to infection | Clinical overview; not a basis for self-diagnosis or automatic product advice |
+| [Primary Care Dermatology Society — Pseudofolliculitis patient information leaflet](https://www.pcds.org.uk/files/pils/Pseudofolliculitis-barbae-PIL-Final-04-25-2.pdf) (2025 leaflet) | Describes recurring inflammation related to hair growing into skin, common hair-removal sites, and possible complications including post-inflammatory pigmentation, scarring, and abscesses | Patient information; its self-care details must not be converted into HBI treatment instructions |
+| [Best Practices for Managing Pseudofolliculitis Barbae: Expert Consensus Delphi Study](https://pubmed.ncbi.nlm.nih.gov/42776558/) (2026; PubMed record) | Reports expert consensus on diagnostic criteria, behavioral modification, treatment, and procedural management | Clinical management consensus, not authorization for cosmetic retail diagnosis or medication recommendations |
+
+**Unresolved:** P15 must remain distinct from P14 (folliculitis) unless a separate source-backed review resolves the boundary. The evidence packet must include referral limits for infection, abscess, scarring, or persistent/severe presentations.
+
+### Source-lead disposition
+
+- P03: useful terminology and consumer-care leads; boundary review still required.
+- P05: a strong consensus definition exists, but the operational distinction from underlying dermatoses remains essential.
+- P07: terminology and xerosis association are supported; direct P07↔P01 relation remains UNKNOWN.
+- P15: distinction from infectious folliculitis is supported; ordinary cosmetic suitability is not established.
+- None of these four packets is marked complete or sufficient for mapping acceptance.
