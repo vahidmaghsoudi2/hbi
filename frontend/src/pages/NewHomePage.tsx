@@ -1160,8 +1160,8 @@ export default function NewHomePage() {
 
         {pageView === "content" && active === "previous" && (
           <section className="pro-panel">
-            <h1>مشتری قبلی / جست‌وجو</h1>
-            <p className="pro-lead">مشتری را پیدا کنید، سابقه او را بارگذاری کنید و سپس مشکل امروز را در یک پرونده جدید ثبت کنید.</p>
+            <h1>جست‌وجو و سابقه مشتری</h1>
+            <p className="pro-lead">با نام خانوادگی یا موبایل پیدا کنید. پس از انتخاب، سابقه خرید بارگذاری می‌شود و می‌توانید به پروفایل یا صندوق بروید.</p>
             <form className="pro-actions" onSubmit={(e) => { e.preventDefault(); void searchPreviousCustomers(); }}>
               <input
                 className="pro-input"
@@ -1183,7 +1183,7 @@ export default function NewHomePage() {
                       <h3>{sale.sale_id}</h3>
                       {(sale.items ?? []).map((item) => (
                         <p key={item.sale_item_id} className="pro-muted">
-                          محصول: {item.product_id} · تعداد: {item.quantity} · Recommendation: {item.recommendation_id ?? "—"}
+                          کالا: {item.product_id} · تعداد: {item.quantity}
                         </p>
                       ))}
                     </article>
@@ -1199,14 +1199,18 @@ export default function NewHomePage() {
                     <p className="pro-muted">{customer.mobile ?? "موبایل ثبت نشده"}</p>
                     <p className="pro-muted">{customer.concerns ?? "سابقه دغدغه ثبت نشده"}</p>
                     <button type="button" className="pro-btn-primary" onClick={() => void selectPreviousCustomer(customer)} disabled={busy}>
-                      انتخاب مشتری
+                      انتخاب و بارگذاری سابقه
                     </button>
                   </article>
                 ))}
               </div>
             ) : customerSearch.trim() && !customerSearchBusy && !error ? (
-              <div className="pro-empty" role="status"><strong>مشتری مطابق این جست‌وجو پیدا نشد.</strong></div>
+              <div className="pro-empty" role="status"><strong>مشتری مطابق این جست‌وجو پیدا نشد.</strong><p className="pro-muted">می‌توانید از پروفایل مشتری جدید بسازید یا فروش بدون طرف‌حساب ثبت کنید.</p></div>
             ) : null}
+            <div className="pro-actions" style={{ marginTop: "1rem" }}>
+              <button type="button" className="pro-btn-secondary" onClick={() => go("profile")}>پروفایل / مشتری جدید</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => go("sales")}>رفتن به صندوق فروش</button>
+            </div>
           </section>
         )}
 
@@ -1221,7 +1225,7 @@ export default function NewHomePage() {
                       <h3>{sale.sale_id}</h3>
                       {(sale.items ?? []).map((item) => (
                         <p key={item.sale_item_id} className="pro-muted">
-                          محصول: {item.product_id} · تعداد: {item.quantity} · Recommendation: {item.recommendation_id ?? "—"}
+                          کالا: {item.product_id} · تعداد: {item.quantity}
                         </p>
                       ))}
                     </article>
@@ -1655,7 +1659,7 @@ export default function NewHomePage() {
 
                 <div className="pro-actions">
                   <button type="submit" className="pro-btn-primary" disabled={saleBusy}>
-                    {saleBusy ? "در حال ثبت…" : "ثبت فروش"}
+                    {saleBusy ? "در حال ثبت…" : "صدور فاکتور فروش"}
                   </button>
                   <button type="button" className="pro-btn-secondary" onClick={() => void refreshSalesTotal()}>
                     بروزرسانی جمع
@@ -1664,16 +1668,18 @@ export default function NewHomePage() {
                 <p className="pro-muted">جمع فروش نشست: {totalSales === null ? "—" : totalSales.toLocaleString("fa-IR")}</p>
             </form>
             {lastSale && (
-              <div className="pro-rec-card" style={{ marginTop: "1rem" }}>
-                <div className="pro-rec-rank">✓</div>
-                <div>
-                  <h3>آخرین فروش</h3>
-                  <p className="pro-muted">
-                    {String(lastSale.sale_id ?? "—")} · {Number(lastSale.total_amount_toman ?? 0).toLocaleString("fa-IR")} تومان
-                  </p>
-                </div>
+              <div className="pro-product-card" style={{ marginTop: "1rem" }}>
+                <h3>رسید آخرین فاکتور</h3>
+                <p className="pro-summary">{String(lastSale.sale_id ?? "—")}</p>
+                <p className="pro-muted">مبلغ: {Number(lastSale.total_amount_toman ?? 0).toLocaleString("fa-IR")} تومان</p>
+                <p className="pro-muted">طرف‌حساب: {saleCustomerLabel ?? "فروش حضوری بدون طرف‌حساب"}</p>
               </div>
             )}
+            <div className="pro-actions" style={{ marginTop: "1rem" }}>
+              <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("customers")}>مشتریان</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("reports")}>گزارش فروش</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("inventory")}>موجودی</button>
+            </div>
           </section>
         )}
 
