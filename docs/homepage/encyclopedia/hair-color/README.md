@@ -38,6 +38,7 @@
 | نقش افراد و مسئولیت تخصصی | [تیم تصمیم‌گیری و مسئولیت تخصصی](#L118) |
 | وضعیت واقعی، موانع، وابستگی‌ها و گام بعدی | [مرکز کنترل مدیریتی](#L526) |
 | یافته‌های Benchmark و موجودی شواهد Bijourka (۲۹ نوامبر ۲۰۲۶) | [ثبت ارزیابی، یافته‌ها و اقدام‌های بعدی](benchmark-and-bijourka-evidence-2026-11-29.md) |
+| Crosswalk تطبیق ۸۸ ردیف کاتالوگ Bijourka (۳۰ نوامبر) | [CSV تطبیق کدها با سرنخ‌های فهرست فروش](catalog/bijourka-88-row-source-crosswalk-2026-11-30.csv) |
 | قرارداد فنی ارتباط ارکستراتور و موتور (Draft 0.2) | [قرارداد Adapter](https://github.com/vahidmaghsoudi2/hbi/blob/bde6dd7142badd7026a61af368ee36aa254c15a0/docs/homepage/encyclopedia/hair-color/adapter-contract-draft-v0.2.md) |
 | ثبت تصمیم‌های طراحی Adapter | [دفتر تصمیم‌های Adapter](https://github.com/vahidmaghsoudi2/hbi/blob/bde6dd7142badd7026a61af368ee36aa254c15a0/docs/homepage/encyclopedia/hair-color/adapter-contract-po-decision-register-draft-v0.1.md) |
 | پیشنهاد سیاست دربارهٔ تغییر اعتبار شواهد پس از تصمیم مشتری | [پیشنهاد سیاست — پیش‌نویس و تأییدنشده](https://github.com/vahidmaghsoudi2/hbi/blob/bde6dd7142badd7026a61af368ee36aa254c15a0/docs/homepage/encyclopedia/hair-color/po-proposal-evidence-revision-after-client-decision-20261112.md) |
