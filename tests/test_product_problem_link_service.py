@@ -169,6 +169,7 @@ def test_context_descriptor_clinical_anchor_and_safety_items_cannot_be_candidate
         ("P43", "presentation", "PROBLEM_BOUNDARY_OPEN"),
         ("P49", "presentation", "PROBLEM_SAFETY_REFERRAL_ONLY"),
         ("P51", "context", "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE"),
+        ("P61", "presentation", "PROBLEM_CLINICAL_CONTEXT_ONLY"),
     ]
     for index, (problem_id, role, blocker) in enumerate(blocked_items):
         with pytest.raises(ValidationError, match=blocker):
