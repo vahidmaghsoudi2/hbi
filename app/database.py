@@ -180,12 +180,13 @@ def _ensure_product_knowledge_columns():
 
 def _ensure_product_problem_link_assessment_event_immutable_triggers(target_engine=None):
     """Install creator-event immutability guards even when the table predates this code."""
-    target_engine = target_engine or engine
-    if target_engine.dialect.name != "sqlite":
+    target = target_engine or engine
+    if target.dialect.name != "sqlite":
         return
-    if "ProductProblemLinkAssessmentEvent" not in inspect(target_engine).get_table_names():
+    if "ProductProblemLinkAssessmentEvent" not in inspect(target).get_table_names():
         return
-    with target_engine.begin() as conn:
+
+    def _install(conn):
         conn.exec_driver_sql(
             'CREATE TRIGGER IF NOT EXISTS "trg_ppl_assessment_event_no_update" '
             'BEFORE UPDATE ON "ProductProblemLinkAssessmentEvent" '
@@ -196,6 +197,14 @@ def _ensure_product_problem_link_assessment_event_immutable_triggers(target_engi
             'BEFORE DELETE ON "ProductProblemLinkAssessmentEvent" '
             "BEGIN SELECT RAISE(ABORT, 'ProductProblemLinkAssessmentEvent is append-only'); END"
         )
+
+    # Accept an existing Connection for tests/migrations already inside a
+    # transaction; otherwise own a short transaction from the Engine.
+    if hasattr(target, "exec_driver_sql"):
+        _install(target)
+    else:
+        with target.begin() as conn:
+            _install(conn)
 
 
 def init_db():
