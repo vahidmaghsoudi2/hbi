@@ -164,6 +164,52 @@ def test_mapping_revisions_are_versioned_and_old_revision_cannot_be_decided(clie
     assert stale.status_code == 409
 
 
+def test_terminal_po_disposition_cannot_be_overridden_on_same_mapping_version(client, db_session):
+    _grant(db_session, "mapping-editor-terminal", ROLE_EDITOR)
+    _grant(db_session, "mapping-reviewer-terminal", ROLE_REVIEWER_QA)
+    _grant(db_session, "mapping-po-terminal", ROLE_PO)
+    created = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=_payload("mapping-terminal-po-001"),
+        headers=_headers("mapping-editor-terminal"),
+    )
+    assert created.status_code == 201, created.text
+    mapping_id = created.json()["mapping_id"]
+
+    reviewed = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "CONFIRM_MAPPING",
+            "reason": "Reviewer confirms this version for the PO disposition step.",
+            "idempotency_key": "mapping-terminal-review-001",
+        },
+        headers=_headers("mapping-reviewer-terminal"),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+
+    rejected = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "PO_REJECT_MAPPING",
+            "reason": "PO rejects this exact mapping version.",
+            "idempotency_key": "mapping-terminal-po-reject-001",
+        },
+        headers=_headers("mapping-po-terminal"),
+    )
+    assert rejected.status_code == 201, rejected.text
+
+    attempted_override = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "CONFIRM_MAPPING",
+            "reason": "Attempt to override the terminal PO rejection without a new version.",
+            "idempotency_key": "mapping-terminal-review-override-001",
+        },
+        headers=_headers("mapping-reviewer-terminal"),
+    )
+    assert attempted_override.status_code == 422, attempted_override.text
+
+
 def test_mapping_and_decision_ledgers_are_append_only(db_session):
     from app.services.problem_need_mapping_service import ProblemNeedMappingService
     from app.models.user_role import ROLE_EDITOR
