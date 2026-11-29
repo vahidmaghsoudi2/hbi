@@ -282,8 +282,8 @@ export default function NewHomePage() {
   }, []);
 
   useEffect(() => {
-    if (active === "home") void refreshDashboard();
-  }, [active, refreshDashboard]);
+    if (active === "home" || pageView === "main") void refreshDashboard();
+  }, [active, pageView, refreshDashboard]);
 
   const concernsText = useMemo(() => concerns.join(", "), [concerns]);
 
@@ -855,7 +855,6 @@ export default function NewHomePage() {
             </div>
           </div>
           <div className="pro-actions" style={{ alignItems: "center", justifyContent: "flex-end" }}>
-            <Link className="pro-btn-secondary" to="/hair/specialist-preview">نمای متخصص رنگ مو</Link>
             {pageView !== "main" ? (
               <button type="button" className="pro-btn-secondary" onClick={() => { setError(null); setReturnToDashboard(false); setReturnToCatalog(false); setPageView("main"); }}>منوی اصلی</button>
             ) : null}
@@ -894,10 +893,38 @@ export default function NewHomePage() {
 
         {pageView === "main" && (
           <section className="pro-panel" aria-labelledby="main-menu-title">
-            <h1 id="main-menu-title">فضای کاری مدیر</h1>
-            <p className="pro-lead">یک حوزه را انتخاب کنید. زیرمنوها فقط پس از ورود به همان حوزه نمایش داده می‌شوند.</p>
+            <h1 id="main-menu-title">مرکز عملیات روزانه گالری</h1>
+            <p className="pro-lead">دسترسی سریع به مشاوره و فروش؛ منوهای عملیاتی در ادامه.</p>
+            <div className="pro-product-card" style={{ marginBottom: "1rem" }} aria-label="نوار وضعیت روز">
+              <div className="pro-product-grid" style={{ marginBottom: 0 }}>
+                <div>
+                  <div className="pro-muted">فروش امروز</div>
+                  <div className="pro-summary">{dashboardSales ? ${dashboardSales.revenue_toman.toLocaleString("fa-IR")} تومان : "—"}</div>
+                  <div className="pro-muted">{dashboardSales ? ${dashboardSales.sale_count.toLocaleString("fa-IR")} فاکتور : ""}</div>
+                </div>
+                <div>
+                  <div className="pro-muted">موجودی کم</div>
+                  <div className="pro-summary">{dashboardLowStock ? dashboardLowStock.length.toLocaleString("fa-IR") : "—"}</div>
+                </div>
+                <div>
+                  <div className="pro-muted">ردیف موجودی</div>
+                  <div className="pro-summary">{dashboardInventory ? dashboardInventory.length.toLocaleString("fa-IR") : "—"}</div>
+                </div>
+                <div>
+                  <button type="button" className="pro-btn-secondary" onClick={() => void refreshDashboard()} disabled={dashboardLoading}>{dashboardLoading ? "…" : "نوسازی"}</button>
+                  <button type="button" className="pro-btn-secondary" style={{ marginInlineStart: "0.5rem" }} onClick={() => openMainSection("home")}>داشبورد کامل</button>
+                </div>
+              </div>
+              {dashboardError ? <p className="pro-error" style={{ marginTop: "0.5rem" }}>{dashboardError}</p> : null}
+            </div>
+            <div className="pro-product-grid" style={{ marginBottom: "1.25rem" }} aria-label="دسترسی سریع">
+              <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">شروع مسیر مشاوره روی فرایند موجود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>مشاوره جدید</button></article>
+              <article className="pro-product-card"><h2>جست‌وجوی محصول</h2><p className="pro-muted">فهرست محصولات گالری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>مدیریت محصولات</button></article>
+              <article className="pro-product-card"><h2>ورود محصول</h2><p className="pro-muted">تعریف محصول جدید.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); openMainSection("products"); }}>ورود محصول</button></article>
+              <article className="pro-product-card"><h2>فروش / حسابداری</h2><p className="pro-muted">ثبت فروش و گزارش مالی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>فروش / حسابداری</button></article>
+            </div>
+            <h2 style={{ marginTop: "0.5rem" }}>منوهای عملیاتی</h2>
             <div className="pro-product-grid">
-              <article className="pro-product-card"><h2>خانه و داشبورد</h2><p className="pro-muted">نمای کلی عملیات و هشدارهای قابل اقدام.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("home")}>بازکردن داشبورد</button></article>
               <article className="pro-product-card"><h2>مشتریان</h2><p className="pro-muted">پروفایل، جست‌وجو و سابقهٔ خرید مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("customers")}>ورود به مشتریان</button></article>
               <article className="pro-product-card"><h2>مشاوره</h2><p className="pro-muted">ثبت مسئله، بررسی نیاز و مشاهده پیشنهادهای واجد شرایط.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>ورود به مشاوره</button></article>
               <article className="pro-product-card"><h2>فروش</h2><p className="pro-muted">ثبت فروش؛ مشاوره پیش‌نیاز فروش مستقیم نیست.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>ورود به فروش</button></article>
@@ -926,6 +953,7 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>پروفایل مشتری</h2><p className="pro-muted">ثبت یا تکمیل اطلاعات مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => go("profile")}>بازکردن پروفایل مشتری</button></article>
               </> : null}
               {mainSection === "consultation" ? <>
+                <article className="pro-product-card"><h2>نمای متخصص رنگ مو</h2><p className="pro-muted">مسیر تخصصی رنگ مو؛ جدا از فرم عمومی پوست.</p><Link to="/hair/specialist-preview" className="pro-btn-secondary">بازکردن نمای متخصص رنگ مو</Link></article>
                 <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">ثبت واقعیت مراجعه و مسئلهٔ مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => go("consult")}>شروع مشاوره</button></article>
                 <article className="pro-product-card"><h2>نتایج مشاوره جاری</h2><p className="pro-muted">مشاهده نتایج تولیدشده در همین نشست؛ تاریخچه و ثبت تصمیم نهایی اپراتور در این مسیر هنوز در دسترس نیست.</p><button type="button" className="pro-btn-primary" onClick={() => go("results")}>مشاهده نتایج همین نشست</button></article>
               </> : null}
@@ -935,6 +963,7 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">ایجاد پیش‌نویس (DRAFT) بر اساس طبقه‌بندی عملیاتی گالری: پوست، مو، آرایشی، عطر، بدن، ابزار، برقی، اکسسوری و متفرقه. موجودی فیزیکی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>شروع ورود محصول</button></article>
               </> : null}
               {mainSection === "inventory" ? <>
+                <p className="pro-lead"><button type="button" className="pro-btn-secondary" onClick={() => { setPageView("main"); setError(null); }}>بازگشت به منوی اصلی</button></p>
                 <article className="pro-product-card"><h2>موجودی کالا</h2><p className="pro-muted">موجودی قابل مشاهده و ارزش‌گذاری‌شده بر پایه آخرین قیمت خرید ثبت‌شده.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">بازکردن گزارش موجودی</Link></article>
                 <article className="pro-product-card"><h2>کمبود موجودی</h2><p className="pro-muted">کالاهایی که مقدار ثبت‌شدهٔ موجودی آن‌ها به آستانهٔ هشدار رسیده است.</p><Link to="/inventory?section=low-stock" className="pro-btn-primary">بازکردن کمبود موجودی</Link></article>
                 <article className="pro-product-card"><h2>گردش کالا</h2><p className="pro-muted">بررسی گردش‌های ثبت‌شدهٔ ورود و خروج کالا.</p><Link to="/inventory?section=stock-flow" className="pro-btn-primary">بازکردن گردش کالا</Link></article>
