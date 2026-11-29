@@ -12,6 +12,15 @@ from app.models.recommendation import Recommendation
 from app.services.case_service import CaseService
 from app.services.explainable_suitability_service import ExplainableSuitabilityService
 from app.services.product_problem_link_service import ProductProblemLinkService
+from app.domain import skin_problem_candidate_policy
+
+
+@pytest.fixture(autouse=True)
+def allow_p17_test_fixtures(monkeypatch):
+    monkeypatch.setattr(
+        skin_problem_candidate_policy, "PRODUCT_LINK_READY_PROBLEM_IDS",
+        frozenset({"P17"}),
+    )
 
 
 def _seed_candidate(db, *, suffix="1", product_state="DRAFT", qa="PENDING",
