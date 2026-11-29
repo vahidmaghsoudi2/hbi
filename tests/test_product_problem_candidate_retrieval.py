@@ -165,6 +165,27 @@ def test_retrieval_marks_legacy_context_candidate_as_problem_blocked(db_session)
     assert candidate["evidence_id"] == evidence.evidence_id
 
 
+def test_retrieval_marks_legacy_p61_clinical_context_candidate_as_blocked(db_session):
+    product, evidence, link, _ = _seed(db_session, "legacy-p61-clinical-context")
+    # Simulate a legacy/manual row that bypassed current write validation.
+    link.problem_id = "P61"
+    link.relationship_role = "presentation"
+    db_session.flush()
+
+    result = ProductProblemCandidateRetrievalService(db_session).retrieve("P61")
+
+    assert result["candidate_count"] == 1
+    candidate = result["candidates"][0]
+    assert candidate["problem_gate_status"] == "BLOCKED"
+    assert candidate["problem_gate_blockers"] == [
+        "PROBLEM_CLINICAL_CONTEXT_ONLY"
+    ]
+    assert candidate["recommendation_eligible"] is False
+    assert candidate["review_gate"] == "HUMAN_REVIEW_ONLY"
+    assert candidate["product_id"] == product.product_id
+    assert candidate["evidence_id"] == evidence.evidence_id
+
+
 def test_skin_candidate_requires_verified_safety_minimum(db_session):
     product, _evidence, _link, _ = _seed(db_session, "skin-safety")
     product.product_line = "SKIN"
