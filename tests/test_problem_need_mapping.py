@@ -91,7 +91,7 @@ def test_mapping_requires_reviewer_confirmation_then_separate_po_acceptance(clie
 
 def test_mapping_rejects_non_po_acceptance_and_structural_exclusions(client, db_session):
     _grant(db_session, "mapping-editor-2", ROLE_EDITOR)
-    for problem_id in ("P04", "P22", "P51", "P06", "P49"):
+    for problem_id in ("P04", "P22", "P51", "P06", "P49", "P61"):
         response = client.post(
             "/api/v1/product-problem-links/problem-need-mappings/",
             json={**_payload(f"mapping-block-{problem_id}-001"), "problem_id": problem_id},
