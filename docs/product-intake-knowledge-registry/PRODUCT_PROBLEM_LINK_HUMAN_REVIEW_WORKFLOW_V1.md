@@ -242,3 +242,6 @@ The production allowlist is currently empty because the active Problem Bank reco
 ## 18. Assessment creator and reviewer separation of duties
 
 The immutable ProductProblemLink assessment event is the authoritative record of the actor who created or reassessed an exact revision. A reviewer cannot submit a decision for that same revision when their authenticated actor ID matches the assessment event actor ID. Legacy assessments without a verifiable creation/reassessment event fail closed and must be reassessed through the audited workflow before entering human review. This is separate from the PO-versus-reviewer separation rule and does not grant recommendation eligibility.
+
+
+The same exact-revision creator identity is also checked again at PO authorization: the assessment creator cannot authorize their own candidate, even after a different reviewer confirms it. A missing creator event blocks both review and PO disposition. The event ledger is protected against UPDATE and DELETE at the SQLite storage boundary.
