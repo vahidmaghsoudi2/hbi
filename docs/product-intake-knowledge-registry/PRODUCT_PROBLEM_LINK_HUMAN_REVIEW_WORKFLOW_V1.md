@@ -230,3 +230,10 @@ The Problem-to-Need service now enforces the evidence queue rather than relying 
 - A free-text evidence_reference cannot satisfy either gate.
 - These gates are separate from mapping reviewer confirmation and cannot be bypassed by a role or a reviewer decision.
 - The allowlists require a future, separately reviewed code change supported by the actual evidence packet and source-level PO record. No P-code is silently promoted by this implementation.
+
+
+## 17. Source Problem acceptance gate for ProductProblemLink pilot signals
+
+Candidate assessments may still be recorded as immutable CANDIDATE rows for traceability and human review. However, Candidate Retrieval now adds PROBLEM_SOURCE_NOT_ACCEPTED when the underlying P-code is not in the closed-by-default PRODUCT_LINK_READY_PROBLEM_IDS allowlist. Explainable Suitability reports this blocker, and PO pilot authorization rejects the candidate while the blocker remains.
+
+The production allowlist is currently empty because the active Problem Bank records show no P-code with the source-level acceptance and evidence readiness required by this workflow. A reviewer confirmation cannot clear this source-level hold. The allowlist may be populated only by a separate reviewed change backed by the authoritative Problem Bank decision and completed evidence packet. This is not a product activation or Recommendation eligibility grant.
