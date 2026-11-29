@@ -245,3 +245,8 @@ The immutable ProductProblemLink assessment event is the authoritative record of
 
 
 The same exact-revision creator identity is also checked again at PO authorization: the assessment creator cannot authorize their own candidate, even after a different reviewer confirms it. A missing creator event blocks both review and PO disposition. The event ledger is protected against UPDATE and DELETE at the SQLite storage boundary.
+
+
+## 19. Exact evidence-packet binding for Problem-to-Need proposals
+
+A non-empty free-text evidence reference is not sufficient to create a mapping. The service now requires an exact packet reference registered for that P-code in EVIDENCE_PACKET_READY_REFERENCES. The production registry is empty. When a packet is independently reviewed, its immutable packet identifier or content digest must be registered explicitly; a caller cannot substitute another URL, note, or arbitrary string. This packet gate remains separate from source Problem Bank PO acceptance.
