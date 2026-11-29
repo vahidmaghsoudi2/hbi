@@ -97,3 +97,119 @@ A fresh source-discovery pass was performed after the initial inventory. These a
 - **Qualified specialist sign-off found:** none.
 - **Catalog identity leads:** additional listing evidence for BI1/BI5 and product-category existence; does not resolve the 88-row reconciliation or naming/version conflicts.
 - **Next execution task:** reconcile the existing 88-row catalog snapshot against these identity leads and record row-level match/conflict/unknown. Do not activate any rules or infer equivalence.
+
+
+## 8. Row-level Bijourka catalog reconciliation — 2026-11-30
+
+### Reconciliation method and limits
+
+- Compared the repository's registered 88-row CSV snapshot against all four visible pages of Technolife's Bijourka brand listing (101 retailer listings in total; retrieved 2026-11-30): https://www.technolife.com/brand/bijourka
+- This is a **retailer catalog identity cross-check**, not manufacturer validation. A code/100 ml match is only a catalog lead; it does not validate formula, composition, safety, shade result, compatibility, or use instructions.
+- Code normalization used Persian-to-ASCII digits and separator normalization only for matching identifiers. Original snapshot identifiers and names are preserved in the table.
+- Rows not found in the retrieved retailer listing are marked NOT-ASSESSED, not false or invalid. Duplicate/variant listings on the retailer site are not treated as distinct manufacturer editions.
+- Source page 1: https://www.technolife.com/brand/bijourka ; page 2: https://www.technolife.com/brand/bijourka?page=2 ; page 3: https://www.technolife.com/brand/bijourka?page=3 ; page 4: https://www.technolife.com/brand/bijourka?page=4
+
+### Result
+
+- Snapshot rows processed: 88 (expected 88).
+- Rows with a retailer code/100 ml identity lead: 70.
+- Rows without a direct listing match in the retrieved pages: 18.
+- Explicit naming discrepancies observed: BI.3 (retailer: «مسی»; snapshot: «سولار مسی»), BI.5 (retailer: «سربی»; snapshot: «سربی سرامیکی»), and 6.45 (retailer: «بلوند ماهگونی تیره»; snapshot: «بلوند مسی آلبالویی تیره»). These are retained as conflicts/label differences; no equivalence or correction is inferred.
+- The retailer pages show products as unavailable at retrieval time; availability is not used as evidence of catalog validity.
+
+### Row-by-row register
+
+| # | Snapshot series | Snapshot code | Snapshot label | Retailer cross-check | Disposition |
+|---:|---|---|---|---|---|
+| 1 | طبیعی | ۱ | مشکی | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 2 | طبیعی | ۲ | قهوه ای خیلی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 3 | طبیعی | ۳ | قهوه ای تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 4 | طبیعی | ۴ | قهوه ای | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 5 | طبیعی | ۵ | قهوه ای روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 6 | طبیعی | ۶ | بلوند تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 7 | طبیعی | ۷ | بلوند | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 8 | طبیعی | ۸ | بلوند روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 9 | طبیعی | ۹ | بلوند خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 10 | طبیعی | ۱۰ | بلوند خیلی خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 11 | طبیعی اکسترا | +۰۵ | قهوه ای روشن اکسترا | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 12 | طبیعی اکسترا | +۰۶ | بلوند تیره اکسترا | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 13 | طبیعی اکسترا | +۰۷ | بلوند اکسترا | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 14 | طبیعی اکسترا | +۰۸ | بلوند روشن اکسترا | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 15 | طبیعی اکسترا | +۰۹ | بلوند خیلی روشن اکسترا | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 16 | خاکستری | ۱.۱ | مشکی پر کلاغی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 17 | خاکستری | ۴.۱ | قهوه ای خاکستری | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 18 | خاکستری | ۵.۱ | قهوه ای خاکستری روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 19 | خاکستری | ۶.۱ | بلوند خاکستری تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 20 | خاکستری | ۷.۱ | بلوند خاکستری متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 21 | خاکستری | ۸.۱ | بلوند خاکستری روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 22 | خاکستری | ۹.۱ | بلوند خاکستری خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 23 | خاکستری | ۱۰.۱ | بلوند نقره ای | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 24 | دودی | ۶.۲ | بلوند دودی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 25 | دودی | ۷.۲ | بلوند دودی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 26 | دودی | ۸.۲ | بلوند دودی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 27 | دودی | ۹.۲ | بلوند دودی خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 28 | دودی | ۱۰.۲ | بلوند دودی نقره ای | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 29 | زیتونی | ۵.۳ | قهوه ای زیتونی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 30 | زیتونی | ۶.۳ | بلوند زیتونی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 31 | زیتونی | ۷.۳ | بلوند زیتونی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 32 | زیتونی | ۸.۳ | بلوند زیتونی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 33 | زیتونی | ۹.۳ | بلوند زیتونی خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 34 | زیتونی | ۱۰.۳ | بلوند زیتونی پلاتینه | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 35 | طلایی | ۵.۵ | قهوه ای طلایی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 36 | طلایی | ۶.۵ | بلوند طلایی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 37 | طلایی | ۷.۵ | بلوند طلایی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 38 | طلایی | ۸.۵ | بلوند طلایی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 39 | طلایی | ۹.۵ | بلوند طلایی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 40 | طلایی | ۱۰.۵ | بلوند طلایی خیلی خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 41 | بژ | ۷.۳۱ | بلوند بژ متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 42 | بژ | ۸.۳۱ | بلوند بژ روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 43 | بژ | ۹.۳۱ | بلوند بژ خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 44 | بژ | ۱۰.۳۱ | بلوند بژ خیلی خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 45 | نسکافه ای | ۶.۷ | بلوند نسکافه ای تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 46 | نسکافه ای | ۷.۷ | بلوند نسکافه ای | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 47 | نسکافه ای | ۸.۷ | بلوند نسکافه ای روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 48 | نسکافه ای | ۹.۷ | بلوند نسکافه ای خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 49 | آلبالویی | ۵.۶ | آلبالویی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 50 | آلبالویی | ۶.۶ | آلبالویی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 51 | آلبالویی | ۷.۶ | آلبالویی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 52 | شکلاتی | ۵.۵۳ | قهوه ای کاکائویی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 53 | شکلاتی | ۶.۵۳ | قهوه ای کاکائویی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 54 | شکلاتی | ۷.۵۳ | بلوند کاکائویی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 55 | شکلاتی | ۸.۵۳ | بلوند کاکائویی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 56 | عسلی | ۶.۵۴ | عسلی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 57 | عسلی | ۷.۵۴ | عسلی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 58 | عسلی | ۸.۵۴ | عسلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 59 | فندقی | ۵.۶۵ | قهوه ای فندقی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 60 | فندقی | ۶.۶۵ | بلوند فندقی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 61 | فندقی | ۷.۶۵ | بلوند فندقی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 62 | فندقی | ۸.۶۵ | بلوند فندقی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 63 | شرابی | ۴.۲۰ | شرابی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 64 | شرابی | ۵.۲۰ | شرابی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 65 | شرابی | ۶.۲۰ | شرابی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 66 | شرابی | ۷.۲۰ | شرابی خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 67 | قرمز | ۵.۶۲ | بلوطی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 68 | قرمز | ۶.۴۵ | بلوند مسی آلبالویی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation; retailer label «بلوند ماهگونی تیره» differs from snapshot «بلوند مسی آلبالویی تیره» |
+| 69 | قرمز | ۶.۴۶ | بلوند مسی قرمز تیره | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 70 | قرمز | RE.7 | قرمز آتشی روشن | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 71 | عروسکی | ۸.۵۶ | مینیاتوری- ضد زردی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 72 | عروسکی | ۸.۵۷ | کنفی عروسکی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 73 | عروسکی | ۸.۵۳۱ | بژ عروسکی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 74 | بیسکویتی | ۶.۷۳ | قهوه ای بیسکویتی تیره | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 75 | بیسکویتی | ۸.۷۳ | قهوه ای بیسکویتی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 76 | کاپوچینو | ۶.۷۵ | بلوند کاپوچینوی متوسط | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 77 | کاپوچینو | ۸.۷۵ | بلوند کاپوچینوی خیلی روشن | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 78 | ترکیبی | BI.1 | عنابی | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 79 | ترکیبی | BI.2 | غروب آفتاب | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 80 | ترکیبی | BI.3 | سولار مسی | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 81 | ترکیبی | BI.4 | پوست پیازی | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 82 | ترکیبی | BI.5 | سربی سرامیکی | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 83 | ترکیبی | BI.6 | پاستل | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 84 | ترکیبی | BI.7 | صورتی کوارتز | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 85 | ترکیبی | BI.8 | شامپاینی | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+| 86 | واریاسیون | ۰۰۰ | روشن کننده | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 87 | واریاسیون | ۰۰۲ | واریاسیون سبز- ضد قرمزی | CATALOG-LEAD-MATCH | Technolife brand listing: code/100ml identity lead; retailer-only, not manufacturer validation |
+| 88 | واریاسیون | ۰۰۴ | واریاسیون نقره ای | NOT-ASSESSED | No direct row-level match established in retrieved Technolife pages |
+
+### Stage 3 disposition
+
+This pass establishes a traceable retailer identity cross-check for the rows marked above and isolates label discrepancies. It does not close Stage 3. Next evidence work is to obtain primary manufacturer-issued catalog/technical documents with edition/version and exact product identifiers, then prepare claim-level items for qualified specialist review. No specialist rule or product equivalence is activated.
