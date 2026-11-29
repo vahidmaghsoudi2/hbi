@@ -118,6 +118,24 @@ def test_mapping_rejects_non_po_acceptance_and_structural_exclusions(client, db_
     assert denied.status_code == 422
 
 
+def test_mapping_requires_exact_problem_definition_reference(client, db_session):
+    _grant(db_session, "mapping-editor-source-ref", ROLE_EDITOR)
+    for source_ref in (
+        "SKIN_PROBLEM_SPACE_MAP_V0.1.md#P08",
+        "some-other-source.md#P03",
+        "SKIN_PROBLEM_SPACE_MAP_V0.1.md",
+    ):
+        response = client.post(
+            "/api/v1/product-problem-links/problem-need-mappings/",
+            json={
+                **_payload(f"mapping-source-ref-{len(source_ref)}-001"),
+                "problem_definition_ref": source_ref,
+            },
+            headers=_headers("mapping-editor-source-ref"),
+        )
+        assert response.status_code == 422, (source_ref, response.text)
+
+
 def test_mapping_revisions_are_versioned_and_old_revision_cannot_be_decided(client, db_session):
     _grant(db_session, "mapping-editor-3", ROLE_EDITOR)
     first = client.post(
