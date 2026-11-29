@@ -920,9 +920,9 @@ export default function NewHomePage() {
 
             <div className="pro-product-grid" style={{ marginBottom: "1.25rem" }} aria-label="دسترسی سریع">
               <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">شروع مسیر مشاوره روی فرایند موجود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>مشاوره جدید</button></article>
-              <article className="pro-product-card"><h2>محصولات</h2><p className="pro-muted">فهرست کالاها، ورود محصول جدید و تکمیل پرونده — یک مسیر واحد.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>مدیریت محصولات</button></article>
-              <article className="pro-product-card"><h2>فروش</h2><p className="pro-muted">ثبت فروش مستقیم (بدون الزام به مشاوره).</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>ثبت فروش</button></article>
-              <article className="pro-product-card"><h2>حسابداری</h2><p className="pro-muted">گزارش فروش و گزارش مالی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("reports")}>گزارش‌ها</button></article>
+              <article className="pro-product-card"><h2>مدیریت محصولات</h2><p className="pro-muted">فقط تعریف و پرونده کالا (نه انبار فیزیکی).</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>بازکردن</button></article>
+              <article className="pro-product-card"><h2>فروش و صندوق</h2><p className="pro-muted">صدور فاکتور فروش حضوری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>بازکردن</button></article>
+              <article className="pro-product-card"><h2>گزارش و حسابداری</h2><p className="pro-muted">گزارش فروش و مالی — جدا از صندوق.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("reports")}>بازکردن</button></article>
             </div>
             <h2 style={{ marginTop: "0.5rem" }}>منوهای عملیاتی</h2>
             <div className="pro-product-grid">
@@ -954,8 +954,8 @@ export default function NewHomePage() {
             </p>
             <div className="pro-product-grid">
               {mainSection === "customers" ? <>
-                <article className="pro-product-card"><h2>جست‌وجو و سابقه</h2><p className="pro-muted">یافتن مشتری و مشاهدهٔ سابقهٔ خرید.</p><button type="button" className="pro-btn-primary" onClick={() => go("previous")}>بازکردن جست‌وجوی مشتری</button></article>
-                <article className="pro-product-card"><h2>پروفایل مشتری</h2><p className="pro-muted">ثبت یا تکمیل اطلاعات مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => go("profile")}>بازکردن پروفایل مشتری</button></article>
+                <article className="pro-product-card"><h2>جست‌وجوی مشتری</h2><p className="pro-muted">یافتن مشتری با نام و مشاهدهٔ سابقهٔ خرید ثبت‌شده.</p><button type="button" className="pro-btn-primary" onClick={() => go("previous")}>جست‌وجو و سابقه خرید</button></article>
+                <article className="pro-product-card"><h2>پروفایل مشتری</h2><p className="pro-muted">ثبت/ویرایش هویت پایه (نام، موبایل، یادداشت پوست/دغدغه). پرونده کامل گالری به‌تدریج تکمیل می‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => go("profile")}>بازکردن پروفایل</button></article>
               </> : null}
               {mainSection === "consultation" ? <>
                 <article className="pro-product-card"><h2>نمای متخصص رنگ مو</h2><p className="pro-muted">مسیر تخصصی رنگ مو؛ جدا از فرم عمومی پوست.</p><Link to="/hair/specialist-preview" className="pro-btn-secondary">بازکردن نمای متخصص رنگ مو</Link></article>
@@ -963,12 +963,13 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>نتایج مشاوره جاری</h2><p className="pro-muted">مشاهده نتایج تولیدشده در همین نشست؛ تاریخچه و ثبت تصمیم نهایی اپراتور در این مسیر هنوز در دسترس نیست.</p><button type="button" className="pro-btn-primary" onClick={() => go("results")}>مشاهده نتایج همین نشست</button></article>
               </> : null}
               {mainSection === "sales" ? <>
-                <article className="pro-product-card"><h2>ثبت فروش</h2><p className="pro-muted">فروش مستقل از مشاوره. محصول باید در سیستم تعریف شده باشد و برای پیشنهاد مشاوره موجودی لازم است؛ برای فروش مستقیم مسیر جداست.</p><button type="button" className="pro-btn-primary" onClick={() => go("sales")}>شروع ثبت فروش</button></article>
-                <article className="pro-product-card"><h2>گزارش فروش و مالی</h2><p className="pro-muted">خلاصه فروش و گزارش‌های حسابداری.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("reports")}>رفتن به حسابداری</button></article>
+                <article className="pro-product-card"><h2>فاکتور فروش (صندوق)</h2><p className="pro-muted">صدور فاکتور فروش حضوری؛ طرف‌حساب اختیاری است.</p><button type="button" className="pro-btn-primary" onClick={() => go("sales")}>بازکردن صندوق</button></article>
+                <article className="pro-product-card"><h2>گزارش فروش</h2><p className="pro-muted">خلاصه و گزارش‌های فروش ثبت‌شده.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("reports")}>رفتن به گزارش‌ها</button></article>
+                <article className="pro-product-card"><h2>خرید و موجودی</h2><p className="pro-muted">تأمین و گردش انبار جدا از صندوق فروش است.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("inventory")}>کالا و موجودی</button> <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("purchases")}>خرید</button></article>
               </> : null}
               {mainSection === "products" ? <>
-                <article className="pro-product-card"><h2>فهرست کالاها</h2><p className="pro-muted">نقطهٔ شروع مدیریت محصول: مشاهدهٔ کالاها و ورود به پرونده یا تکمیل همان محصول. منوی مستقل QA وجود ندارد.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>بازکردن فهرست کالاها</button></article>
-                <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">ایجاد پیش‌نویس (DRAFT) بر اساس طبقه‌بندی عملیاتی گالری: پوست، مو، آرایشی، عطر، بدن، ابزار، برقی، اکسسوری و متفرقه. موجودی فیزیکی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>شروع ورود محصول</button></article>
+                <article className="pro-product-card"><h2>فهرست کالاها</h2><p className="pro-muted">مشاهده و ویرایش پرونده محصول. موجودی فیزیکی در «کالا و موجودی» است.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>فهرست کالاها</button></article>
+                <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">تعریف هویت محصول (DRAFT). خرید و موجودی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>ورود محصول</button></article>
               </> : null}
               {mainSection === "inventory" ? <>
                 <article className="pro-product-card"><h2>موجودی کالا</h2><p className="pro-muted">موجودی قابل مشاهده و ارزش‌گذاری‌شده بر پایه آخرین قیمت خرید ثبت‌شده.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">بازکردن گزارش موجودی</Link></article>
