@@ -11,6 +11,16 @@ from app.services.product_problem_candidate_retrieval_service import (
     ProductProblemCandidateRetrievalService,
 )
 
+from app.domain import skin_problem_candidate_policy
+
+
+@pytest.fixture(autouse=True)
+def allow_p17_test_fixtures(monkeypatch):
+    monkeypatch.setattr(
+        skin_problem_candidate_policy, "PRODUCT_LINK_READY_PROBLEM_IDS",
+        frozenset({"P17"}),
+    )
+
 
 def _seed(db, suffix="1", *, market="MEXICO", variant="UNKNOWN"):
     product = Product(
@@ -263,5 +273,20 @@ def test_retrieval_projects_review_decision_without_granting_recommendation_elig
     assert candidate["review_actor_role"] == ROLE_REVIEWER_QA
     assert candidate["review_reason"] == decision.reason
     assert candidate["reviewed_at"] is not None
+    assert candidate["review_gate"] == "HUMAN_REVIEW_ONLY"
+    assert result["recommendation_eligible"] is False
+
+
+def test_candidate_is_problem_blocked_until_source_problem_has_po_acceptance(
+    db_session, monkeypatch
+):
+    monkeypatch.setattr(
+        skin_problem_candidate_policy, "PRODUCT_LINK_READY_PROBLEM_IDS", frozenset()
+    )
+    _seed(db_session, "source-hold")
+    result = ProductProblemCandidateRetrievalService(db_session).retrieve("P17")
+    candidate = result["candidates"][0]
+    assert candidate["problem_gate_status"] == "BLOCKED"
+    assert candidate["problem_gate_blockers"] == ["PROBLEM_SOURCE_NOT_ACCEPTED"]
     assert candidate["review_gate"] == "HUMAN_REVIEW_ONLY"
     assert result["recommendation_eligible"] is False
