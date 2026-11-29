@@ -194,7 +194,7 @@ The queue makes an important implementation distinction explicit: the API's non-
 
 ### P61 ordinary-mapping exclusion
 
-The live Map describes P61 as a symptom/clinical presentation with an S09↔S10 relationship. The mapping service previously had no explicit P61 problem-level blocker, which meant the generic proposal path could accept it despite the clinical/context boundary. The candidate policy now blocks P61 from the ordinary Problem-to-Need proposal path with `PROBLEM_CLINICAL_CONTEXT_ONLY`, and the API test suite includes P61 in the structural-exclusion rejection set.
+The live Map describes P61 as a symptom/clinical presentation with an S09↔S10 relationship. The mapping service previously had no explicit P61 problem-level blocker, which meant the generic proposal path could accept it despite the clinical/context boundary. The candidate policy now blocks P61 from the ordinary Problem-to-Need proposal path with `PROBLEM_CLINICAL_CONTEXT_ONLY`, and the API mapping test plus direct ProductProblemLink service test include P61 in the structural-exclusion rejection set. A separate Candidate Retrieval regression test simulates a legacy/manual P61 row and verifies that the read path still projects a problem blocker, keeps recommendation eligibility false, and retains the human-review-only gate.
 
 This guard preserves the Map record and does not create a clinical determination. Any future reconsideration requires a separately approved scope and safety review. P61 cannot be used as an ordinary mapping shortcut merely because it was absent from the previous blocker dictionary.
 
