@@ -339,3 +339,15 @@ The following locators identify the exact source sections reviewed. Line numbers
 The blank, per-P-code review form is maintained in [Problem-to-Need A1 Independent Review Worksheet V1](./PROBLEM_TO_NEED_A1_REVIEW_WORKSHEET_V1.md). It captures source-by-source verification, P-code-specific boundary questions, evidence sufficiency, and the separation between packet review, mapping review, and PO disposition.
 
 The worksheet is intentionally blank. It does not record a reviewer decision, and its existence must not be represented as completed human review. A separate copy/review event is required for each P-code.
+
+
+## 14. Executable source-readiness gates
+
+The mapping service now has two explicit, closed-by-default allowlists:
+
+- EVIDENCE_PACKET_READY_PROBLEM_IDS: a P-code may be proposed only after its evidence packet is complete and independently reviewed. The current production set is empty.
+- PO_ACCEPTANCE_READY_PROBLEM_IDS: a mapping may receive PO acceptance only after the underlying Problem Bank item has a separately recorded source-level PO acceptance. The current production set is empty.
+
+This closes a gap between the evidence queue documented hold and the API former ability to accept any non-empty evidence_reference string. A citation locator is not a reviewed packet. A reviewer-confirmed mapping is not source Problem acceptance.
+
+The allowlists are deliberately not populated by this implementation. They may be changed only in a separately reviewed code change that cites the completed packet and the authoritative source-level PO disposition. Until then, no Problem-to-Need proposal can be created through the production service and no mapping can be PO-accepted. Existing structural exclusions and the P01/P02 hold remain in force.
