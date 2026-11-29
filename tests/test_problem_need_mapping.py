@@ -7,6 +7,21 @@ from app.models.problem_need_mapping import ProblemNeedMapping
 from app.models.problem_need_mapping_decision import ProblemNeedMappingDecision
 from app.models.user_role import UserRole, ROLE_EDITOR, ROLE_PO, ROLE_REVIEWER_QA
 
+from app.services.problem_need_mapping_service import ProblemNeedMappingService
+
+
+@pytest.fixture(autouse=True)
+def allow_explicit_mapping_fixtures(monkeypatch):
+    # Tests opt into ready states; production defaults remain closed.
+    monkeypatch.setattr(
+        ProblemNeedMappingService, "EVIDENCE_PACKET_READY_PROBLEM_IDS",
+        frozenset({"P01", "P02", "P03"}),
+    )
+    monkeypatch.setattr(
+        ProblemNeedMappingService, "PO_ACCEPTANCE_READY_PROBLEM_IDS",
+        frozenset({"P03"}),
+    )
+
 
 def _grant(db, subject, role):
     db.add(UserRole(user_role_id=f"PNM-{subject}-{role}", subject_id=subject, role=role))
@@ -356,3 +371,59 @@ def test_mapping_proposer_cannot_review_and_reviewer_cannot_po_accept(client, db
         headers=_headers("mapping-sod-po"),
     )
     assert independent_po.status_code == 201, independent_po.text
+
+
+def test_mapping_proposal_is_blocked_without_independently_reviewed_evidence_packet(
+    client, db_session, monkeypatch
+):
+    monkeypatch.setattr(
+        ProblemNeedMappingService, "EVIDENCE_PACKET_READY_PROBLEM_IDS", frozenset()
+    )
+    _grant(db_session, "mapping-no-packet", ROLE_EDITOR)
+    response = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=_payload("mapping-no-packet-001"),
+        headers=_headers("mapping-no-packet"),
+    )
+    assert response.status_code == 422
+    assert "no completed, independently reviewed evidence packet" in response.text
+    assert db_session.query(ProblemNeedMapping).count() == 0
+
+
+def test_po_mapping_acceptance_is_blocked_until_source_problem_is_accepted(
+    client, db_session, monkeypatch
+):
+    monkeypatch.setattr(
+        ProblemNeedMappingService, "PO_ACCEPTANCE_READY_PROBLEM_IDS", frozenset()
+    )
+    _grant(db_session, "mapping-source-hold-editor", ROLE_EDITOR)
+    _grant(db_session, "mapping-source-hold-reviewer", ROLE_REVIEWER_QA)
+    _grant(db_session, "mapping-source-hold-po", ROLE_PO)
+    created = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=_payload("mapping-source-hold-001"),
+        headers=_headers("mapping-source-hold-editor"),
+    )
+    assert created.status_code == 201, created.text
+    mapping_id = created.json()["mapping_id"]
+    reviewed = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "CONFIRM_MAPPING",
+            "reason": "Reviewer confirms the proposal fixture for source-hold testing.",
+            "idempotency_key": "mapping-source-hold-review-001",
+        },
+        headers=_headers("mapping-source-hold-reviewer"),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+    accepted = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "ACCEPT_MAPPING",
+            "reason": "Attempt to accept a mapping whose source Problem remains unaccepted.",
+            "idempotency_key": "mapping-source-hold-po-001",
+        },
+        headers=_headers("mapping-source-hold-po"),
+    )
+    assert accepted.status_code == 422
+    assert "no recorded source-level PO acceptance" in accepted.text
