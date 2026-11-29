@@ -296,3 +296,63 @@ def test_p01_p02_mapping_cannot_be_po_accepted_while_source_status_is_deferred(c
             headers=_headers("mapping-po-p01"),
         )
         assert accepted.status_code == 422
+
+
+def test_mapping_proposer_cannot_review_and_reviewer_cannot_po_accept(client, db_session):
+    _grant(db_session, "mapping-sod-proposer", ROLE_EDITOR)
+    _grant(db_session, "mapping-sod-proposer", ROLE_REVIEWER_QA)
+    _grant(db_session, "mapping-sod-reviewer", ROLE_REVIEWER_QA)
+    _grant(db_session, "mapping-sod-reviewer", ROLE_PO)
+    _grant(db_session, "mapping-sod-po", ROLE_PO)
+
+    created = client.post(
+        "/api/v1/product-problem-links/problem-need-mappings/",
+        json=_payload("mapping-sod-001"),
+        headers=_headers("mapping-sod-proposer"),
+    )
+    assert created.status_code == 201, created.text
+    mapping_id = created.json()["mapping_id"]
+
+    self_review = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "CONFIRM_MAPPING",
+            "reason": "Attempt by the mapping proposer to review their own proposal.",
+            "idempotency_key": "mapping-sod-self-review-001",
+        },
+        headers=_headers("mapping-sod-proposer"),
+    )
+    assert self_review.status_code == 422
+
+    reviewed = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "CONFIRM_MAPPING",
+            "reason": "Independent reviewer confirms the exact mapping version.",
+            "idempotency_key": "mapping-sod-review-001",
+        },
+        headers=_headers("mapping-sod-reviewer"),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+
+    same_actor_po = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "ACCEPT_MAPPING",
+            "reason": "Attempt by the reviewer to approve their own review outcome.",
+            "idempotency_key": "mapping-sod-reviewer-po-001",
+        },
+        headers=_headers("mapping-sod-reviewer"),
+    )
+    assert same_actor_po.status_code == 422
+
+    independent_po = client.post(
+        f"/api/v1/product-problem-links/problem-need-mappings/{mapping_id}/decisions",
+        json={
+            "decision": "ACCEPT_MAPPING",
+            "reason": "Separate Product Owner accepts the reviewed mapping version only.",
+            "idempotency_key": "mapping-sod-independent-po-001",
+        },
+        headers=_headers("mapping-sod-po"),
+    )
+    assert independent_po.status_code == 201, independent_po.text
