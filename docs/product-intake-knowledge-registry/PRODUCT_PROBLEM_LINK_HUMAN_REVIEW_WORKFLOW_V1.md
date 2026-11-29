@@ -184,3 +184,25 @@ The first implementation slice now includes an immutable review-decision table, 
 ### Source eligibility hold
 
 - P01 and P02 proposals may be recorded for traceability and reviewed for wording/evidence completeness, but PO acceptance is blocked while their source Problem Bank dispositions remain deferred/unresolved. A reviewer confirmation of mapping quality cannot override that source-level hold.
+
+
+## 14. Evidence-intake queue and P-code boundary hardening
+
+The detailed evidence-intake sequence is maintained in [Problem-to-Need Evidence Review Queue V1](./PROBLEM_TO_NEED_EVIDENCE_REVIEW_QUEUE_V1.md). That queue is a working artifact, not an acceptance register. It records the current source-backed status, evidence packet requirements, review priorities, and explicit holds before any mapping proposal is submitted.
+
+The queue makes an important implementation distinction explicit: the API's non-empty `evidence_reference` field is a locator supplied with a proposal, not an automated determination that the cited material is authoritative, current, or sufficient. A citation string must never be treated as evidence approval. The evidence packet must be independently reviewed before the proposal enters reviewer/PO disposition.
+
+### P61 ordinary-mapping exclusion
+
+The live Map describes P61 as a symptom/clinical presentation with an S09↔S10 relationship. The mapping service previously had no explicit P61 problem-level blocker, which meant the generic proposal path could accept it despite the clinical/context boundary. The candidate policy now blocks P61 from the ordinary Problem-to-Need proposal path with `PROBLEM_CLINICAL_CONTEXT_ONLY`, and the API test suite includes P61 in the structural-exclusion rejection set.
+
+This guard preserves the Map record and does not create a clinical determination. Any future reconsideration requires a separately approved scope and safety review. P61 cannot be used as an ordinary mapping shortcut merely because it was absent from the previous blocker dictionary.
+
+### Current phase boundary
+
+- Evidence intake and review queue: documented.
+- P-code source references and controlled Need target validation: implemented.
+- P61 clinical/context blocker: implemented with an API regression test.
+- Actual evidence packets: not yet supplied/verified.
+- Actual Problem-to-Need proposals and PO-accepted mappings: none authorized by this phase.
+- ProductProblemLink `SUPPORTED`, Recommendation eligibility, ProductKnowledge, and operational databases: unchanged.
