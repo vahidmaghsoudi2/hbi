@@ -527,7 +527,7 @@ def test_assessment_creator_event_storage_rejects_update_and_delete(db_session):
     db_session.execute(text('DROP TRIGGER IF EXISTS "trg_ppl_assessment_event_no_update"'))
     db_session.execute(text('DROP TRIGGER IF EXISTS "trg_ppl_assessment_event_no_delete"'))
     db_session.commit()
-    _ensure_product_problem_link_assessment_event_immutable_triggers(db_session.get_bind())
+    _ensure_product_problem_link_assessment_event_immutable_triggers(db_session.connection())
     with pytest.raises(IntegrityError):
         db_session.execute(
             text(
