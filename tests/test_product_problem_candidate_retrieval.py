@@ -180,7 +180,7 @@ def test_retrieval_marks_legacy_p61_clinical_context_candidate_as_blocked(db_ses
     assert candidate["problem_gate_blockers"] == [
         "PROBLEM_CLINICAL_CONTEXT_ONLY"
     ]
-    assert candidate["recommendation_eligible"] is False
+    assert result["recommendation_eligible"] is False
     assert candidate["review_gate"] == "HUMAN_REVIEW_ONLY"
     assert candidate["product_id"] == product.product_id
     assert candidate["evidence_id"] == evidence.evidence_id
