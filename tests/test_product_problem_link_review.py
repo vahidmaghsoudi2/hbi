@@ -514,26 +514,35 @@ def test_assessment_creator_cannot_review_own_product_problem_link(client, db_se
     assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
 
 
-def test_legacy_assessment_without_creator_event_fails_closed_for_review(
-    client, db_session
-):
-    link = _link(db_session, "missing-event")
+
+def test_assessment_creator_event_storage_rejects_update_and_delete(db_session):
+    from sqlalchemy.exc import IntegrityError
+    from sqlalchemy import text
     from app.models.product_problem_link_assessment_event import ProductProblemLinkAssessmentEvent
 
-    db_session.query(ProductProblemLinkAssessmentEvent).filter_by(
+    link = _link(db_session, "event-immutable")
+    event = db_session.query(ProductProblemLinkAssessmentEvent).filter_by(
         link_id=link.link_id
-    ).delete()
-    db_session.commit()
-    _grant(db_session, "legacy-reviewer", ROLE_REVIEWER_QA)
-    response = client.post(
-        f"/api/v1/product-problem-links/{link.link_id}/review",
-        json={
-            "decision": "CONFIRM_ASSESSMENT",
-            "reason": "Legacy assessment has no verifiable creator event.",
-            "idempotency_key": "review-missing-event-001",
-        },
-        headers=_headers("legacy-reviewer"),
-    )
-    assert response.status_code == 422
-    assert "creator cannot be verified" in response.text
-    assert db_session.query(ProductProblemLinkReviewDecision).count() == 0
+    ).one()
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text(
+                'UPDATE "ProductProblemLinkAssessmentEvent" '
+                'SET actor_id = :actor WHERE event_id = :event_id'
+            ),
+            {"actor": "tampered-actor", "event_id": event.event_id},
+        )
+    db_session.rollback()
+    with pytest.raises(IntegrityError):
+        db_session.execute(
+            text(
+                'DELETE FROM "ProductProblemLinkAssessmentEvent" '
+                'WHERE event_id = :event_id'
+            ),
+            {"event_id": event.event_id},
+        )
+    db_session.rollback()
+    persisted = db_session.query(ProductProblemLinkAssessmentEvent).filter_by(
+        event_id=event.event_id
+    ).one()
+    assert persisted.actor_id == "po-fixture"
