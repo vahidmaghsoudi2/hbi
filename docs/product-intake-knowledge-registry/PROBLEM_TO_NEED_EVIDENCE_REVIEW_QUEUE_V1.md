@@ -195,3 +195,109 @@ The sources below were located during initial desk research. They are **source l
 - P07: terminology and xerosis association are supported; direct P07↔P01 relation remains UNKNOWN.
 - P15: distinction from infectious folliculitis is supported; ordinary cosmetic suitability is not established.
 - None of these four packets is marked complete or sufficient for mapping acceptance.
+
+
+## 10. Source review notes — A1 evidence packets (desk-review pass)
+
+**Review status:** source claims and boundaries checked against the linked source records available for this pass. These notes improve source traceability but do not complete the evidence packets: source-version capture, exact page/section locators for every claim, independent reviewer sign-off, and owner acceptance remain outstanding.
+
+### P03 — Oily skin / seborrhoea
+
+**Source A — MedlinePlus Medical Encyclopedia, “Oily skin”**  
+URL: https://medlineplus.gov/ency/article/002043.htm  
+Page review date: 2024-10-14. Clinical review credit: Elika Hoss, MD, with Mayo Clinic affiliation stated on the page.  
+Supported claim: oily skin is described as the result of sebaceous glands producing large amounts of oil; genes and hormones are described as important influences. The page says oily skin may lead to acne.  
+Evidence class: government health information / medically reviewed patient reference.  
+Limit: it supports a general oily-skin presentation, not a diagnosis, severity threshold, or a particular HBI canonical Need.
+
+**Source B — American Academy of Dermatology, “How to control oily skin”**  
+URL: https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin  
+Last updated: 2024-09-03. The page lists board-certified dermatologist reviewers.  
+Supported claim: dermatologist-reviewed consumer guidance recommends gentle cleansing, avoiding harsh scrubbing, using suitable non-comedogenic/oil-free products, and maintaining moisturization and sun protection.  
+Evidence class: professional dermatology association patient guidance.  
+Limit: routine-care guidance, not a diagnostic definition or product-specific efficacy evidence.
+
+**Source C — DermNet, “Seborrhoea”**  
+URL: https://dermnetnz.org/topics/seborrhoea  
+Page credit: reviewed/updated June 2014 by a dermatologist and editorial contributors.  
+Supported claim: the page uses seborrhoea for excessively oily skin associated with overactive sebaceous glands and describes shiny skin; it also notes possible associations and that greasy/scaly inflammatory patches may represent seborrhoeic dermatitis.  
+Evidence class: dermatologist-authored specialist reference.  
+Limit: older page. Its broad use of “seborrhoea” must not collapse ordinary oily skin, seborrhoeic dermatitis, acne, or possible systemic associations into one customer-facing condition.
+
+**Boundary conclusion:** P03's Map label combines “Oily skin/Seborrhoea.” The reviewed sources support an oily-skin presentation and show why inflammatory seborrhoeic dermatitis must remain distinct. They do not settle whether the Problem Bank intends one broad cosmetic presentation or multiple separate operational concepts. Keep P03 in evidence review; do not select a canonical Need yet.
+
+### P05 — Sensitive skin
+
+**Source A — Misery et al., IFSI Expert Position Paper, “Definition of Sensitive Skin,” Acta Dermato-Venereologica 97(1), 2017, pp. 4–6**  
+DOI: https://doi.org/10.2340/00015555-2397  
+PubMed: https://pubmed.ncbi.nlm.nih.gov/26939643/  
+Supported claim: Delphi expert consensus defines sensitive skin as unpleasant sensations (including stinging, burning, pain, itch, and tingling) in response to stimuli that normally should not provoke them, where the sensations cannot be explained by lesions attributable to a skin disease; skin may appear normal or with erythema.  
+Evidence class: international expert position/consensus paper.  
+Limit: the paper itself notes unresolved aspects; a consensus definition does not make a customer self-report a confirmed diagnosis.
+
+**Source B — Misery et al., IFSI position paper, “Pathophysiology and management of sensitive skin,” JEADV 34(2), 2020, pp. 222–229**  
+DOI: https://doi.org/10.1111/jdv.16000  
+PubMed: https://pubmed.ncbi.nlm.nih.gov/31660659/  
+Supported claim: the paper describes nervous-system involvement; it says barrier abnormalities are frequently associated but a direct causal relationship is not established. It also reports insufficient evidence for a uniform management consensus and no clinical-trial support for topical/systemic drugs specifically for sensitive skin at the time of publication.  
+Evidence class: international expert position/consensus paper.  
+Limit: not a product-selection protocol; it explicitly supports a personalized and cautious interpretation rather than assuming that every sensitive-skin complaint is a barrier disorder.
+
+**Boundary conclusion:** P05 can be framed as a customer-reported sensory presentation only if symptoms are not explained by another skin disease. Visible dermatitis, persistent inflammation, or other lesions must not be relabelled as simple sensitive skin by retail staff. Do not merge P05 with P01 (dryness) or infer a “barrier repair” Need from the label.
+
+### P07 — Fissuring / cracking
+
+**Source A — International League of Dermatological Societies revised glossary, Br J Dermatol 174(6), 2016**  
+DOI: https://doi.org/10.1111/bjd.14419  
+Supported claim: the revised lesion terminology describes a fissure as a linear disruption of the stratum corneum that may extend into the dermis; examples include chronic hand dermatitis and angular cheilitis.  
+Evidence class: international dermatology terminology standard / peer-reviewed glossary.  
+Limit: morphology terminology only; it does not identify cause or suitable treatment.
+
+**Source B — British Association of Dermatologists, “Dermatology: Handbook for medical students & junior doctors,” 3rd edition, November 2020**  
+URL: https://cdn.bad.org.uk/uploads/2021/12/29200247/Derm_Handbook_3rd-Edition-_Nov_2020-FINAL.pdf  
+Supported claim: the handbook describes a fissure as an epidermal crack often due to excess dryness.  
+Evidence class: professional dermatology association educational handbook.  
+Limit: “often” does not mean always; the glossary does not make every crack a xerosis presentation.
+
+**Source C — Augustin et al., “Diagnosis and treatment of xerosis cutis — a position paper,” JDDG 17 Suppl 7, 2019, pp. 3–33**  
+DOI: https://doi.org/10.1111/ddg.13906  
+PubMed: https://pubmed.ncbi.nlm.nih.gov/31738016/  
+Supported claim: the position paper includes fissures/rhagades among features assessed in xerosis and discusses symptom-dependent skin care. It also states that urea should not be used on open lesions in its fissure discussion.  
+Evidence class: dermatologist-authored position paper based on literature review and expert consensus.  
+Limit: it concerns xerosis management; it does not establish that every P07 case is caused by xerosis or justify HBI staff recommending treatment for open wounds.
+
+**Boundary conclusion:** A fissure is a morphology/sign, not a cause. P07 must remain independent of P01 unless the owner separately resolves the recorded UNKNOWN relationship. Retail consultation must not treat open, deep, ulcerated, infected, bleeding, or unexplained lesions as routine dryness; the exact referral rule requires a separately approved safety protocol.
+
+### P15 — Pseudofolliculitis / razor bumps
+
+**Source A — Primary Care Dermatology Society, “Pseudofolliculitis” patient information leaflet**  
+URL: https://www.pcds.org.uk/patient-info-leaflets/psuedofolliculitis  
+Last updated: 2025-06-02.  
+Supported claim: describes pseudofolliculitis as a recurring inflammatory reaction involving hairs growing into the skin after hair removal; says it is not usually caused by infection; lists post-inflammatory pigmentation, scarring/keloids, hair loss, and possible abscess-related complications.  
+Evidence class: specialist primary-care dermatology society patient information.  
+Limit: patient information is not a diagnostic instrument and its management advice must not be converted into HBI medication or treatment instructions.
+
+**Source B — DermNet, “Pseudofolliculitis barbae”**  
+URL: https://dermnetnz.org/topics/pseudofolliculitis-barbae  
+Supported claim: describes pseudofolliculitis barbae as a clinical diagnosis and lists folliculitis barbae, tinea barbae, acne vulgaris, and other disorders in the differential diagnosis.  
+Evidence class: specialist dermatology reference.  
+Limit: beard-focused page; P15 in the HBI Map may have a broader hair-removal-site scope, which must be checked against its exact Map definition.
+
+**Source C — Alomary et al., “Best Practices for Managing Pseudofolliculitis Barbae: An Expert Consensus Delphi Study,” JAMA Dermatology, published online 2026-09-23**  
+DOI: https://doi.org/10.1001/jamadermatol.2026.3579  
+PubMed: https://pubmed.ncbi.nlm.nih.gov/42776558/  
+Supported claim: a three-round Delphi process among board-certified dermatologists produced consensus statements on diagnostic criteria and management topics. The abstract reports consensus for behavioral modification of hair-removal practices as first-line and notes areas where consensus was not reached.  
+Evidence class: recent peer-reviewed expert consensus study.  
+Limit: clinical management consensus, not authority for retail diagnosis, prescribing, or automatic suitability of a cosmetic product.
+
+**Boundary conclusion:** P15 should remain separate from P14 (folliculitis). A non-infectious hair-penetration mechanism is described in the specialist sources, but the differential includes infectious and other disorders. Pustules, suspected infection, abscesses, scarring, or persistent/severe disease must not be handled as a routine cosmetic product match. Exact retail referral thresholds remain to be defined by the approved safety owner.
+
+## 11. A1 packet disposition after this desk-review pass
+
+| P-code | Source review status | Main unresolved item | Mapping status |
+|---|---|---|---|
+| P03 | Three relevant sources reviewed | Combined oily-skin/seborrhoea label and separation from seborrhoeic dermatitis | No proposal |
+| P05 | Two IFSI consensus papers reviewed | Customer-reported sensory symptoms versus underlying dermatosis | No proposal |
+| P07 | Terminology standard, BAD handbook, and xerosis position paper reviewed | Sign versus cause; P07↔P01 relation remains UNKNOWN; retail referral boundary | No proposal |
+| P15 | PCDS 2025, DermNet, and JAMA Dermatology 2026 consensus reviewed | Exact HBI scope beyond beard-area PFB; separation from infectious folliculitis | No proposal |
+
+**Exit decision:** this is a source-review pass, not a completed evidence packet and not reviewer/PO approval. No canonical Need has been selected, no Problem-to-Need proposal has been created, no Problem has been marked Accepted, and no ProductProblemLink or Recommendation eligibility state has changed. The next valid action is an independent reviewer assessment of the four packet boundaries and evidence sufficiency, followed by owner decisions where the source Problem Bank requires them.
