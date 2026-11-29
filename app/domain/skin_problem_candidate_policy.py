@@ -53,6 +53,8 @@ PROBLEM_CANDIDATE_BLOCKERS = {
     "P58": "PROBLEM_CLINICAL_ANCHOR_ONLY",
     "P59": "PROBLEM_CLINICAL_ANCHOR_ONLY",
     "P60": "PROBLEM_CLINICAL_ANCHOR_ONLY",
+    # Cross-shelf clinical/context presentation; not an ordinary Need candidate.
+    "P61": "PROBLEM_CLINICAL_CONTEXT_ONLY",
     # Context / discovery-only; explicitly not Need-eligible in Map V0.1.
     "P51": "PROBLEM_CONTEXT_NOT_NEED_ELIGIBLE",
 }
