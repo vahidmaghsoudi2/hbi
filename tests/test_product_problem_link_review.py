@@ -392,3 +392,53 @@ def test_po_authorization_ledger_rejects_update_and_delete(db_session):
             {"id": row.authorization_id},
         )
     db_session.rollback()
+
+
+def test_po_authorization_requires_actor_independent_from_reviewer(client, db_session):
+    link = _link(db_session, "po-sod")
+    product = db_session.query(Product).filter(Product.product_id == link.product_id).one()
+    evidence = db_session.query(Evidence).filter(Evidence.evidence_id == link.evidence_id).one()
+    product.identity_status = "VERIFIED"
+    product.qa_verdict = "VALID"
+    product.status = "ACTIVE"
+    product.product_line = "OTHER"
+    evidence.qa_status = "VERIFIED"
+    link.variant = "NON_COLOR"
+    db_session.commit()
+
+    _grant(db_session, "same-reviewer-po", ROLE_REVIEWER_QA)
+    _grant(db_session, "same-reviewer-po", ROLE_PO)
+    reviewed = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/review",
+        json={
+            "decision": "CONFIRM_ASSESSMENT",
+            "reason": "Reviewer confirms the current assessment.",
+            "idempotency_key": "po-sod-review-001",
+        },
+        headers=_headers("same-reviewer-po"),
+    )
+    assert reviewed.status_code == 201, reviewed.text
+
+    self_authorized = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json={
+            "decision": "AUTHORIZE_PILOT_SIGNAL",
+            "reason": "Attempt by reviewer to authorize their own reviewed assessment.",
+            "idempotency_key": "po-sod-self-authorization-001",
+        },
+        headers=_headers("same-reviewer-po"),
+    )
+    assert self_authorized.status_code == 422
+    assert db_session.query(ProductProblemLinkPOAuthorization).count() == 0
+
+    _grant(db_session, "independent-po-sod", ROLE_PO)
+    authorized = client.post(
+        f"/api/v1/product-problem-links/{link.link_id}/po-authorization",
+        json={
+            "decision": "AUTHORIZE_PILOT_SIGNAL",
+            "reason": "Independent PO authorizes only a bounded pilot signal review.",
+            "idempotency_key": "po-sod-independent-authorization-001",
+        },
+        headers=_headers("independent-po-sod"),
+    )
+    assert authorized.status_code == 201, authorized.text
