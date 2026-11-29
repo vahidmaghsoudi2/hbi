@@ -87,11 +87,11 @@ def audit_session(session: Path) -> dict:
             result["errors"].append(f"raw HTTP capture incomplete: {rel}")
             continue
         method = str(req.get("method", "UNKNOWN")).upper()
-        route = str(req.get("route", "UNKNOWN"))
+        route = str(req.get("path", req.get("route", "UNKNOWN"))).strip() or "UNKNOWN"
         status = str(resp.get("status"))
         key = f"{method} {route} {status}"
         counts[key] = counts.get(key, 0) + 1
-        if route not in HEALTH_PATHS:
+        if route not in HEALTH_PATHS and route != "UNKNOWN" and route.startswith("/") and route != "/":
             non_health += 1
     result["http_summary"] = counts
     result["operational_http"] = non_health > 0
