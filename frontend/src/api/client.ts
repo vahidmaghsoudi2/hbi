@@ -5,6 +5,7 @@
 import type {
   CaseCreateRequest,
   CaseDTO,
+  SkinConsultationContext,
   CustomerIntakeRequest,
   CustomerSearchResult,
   GuestCreateRequest,
@@ -12,6 +13,8 @@ import type {
   ProductDTO,
   RecommendationDTO,
   RecommendationRequest,
+  ConsultationOutputDTO,
+  ExplainableSuitabilityDTO,
   TokenPair,
   SaleCreateRequest,
   SaleDTO,
@@ -109,6 +112,24 @@ export function listCasesByCustomer(
   return request<CaseDTO[]>(`/cases/customer/${customerId}`, {}, token);
 }
 
+export function saveCaseConsultation(
+  caseId: string,
+  body: SkinConsultationContext,
+  token: string
+): Promise<{ case_id: string; consultation_context: SkinConsultationContext }> {
+  return request(`/cases/${encodeURIComponent(caseId)}/consultation`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  }, token);
+}
+
+export function getCaseConsultation(
+  caseId: string,
+  token: string
+): Promise<{ case_id: string; consultation_context: SkinConsultationContext | null }> {
+  return request(`/cases/${encodeURIComponent(caseId)}/consultation`, {}, token);
+}
+
 /** Active customer profile — requires the active customer token. */
 /** Search existing customers by name — requires an authenticated operational/customer access token. */
 export function searchCustomers(query: string, token: string): Promise<CustomerSearchResult[]> {
@@ -180,6 +201,31 @@ export function listRecommendationsByCase(
 ): Promise<RecommendationDTO[]> {
   return request<RecommendationDTO[]>(
     `/recommendations/case/${caseId}`,
+    {},
+    token
+  );
+}
+
+/** Read-only structured output for the customer's current consultation. */
+export function getConsultationOutput(
+  caseId: string,
+  token: string
+): Promise<ConsultationOutputDTO> {
+  return request<ConsultationOutputDTO>(
+    `/recommendations/case/${encodeURIComponent(caseId)}/consultation-output`,
+    {},
+    token
+  );
+}
+
+/** Read-only explainability for one P01-P61 ProductProblemLink problem scope. */
+export function getExplainableSuitability(
+  caseId: string,
+  problemId: string,
+  token: string
+): Promise<ExplainableSuitabilityDTO> {
+  return request<ExplainableSuitabilityDTO>(
+    `/recommendations/case/${encodeURIComponent(caseId)}/suitability/${encodeURIComponent(problemId)}`,
     {},
     token
   );
@@ -425,10 +471,6 @@ export function enterProductQaReview(productId: string, token: string): Promise<
 
 export function approveProduct(productId: string, token: string): Promise<ProductDTO> {
   return request<ProductDTO>(`/products/${encodeURIComponent(productId)}/approve`, { method: "POST" }, token);
-}
-
-export function activateProduct(productId: string, token: string): Promise<ProductDTO> {
-  return request<ProductDTO>(`/products/${encodeURIComponent(productId)}/activate`, { method: "POST" }, token);
 }
 
 export function rejectProduct(productId: string, reason: string, token: string): Promise<ProductDTO> {
