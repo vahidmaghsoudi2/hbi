@@ -70,6 +70,12 @@ def audit_session(session: Path) -> dict:
         if "database-readback.json" not in seen:
             result["errors"].append("manifest does not cover database readback")
     raw_files = meta.get("raw_http_files", [])
+    if not isinstance(raw_files, list):
+        result["errors"].append("raw HTTP file list invalid")
+        raw_files = []
+    for rel in raw_files:
+        if rel not in seen:
+            result["errors"].append(f"raw HTTP artifact not covered by integrity manifest: {rel}")
     counts = {}
     non_health = 0
     for rel in raw_files:
