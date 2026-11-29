@@ -301,3 +301,34 @@ Limit: clinical management consensus, not authority for retail diagnosis, prescr
 | P15 | PCDS 2025, DermNet, and JAMA Dermatology 2026 consensus reviewed | Exact HBI scope beyond beard-area PFB; separation from infectious folliculitis | No proposal |
 
 **Exit decision:** this is a source-review pass, not a completed evidence packet and not reviewer/PO approval. No canonical Need has been selected, no Problem-to-Need proposal has been created, no Problem has been marked Accepted, and no ProductProblemLink or Recommendation eligibility state has changed. The next valid action is an independent reviewer assessment of the four packet boundaries and evidence sufficiency, followed by owner decisions where the source Problem Bank requires them.
+
+
+## 12. Reproducible source locators for independent review
+
+The following locators identify the exact source sections reviewed. Line numbers refer to the fetched web-page representation at the time of this pass; for journal articles indexed only through PubMed abstracts, the abstract is the available locator and the full paper should be checked by the independent reviewer.
+
+| P-code | Source | Exact review locator |
+|---|---|---|
+| P03 | MedlinePlus, Oily skin | Page heading “Oily skin”; definition and Information paragraphs; review date 2024-10-14. https://medlineplus.gov/ency/article/002043.htm |
+| P03 | AAD, How to control oily skin | Page sections “How to control oily skin” and “10 do's and don'ts from dermatologists”; lines 171–192 and reviewer/update metadata at 204–215. https://www.aad.org/public/everyday-care/skin-care-basics/dry/oily-skin |
+| P03 | DermNet, Seborrhoea | Page heading “Seborrhoea”; synonym list and author/update credit; “What is seborrhoea?” section. https://dermnetnz.org/topics/seborrhoea |
+| P05 | Misery et al., IFSI definition paper | PubMed abstract; title, publication metadata, and abstract definition. PMID 26939643; DOI 10.2340/00015555-2397. https://pubmed.ncbi.nlm.nih.gov/26939643/ |
+| P05 | Misery et al., IFSI pathophysiology/management paper | PubMed abstract; title, publication metadata, and abstract statements on nervous-system involvement, barrier association, and lack of management consensus. PMID 31660659; DOI 10.1111/jdv.16000. https://pubmed.ncbi.nlm.nih.gov/31660659/ |
+| P07 | ILDS revised glossary | “Fissure” entry in the revised cutaneous-lesion terminology table. DOI 10.1111/bjd.14419. https://doi.org/10.1111/bjd.14419 |
+| P07 | British Association of Dermatologists handbook | Third-edition handbook, glossary/lesion morphology entry “Fissure”; printed page 20 in the PDF. https://cdn.bad.org.uk/uploads/2021/12/29200247/Derm_Handbook_3rd-Edition-_Nov_2020-FINAL.pdf |
+| P07 | Augustin et al., xerosis position paper | PubMed abstract and full-text section “Fissures, rhagades”; use the article's fissure subsection for the statement on open lesions and urea. PMID 31738016; DOI 10.1111/ddg.13906. https://pubmed.ncbi.nlm.nih.gov/31738016/ |
+| P15 | PCDS, Pseudofolliculitis | Sections “What is pseudofolliculitis,” “What causes pseudofolliculitis,” and “What are possible complications”; page updated 2025-06-02. https://www.pcds.org.uk/patient-info-leaflets/psuedofolliculitis |
+| P15 | DermNet, Pseudofolliculitis barbae | Sections “What is pseudofolliculitis barbae,” “What is the differential diagnosis,” and “Complications”; page author/update credit February 2022. https://dermnetnz.org/topics/pseudofolliculitis-barbae |
+| P15 | Alomary et al., JAMA Dermatology consensus study | Journal abstract and publication metadata; published online 2026-09-23. PMID 42776558; DOI 10.1001/jamadermatol.2026.3579. https://pubmed.ncbi.nlm.nih.gov/42776558/ |
+
+### Review integrity notes
+
+- The MedlinePlus page explicitly says its content is not a substitute for professional diagnosis or treatment. Its content is used here only for the general oily-skin description.
+- AAD is used as consumer skin-care guidance, not as proof of a diagnosis or product-specific claim.
+- The DermNet seborrhoea page carries a June 2014 update credit; its terminology is therefore not treated as the sole authority for the P03 boundary.
+- The IFSI records are consensus/position papers. Their conclusions are not equivalent to an HBI-approved retail protocol.
+- The ILDS glossary and BAD handbook describe lesion morphology; neither determines the cause of an individual fissure.
+- PCDS and DermNet describe clinical presentations and differentials for P15. HBI retail staff must not diagnose pseudofolliculitis or rule out infection from a text-only intake.
+- The JAMA 2026 paper is recorded as a clinical expert-consensus source. Its medical management recommendations are not copied into the cosmetic recommendation engine.
+
+**Evidence packet completeness remains NOT COMPLETE.** These locators improve reproducibility; they do not replace independent review of full source documents, source-version archival, and PO approval of the Problem Bank boundary.
