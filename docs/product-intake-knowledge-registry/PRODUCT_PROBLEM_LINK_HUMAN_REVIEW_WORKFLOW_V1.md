@@ -237,3 +237,8 @@ The Problem-to-Need service now enforces the evidence queue rather than relying 
 Candidate assessments may still be recorded as immutable CANDIDATE rows for traceability and human review. However, Candidate Retrieval now adds PROBLEM_SOURCE_NOT_ACCEPTED when the underlying P-code is not in the closed-by-default PRODUCT_LINK_READY_PROBLEM_IDS allowlist. Explainable Suitability reports this blocker, and PO pilot authorization rejects the candidate while the blocker remains.
 
 The production allowlist is currently empty because the active Problem Bank records show no P-code with the source-level acceptance and evidence readiness required by this workflow. A reviewer confirmation cannot clear this source-level hold. The allowlist may be populated only by a separate reviewed change backed by the authoritative Problem Bank decision and completed evidence packet. This is not a product activation or Recommendation eligibility grant.
+
+
+## 18. Assessment creator and reviewer separation of duties
+
+The immutable ProductProblemLink assessment event is the authoritative record of the actor who created or reassessed an exact revision. A reviewer cannot submit a decision for that same revision when their authenticated actor ID matches the assessment event actor ID. Legacy assessments without a verifiable creation/reassessment event fail closed and must be reassessed through the audited workflow before entering human review. This is separate from the PO-versus-reviewer separation rule and does not grant recommendation eligibility.
