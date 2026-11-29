@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.models.product_problem_link import ProductProblemLink
 from app.models.product_problem_link_review_decision import ProductProblemLinkReviewDecision
+from app.models.product_problem_link_assessment_event import ProductProblemLinkAssessmentEvent
 from app.repositories.product_problem_link_repository import ProductProblemLinkRepository
 
 
@@ -78,6 +79,29 @@ class ProductProblemLinkReviewService:
             latest = self.repository.latest_for_assertion(link.assertion_key)
             if latest is None or latest.link_id != link.link_id:
                 raise ConflictError("Stale assessment revision; review the latest revision.")
+
+        # The immutable assessment event is the authoritative creator/reviser
+        # identity for this exact revision. Fail closed for legacy rows without
+        # a corresponding event, and prohibit self-review by the submitter.
+        assessment_event = self.db.query(ProductProblemLinkAssessmentEvent).filter(
+            ProductProblemLinkAssessmentEvent.link_id == link_id,
+            ProductProblemLinkAssessmentEvent.event_type.in_(
+                {"ASSESSMENT_CREATED", "ASSESSMENT_REVISED"}
+            ),
+        ).order_by(
+            ProductProblemLinkAssessmentEvent.timestamp.asc(),
+            ProductProblemLinkAssessmentEvent.event_id.asc(),
+        ).first()
+        if assessment_event is None:
+            raise ValidationError(
+                "Assessment creator cannot be verified from an immutable event; "
+                "reassess through the audited workflow before human review."
+            )
+        if assessment_event.actor_id == actor_id:
+            raise ValidationError(
+                "The ProductProblemLink assessment creator cannot review their own assessment."
+            )
+
         duplicate = self.db.query(ProductProblemLinkReviewDecision).filter(
             ProductProblemLinkReviewDecision.link_id == link_id
         ).first()
