@@ -74,3 +74,16 @@ def candidate_blocker(problem_id: str, relationship_role: str) -> str | None:
         PROBLEM_CANDIDATE_BLOCKERS.get(normalized_problem)
         or ROLE_CANDIDATE_BLOCKERS.get(normalized_role)
     )
+
+
+# Empty until a source Problem Bank item has an explicit PO acceptance and
+# the corresponding evidence packet is independently reviewed. This gate
+# applies to ProductProblemLink pilot authorization, not candidate recording.
+PRODUCT_LINK_READY_PROBLEM_IDS = frozenset()
+
+
+def source_problem_readiness_blocker(problem_id: str) -> str | None:
+    normalized_problem = (problem_id or "").strip().upper()
+    if normalized_problem not in PRODUCT_LINK_READY_PROBLEM_IDS:
+        return "PROBLEM_SOURCE_NOT_ACCEPTED"
+    return None
