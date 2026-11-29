@@ -920,9 +920,9 @@ export default function NewHomePage() {
 
             <div className="pro-product-grid" style={{ marginBottom: "1.25rem" }} aria-label="دسترسی سریع">
               <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">شروع مسیر مشاوره روی فرایند موجود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>مشاوره جدید</button></article>
-              <article className="pro-product-card"><h2>جست‌وجوی محصول</h2><p className="pro-muted">فهرست محصولات گالری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>مدیریت محصولات</button></article>
-              <article className="pro-product-card"><h2>ورود محصول</h2><p className="pro-muted">تعریف محصول جدید.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); openMainSection("products"); }}>ورود محصول</button></article>
-              <article className="pro-product-card"><h2>فروش / حسابداری</h2><p className="pro-muted">ثبت فروش و گزارش مالی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>فروش / حسابداری</button></article>
+              <article className="pro-product-card"><h2>محصولات</h2><p className="pro-muted">فهرست کالاها، ورود محصول جدید و تکمیل پرونده — یک مسیر واحد.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>مدیریت محصولات</button></article>
+              <article className="pro-product-card"><h2>فروش</h2><p className="pro-muted">ثبت فروش مستقیم (بدون الزام به مشاوره).</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>ثبت فروش</button></article>
+              <article className="pro-product-card"><h2>حسابداری</h2><p className="pro-muted">گزارش فروش و گزارش مالی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("reports")}>گزارش‌ها</button></article>
             </div>
             <h2 style={{ marginTop: "0.5rem" }}>منوهای عملیاتی</h2>
             <div className="pro-product-grid">
@@ -964,7 +964,10 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">ثبت واقعیت مراجعه و مسئلهٔ مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => go("consult")}>شروع مشاوره</button></article>
                 <article className="pro-product-card"><h2>نتایج مشاوره جاری</h2><p className="pro-muted">مشاهده نتایج تولیدشده در همین نشست؛ تاریخچه و ثبت تصمیم نهایی اپراتور در این مسیر هنوز در دسترس نیست.</p><button type="button" className="pro-btn-primary" onClick={() => go("results")}>مشاهده نتایج همین نشست</button></article>
               </> : null}
-              {mainSection === "sales" ? <article className="pro-product-card"><h2>ثبت فروش مستقیم</h2><p className="pro-muted">ثبت فروش بدون الزام به مشاورهٔ قبلی؛ نمایش آخرین فروش پس از ثبت.</p><button type="button" className="pro-btn-primary" onClick={() => go("sales")}>بازکردن ثبت فروش</button></article> : null}
+              {mainSection === "sales" ? <>
+                <article className="pro-product-card"><h2>ثبت فروش</h2><p className="pro-muted">فروش مستقل از مشاوره. محصول باید در سیستم تعریف شده باشد و برای پیشنهاد مشاوره موجودی لازم است؛ برای فروش مستقیم مسیر جداست.</p><button type="button" className="pro-btn-primary" onClick={() => go("sales")}>شروع ثبت فروش</button></article>
+                <article className="pro-product-card"><h2>گزارش فروش و مالی</h2><p className="pro-muted">خلاصه فروش و گزارش‌های حسابداری.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("reports")}>رفتن به حسابداری</button></article>
+              </> : null}
               {mainSection === "products" ? <>
                 <article className="pro-product-card"><h2>فهرست کالاها</h2><p className="pro-muted">نقطهٔ شروع مدیریت محصول: مشاهدهٔ کالاها و ورود به پرونده یا تکمیل همان محصول. منوی مستقل QA وجود ندارد.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>بازکردن فهرست کالاها</button></article>
                 <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">ایجاد پیش‌نویس (DRAFT) بر اساس طبقه‌بندی عملیاتی گالری: پوست، مو، آرایشی، عطر، بدن، ابزار، برقی، اکسسوری و متفرقه. موجودی فیزیکی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>شروع ورود محصول</button></article>
