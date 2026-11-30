@@ -571,3 +571,29 @@ Product model supports only generic Product Line plus optional category FK; no d
 
 ## 31) Change history
 - **2026-11-30 — Category control-path audit:** model/schema/product-router/main-router registration inspected; no Category API/service/seed path located in the inspected paths. Exact likely filenames were not found. Active rows, migrations/alternate seed path and Gallery assignment remain UNKNOWN. No implementation or operational changes.
+
+
+## 32) Repository-tree and startup/seed audit — Category population (2026-11-30)
+
+### Scope and checkpoint
+- **Pipeline:** P4 Taxonomy / P5 Validation; shared Category population path only.
+- **Scope remains:** SKIN + HAIR COLOR. Other lines Skeleton-only.
+- **Read-only:** repository tree and source files; no operational database/API/UI, no code/schema/seed changes, no registration, QA, inventory, or deployment.
+
+### Verified additional observations
+- Recursive repository tree on `master` was reviewed for paths containing Category, seed, migration, startup, initial, or bootstrap. No dedicated Category seed file or Category migration path was found among returned paths; this is bounded to tree/path evidence and not proof of absence in every runtime/deployment source.
+- `app/main.py` lifespan calls `init_db()` and `ensure_admin_account(db)`; no Category population call is visible in the inspected lifespan source.
+- `scripts/seed_products_from_records.py` seeds Product, Inventory, ProductKnowledge and Evidence from JSON records. It does not create Category rows or assign Product.category_id in its reviewed Product constructor. This script is a seed utility, not an approved Product Intake registration path, and it includes Inventory writes; do not run it for this project intake investigation.
+- `scripts/seed_test_db.py` creates a minimal temporary test fixture database with test Products only; it is not Gallery inventory or a Category seed source.
+- Repository-tree migration paths were limited to scripts/migrations and a few named SQL migration scripts; none of the returned migration paths named Category. Migration coverage remains bounded to this tree listing.
+
+### Status / interpretation
+- **INFERENCE, limited source coverage:** no Category-row population mechanism was located in the reviewed master tree, startup source, or seed utilities.
+- **UNKNOWN:** deployed/runtime Category rows and labels; whether population is manual, external, environment-specific, or via an unlisted process; actual Gallery product Category assignments; whether controlled Category should be assigned at ProductCreate.
+- Do not execute seed scripts or query live operational systems. Operator-only intake Category remains intentional per regression test; the Product Master controlled Category contract is still a Product Owner decision.
+
+### Next action
+- Continue source research only if a more authoritative repository path or authorized Gallery export becomes available. Otherwise, pause this Category discovery and use a user-provided non-sensitive export/screenshot to reconcile actual rows and products when available. Hair Color taxonomy remains provisional until actual Gallery product/package evidence is received.
+
+## 33) Change history
+- **2026-11-30 — Category population path audit:** reviewed recursive master tree, app lifespan, product seed utility and test fixture. No Category seed/population source was located in inspected sources; seed utility does not create Category rows and is unsuitable for intake because it writes Inventory. Runtime rows and Gallery assignments remain UNKNOWN. No operational actions.
