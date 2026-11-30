@@ -684,3 +684,42 @@ Product model supports only generic Product Line plus optional category FK; no d
 
 ## 36) Change history
 - **2026-11-30 — SKIN lifecycle-field reconciliation and HAIR COLOR identity draft:** aligned Skin capture matrix to Execution Contract v1.1 and P4 governance without changing canonical contracts; clarified DRAFT minimum vs lifecycle enrichment and contraindication UNKNOWN gate. Added Hair Color identity fields and provisional type families, pending actual Gallery package/category evidence. Documentation-only; no runtime validation, code, registration, Evidence/QA action, Inventory, or deployment.
+
+
+## 37) Operational Product Intake Gap Audit — source review only (2026-11-30)
+
+### Mission checkpoint
+The work is to manage the real Gallery product-entry workflow in HBI. Repository review is a means to that end, not a separate architecture project. Do not request Gallery samples until a specific intake test is justified.
+
+### Verified workflow capability / gap matrix
+| Workflow step | Source-level finding | Operational status |
+|---|---|---|
+| Intake UI product-line selection | UI exposes SKIN, HAIR, BEAUTY, TOOLS, OTHER; selection is operator-driven | Source verified; live UI not tested |
+| Identity capture | Intake draft captures brand, product name, variant, size, barcode/GTIN, market and packaging version fields | Source verified; runtime not tested |
+| Duplicate gate | UI helper blocks EXISTING, requires identity recheck if fingerprint changes, and requires operator decision for POSSIBLE_MATCH | Source verified; live API behavior not tested |
+| Create Product | UI imports and invokes createProduct; create is gated by DuplicateCheck helper | Source reviewed; no live registration |
+| Category | Intake category is operator-only and intentionally excluded from Create payload by existing regression test | Source/test verified; actual Gallery category rows remain unknown |
+| SKIN capture | Nine template definitions and field mapping exist; only seven existing product dossiers are wired to product-specific boxes; shared template UI is present | Source verified; real product workflow not tested |
+| Research draft | ResearchDraftService attaches source-traceable assertions to an existing product; requires claim, source type/ref, valid claim type; sets QA PENDING and evidence UNKNOWN | Source verified; persistence/readback not exercised |
+| ProductKnowledge | Research draft path calls knowledge rebuild; pending research is governed separately from trusted/approved knowledge (prior source review) | Source verified; runtime/readback not exercised |
+| Evidence readback/review | Intake panel has getProductEvidence and verification actions in its imports | Presence verified; live behavior not tested |
+| HAIR COLOR-specific capture | No Hair Color template/field contract is wired in the reviewed ProductIntakePanel source; Hair Color taxonomy remains provisional draft | Documentation draft only; not operationally verified |
+| Runtime/QA | No real UI session, live API, database read-back, end-to-end intake, or QA approval was executed in this audit | NOT TESTED / NOT CLAIMED |
+
+### Practical workflow to use when a real item is authorized for intake
+1. Capture package identity and available label/barcode evidence.
+2. Normalize brand, exact product name, variant/shade (if applicable), size, GTIN, market and package version; retain UNKNOWN rather than infer.
+3. Run DuplicateCheck; stop on EXISTING; route POSSIBLE_MATCH for explicit operator decision; repeat check after identity changes.
+4. Create only a DRAFT Product through the existing authorized intake path. Do not create stock, purchase, or QA records.
+5. Research official/package sources; structure each statement with claim type, source type and exact source reference.
+6. Save source-bound Research Draft; keep QA PENDING and Evidence UNKNOWN until independent review.
+7. Read back the saved Product/Evidence/Knowledge records where access permits; document mismatches and unresolved fields.
+8. QA/approval remains a separate authorized gate. Intake does not imply approval or activation.
+
+### Immediate readiness conclusion
+- **SKIN:** documentation and source-level intake building blocks exist; a real intake is not yet runtime-validated end-to-end. Use the existing SKIN path; do not redesign templates.
+- **HAIR COLOR:** identity/taxonomy draft exists, but specialized intake capture and runtime path are not established by reviewed code. Do not treat the draft as operational.
+- **Cross-line:** category persistence/population and actual Gallery Category values are still unknown; no category implementation work is authorized or recommended based only on this audit.
+- **Next work:** map the existing authorized operator path to a minimal test protocol and readiness checklist; keep code/schema/UI changes out unless a specific failure is proven and separately approved.
+
+This audit is source-based only. No product was created, no data was written, no evidence was verified, no QA was performed, and no inventory operation occurred.
