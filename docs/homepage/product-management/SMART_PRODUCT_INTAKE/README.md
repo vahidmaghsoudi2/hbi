@@ -723,3 +723,55 @@ The work is to manage the real Gallery product-entry workflow in HBI. Repository
 - **Next work:** map the existing authorized operator path to a minimal test protocol and readiness checklist; keep code/schema/UI changes out unless a specific failure is proven and separately approved.
 
 This audit is source-based only. No product was created, no data was written, no evidence was verified, no QA was performed, and no inventory operation occurred.
+
+
+## 38) Operator Runbook — first real intake (ready-to-use checklist)
+
+### A. Before opening Intake
+- [ ] Scope selected: SKIN or HAIR COLOR only.
+- [ ] Package photos captured (front/back/side; legible label and barcode if present).
+- [ ] Product identity facts transcribed from package; unreadable/absent items marked UNKNOWN.
+- [ ] Product not confused with shade/size/market/packaging variants.
+- [ ] No stock quantity, purchase, or QA action included in Product Intake.
+
+### B. Identity and Duplicate Gate
+- [ ] Product Line set by operator (not AI-inferred).
+- [ ] Brand and exact commercial product name entered.
+- [ ] Variant/shade and size captured if stated.
+- [ ] GTIN/barcode, market, package/version captured when available.
+- [ ] DuplicateCheck run after identity fields are complete.
+- [ ] EXISTING → stop and inspect existing Product; do not create.
+- [ ] POSSIBLE_MATCH → operator decision and documented rationale required.
+- [ ] NEW → proceed; if identity changes, rerun DuplicateCheck.
+
+### C. Product Master Draft
+- [ ] Create only DRAFT through current intake.
+- [ ] Confirm backend Product ID returned.
+- [ ] Verify returned brand/name/line/identity fields.
+- [ ] Keep identity_status/QA pending as returned; do not force approval.
+- [ ] Category is not treated as persisted unless actual save/read-back proves it.
+
+### D. Research and Knowledge
+- [ ] Package and official sources prioritized; source market/version recorded.
+- [ ] Each statement typed FACT / MANUFACTURER_CLAIM / EVIDENCE / INFERENCE / UNKNOWN / CONFLICT.
+- [ ] Exact source reference attached to each Research Draft assertion.
+- [ ] INCI only from matching product/version; full vs partial clearly stated.
+- [ ] Directions/warnings transcribed, not generated or extrapolated.
+- [ ] Missing facts remain UNKNOWN; source conflict remains CONFLICT.
+- [ ] Research draft saved with pending review; no automatic QA/approval.
+
+### E. Read-back and close
+- [ ] Product record re-read from HBI and compared with captured identity.
+- [ ] Evidence/research record re-read where available.
+- [ ] ProductKnowledge result checked; pending/unverified claims not treated as trusted knowledge.
+- [ ] Any failed mapping, missing save, or discrepancy logged as a concrete issue.
+- [ ] Intake outcome: DRAFT_CREATED / EXISTING_MATCH / POSSIBLE_MATCH_REVIEW / BLOCKED / NOT_RUN.
+- [ ] No inventory/stock-in or purchase record created as part of this run.
+
+### F. Hair Color extra identity guard
+- [ ] Shade number/name only when the package/product actually has one.
+- [ ] Developer/oxidant, lightener, toner, remover, and care products are not assigned fake shade identities.
+- [ ] Strength/volume, compatibility, mixing ratios, and directions are captured only if exact source states them.
+- [ ] No shade normalization, compatibility inference, chemistry conclusions, or procedure generation.
+
+This checklist is a run protocol, not a claim of completed runtime execution. Record evidence and the outcome for each checkbox during the first authorized real intake.
