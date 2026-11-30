@@ -302,7 +302,54 @@ The canonical SKIN document has detailed per-field contracts and acceptance crit
 
 **No template was changed or newly approved during this preliminary audit.**
 
-## 15) Acceptance / operator review gates
+
+## 16) Draft field classification matrix — SKIN (operator review; not approved)
+
+This is a working classification proposal derived from the existing V1 field contracts. It is not a schema proposal, and does not authorize UI/database changes. **Mandatory means the operator must attempt capture/resolve identity; if evidence is unavailable, explicitly mark UNKNOWN/NEEDS_REVIEW rather than inventing data.** This matrix should be reconciled against the existing spec before any canonical edit.
+
+### Shared fields — proposed classification
+| Field | Proposed class | Source / validation | Unknown or conflict behavior |
+|---|---|---|---|
+| Brand | MANDATORY identity attempt | Package or exact official source; retain exact brand text | UNKNOWN if unreadable/unavailable; identity review |
+| Exact product name | MANDATORY identity attempt | Package front or exact SKU/manufacturer source; exact wording | UNKNOWN / identity review; do not substitute similar item |
+| Product Line | MANDATORY operator selection | Select SKIN explicitly; never infer | Stop template flow if line not selected |
+| Category / template | MANDATORY operator selection | One of existing nine SKIN templates; fallback only with reason | Uncertain mapping → REVIEW; no silent classification |
+| Identity source / capture reference | MANDATORY source attempt | Package photos and/or exact manufacturer source; source date/market when relevant | If no identity source, keep draft/review; not QA-ready |
+| Variant / shade / formula version | CONDITIONAL | Package/SKU/source for exact variant | Unknown stays unknown; do not default “clear” |
+| Size and unit | CONDITIONAL identity detail, capture if label shows | Package or exact source; numeric value and unit validated together | Unknown allowed; no default 50 ml; possible duplicate review |
+| GTIN / barcode | CONDITIONAL if present/available | Scan or visible digits; exact digits only | Unknown allowed; no fabricated barcode |
+| Market / region | CONDITIONAL identity context | Package or exact regional official source | Unknown allowed; do not default IR |
+| Packaging version | CONDITIONAL when distinguishable/relevant | Dated/observed package or exact source | Unknown if no clear version; packaging changes not automatically formula changes |
+| Full INCI | CONDITIONAL / priority source field | Complete package INCI or exact official source same market/version | Label full vs partial; never reconstruct missing entries |
+| Product-specific directions/warnings | CONDITIONAL when stated on source | Package or exact manufacturer directions | Unknown if source missing; do not invent directions |
+| Manufacturer claims | CONDITIONAL — only capture claims actually present | Exact wording/source; claim remains MANUFACTURER_CLAIM | No claim inferred from category or ingredient |
+| Scientific ingredient roles / efficacy interpretation | OPTIONAL research layer; never operator fact by default | Reliable ingredient/product-specific evidence; label INFERENCE/EVIDENCE separately | Unknown/conflict retained; not auto-verified |
+| Extra observations | OPTIONAL | Operator observation labeled observation, not claim | Keep descriptive; no unsupported conclusion |
+
+### Template-specific draft classification
+| Existing template | MANDATORY (template routing / identity) | CONDITIONAL (capture if source/applicable) | OPTIONAL / research-only |
+|---|---|---|---|
+| HYDRATING_MOISTURIZER | Template selection; label-defined product format if stated | Texture, skin feel, day/night directions, hydration claim, humectants/emollients/occlusive-role ingredients, full/partial INCI, fragrance/alcohol disclosure | Scientific ingredient-role interpretation with independent sources; claims/evidence analysis |
+| SUNSCREEN | Template selection; identity and exact market/version review | SPF, UVA notation/scheme, UV-filter list, water-resistance wording/duration, tinted/untinted, face/body scope—only if label/source provides | Independent protection/evidence interpretation; method/regulatory-context review |
+| BRIGHTENING_SPOT | Template selection; exact intended-use/claim wording when present | Target discoloration, stated actives, disclosed concentrations, timeline/numeric claims, INCI | Scientific claim/evidence analysis; distinguish claim types and endpoints |
+| MICELLAR | Template selection; product format/identity | Makeup-removal claims and target types, rinse instruction, eye-area claim/restriction, INCI | Product-specific cleansing performance evidence |
+| TONER | Template selection; product identity | Stated function, format/texture, alcohol disclosure, exfoliating/hydration/soothing claims, INCI | Scientific analysis of actives/roles, pH or efficacy only if sourced |
+| CLEANSING_GEL | Template selection; product identity | Rinse instruction, stated cleansing targets, frequency/directions, texture, surfactant/INCI details, claims | Mildness, pH, cleansing performance, or tolerance interpretation only with suitable evidence |
+| ANTI_ACNE | Template selection; exact product claim and market/label identity review | Claimed target, active ingredient naming, concentrations, leave-on/rinse-off, directions/warnings, INCI | Product-specific evidence; ingredient mechanism separated from outcome claim |
+| EXFOLIANT | Template selection; product identity and exact stated type where available | Physical/chemical/enzyme classification, named ingredients/particles, concentration, pH, usage directions/frequency, warnings | Evidence and interpretation; never infer strength or safety from ingredient names |
+| OTHER_SKIN | Template selection; operator records why no specific template fits | Exact product type, intended function/area, INCI, directions, claims, warnings, attributes | Research classification; if a recurring type emerges, propose taxonomy revision rather than ad hoc fields |
+
+### Proposed consistency rules (for review)
+- A field can be **mandatory to attempt**, while the value can remain UNKNOWN; requiredness must not encourage fabrication.
+- CONDITIONAL fields are triggered by the exact product, claim, label, or applicable variant—not by assumptions.
+- OPTIONAL fields should not block intake and must not be mistaken for QA or verified knowledge.
+- A source-bound claim is captured as MANUFACTURER_CLAIM; independent support is separately EVIDENCE; analyst interpretation is INFERENCE; missing/contradictory data remain UNKNOWN/CONFLICT.
+- Template-specific fields should map to existing authorized destinations only after backend contract audit. Do not create persistent fields or change UI as part of this documentation step.
+- Category/template selection is a routing choice; it is not a complete scientific classification and cannot suppress overlapping claims/attributes.
+
+**Next audit action:** compare this draft matrix to the canonical V1 acceptance criteria and current intake persistence mappings; revise classifications before presenting to operator for approval.
+
+## 17) Acceptance / operator review gates
 
 - [ ] Actual Gallery category inventory verified (separate observed UI from proposed taxonomy)
 - [ ] Shared field contract approved
