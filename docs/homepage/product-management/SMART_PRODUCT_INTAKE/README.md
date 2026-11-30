@@ -377,3 +377,34 @@ The recursive repository tree confirms related Hair Color files and tests, but t
 - [ ] Final scope/acceptance confirmed
 - [ ] No UI/schema/API/DB/product operation was performed without explicit separate authorization
 
+
+
+## 20) Skin authority reconciliation — canonical contracts and template spec (2026-11-30)
+
+### Authority / status clarified
+- **SKIN Product Intake Execution Contract v1.1** `docs/product-intake-knowledge-registry/SKIN_PRODUCT_INTAKE_EXECUTION_CONTRACT_v1.1.md` is the current PO-approved execution baseline. Its minimum DRAFT identity is `product_name` + `brand`; product_id is backend-generated after DuplicateCheck, except explicit legacy compatibility. Size, variant, barcode/GTIN and other metadata are captured when known. Requirements increase by lifecycle stage; optional fields do not block DRAFT.
+- **P4 Product Intake & Governance Contract V1** `docs/P4_PRODUCT_INTAKE_GOVERNANCE_CONTRACT_V1.md` governs lifecycle, permissions, QA, approval, activation and mutation governance. It remains separate from intake template research.
+- **Source Retirement Register** `docs/product-intake-knowledge-registry/PRODUCT_INTAKE_SOURCE_RETIREMENT_REGISTER.md` is active governance. It directs stale/historical docs to be preserved but not used as active parallel instructions. Do not reopen retired inventories or reconstruct lists; use active references and keep unresolved conflicts explicit.
+- **SKIN_INTAKE_TEMPLATE_FORMS_V1.md** is marked **DRAFT specification for implementation planning**, although the nine template decisions themselves were PO-approved via Issue #406. Thus: template set = approved decision; detailed field-map/spec and its implementation = draft, not implemented/accepted runtime behavior. Existing matrix in this guide remains a proposal pending reconciliatory review.
+
+### Lifecycle and field-contract corrections
+- The current draft matrix's use of “MANDATORY” must not be interpreted as new mandatory columns/fields for DRAFT creation. Contract v1.1 minimum create identity is exact name + brand. Other identity details are captured when known; downstream lifecycle requirements increase under existing P4 gates.
+- Empty vs UNKNOWN are distinct: empty means not populated; UNKNOWN is an explicit unresolved assertion; neither means safe or eligible.
+- Product-level contraindication status before APPROVE must be supported by valid information or explicit UNKNOWN. This does not imply diagnosis/customer medical context or an eligibility boolean.
+- V1 duplicate policy is exact product_id or exact barcode/GTIN => EXISTING; same brand/name with size/variant difference can be distinct/new path; ambiguous packaging/name => POSSIBLE_MATCH review. No fuzzy score or formal shade/formula identity key is authorized.
+- Research → Evidence → QA/conflict resolution → ProductKnowledge. Research drafts and pending Evidence are not trusted knowledge; AI cannot approve, activate, bypass gates, or silently turn inference into FACT.
+
+### Field-map / persistence audit — verified source-level findings
+- Skin form spec explicitly states P0 documentation only, not UI implementation; one primary template is used and template is a layout, not exclusive scientific classification.
+- Shared boxes are source_ref, source_type, market_region, stated_skin_goals, warnings_limits, usage_directions, key_ingredients, extras. Template-specific boxes are conceptual; document says only semantically compatible existing Evidence fields are structured, and unmapped values retain labels in claim text / remain UNKNOWN until review.
+- Component source has a Skin-specific draft-box save path for existing products, with assertions carrying claim, source type/reference, and claim type; displayed save note keeps QA=PENDING and evidence_status=UNKNOWN. A separate evidence list/read-back panel is present in source. This is source observation only, not runtime verification.
+- Component also contains generic research-draft input for claim, source type/reference, claim type, field, market and notes; Evidence rows are shown with QA/evidence/conflict statuses. No runtime/end-to-end tests were performed in this audit.
+- The Skin template box map is not equivalent to Product Master schema. Mapping is partial and varies by template/label; unmapped template text must not be described as persisted in a dedicated structured field. Further precise per-template mapping audit remains open.
+
+### Reconciliation result / next step
+The prior draft classification matrix is useful as a research capture checklist, but must be adjusted to the lifecycle contract: identity minimum for DRAFT is brand + exact product name; the remaining fields are conditional/when-known or lifecycle-gated, not new DRAFT blockers. Complete the nine-template mapping audit against the canonical draft spec and current source mappings, preserving approved template decisions and not altering implementation. Then present only unresolved operator/PO decisions.
+
+**No implementation, product registration, UI runtime, QA, or schema/API/DB changes were performed.**
+
+## 21) Change history
+- **2026-11-30 — Skin authority reconciliation:** read current Skin Execution Contract v1.1, P4 governance contract, Source Retirement Register, and Skin template specification. Clarified authority/status (approved template decision vs draft field specification), minimum DRAFT identity, lifecycle gates, UNKNOWN semantics, and partial evidence-box mapping. Updated next action to a lifecycle-aligned per-template mapping audit.
