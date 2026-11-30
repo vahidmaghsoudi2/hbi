@@ -439,3 +439,31 @@ The reviewed `ProductIntakePanel.tsx` helper `skinTemplateEvidenceField(template
 
 ## 23) Change history
 - **2026-11-30 — Skin template mapping audit:** inspected mapping helpers and box-save path in ProductIntakePanel. Confirmed explicit mappings for all nine templates, shared field destinations, and seven existing-product-specific box lists. Documented semantic limitations and marked runtime/backend persistence read-back as unverified.
+
+
+## 24) HAIR COLOR — existing gallery/knowledge inventory check (2026-11-30)
+
+### Repository evidence and boundary
+- Product Line selector in Product Intake currently offers `HAIR` only as the broad commercial line; the reviewed component has no Hair Color-specific template family.
+- The Hair Color encyclopedia is explicitly a consultation/knowledge domain separate from commercial `HAIR` Product Line and Product Master. Do not use its consultation workflow as Product Intake.
+- Existing encyclopedia catalog asset `docs/homepage/encyclopedia/hair-color/catalog/raeaka_bijourka_catalog.csv` contains Bijourka shade rows with brand, series, shade number/name, product description and 100 mL size. This is a shade-level catalog for one brand/source set—not a verified complete Gallery Product Master inventory or taxonomy for the Hair Color commercial line.
+- The encyclopedia README contains consultation scope, project rules and its own governance; no category-intake field contract is established there. Bulk Product Intake runbook is Skin-only and requires explicit `product_line=SKIN`, so it is not a reusable Hair Color intake contract.
+
+### Hair Color taxonomy — evidence-based refinement (still PROPOSED)
+The first practical category candidate, based on the existing catalog, is **commercial hair-color product with brand/series/shade identity** (e.g., a shade-numbered dye product). This suggests identity attributes must preserve series, exact shade number and shade name, and packaging size. It does **not** establish the full taxonomy or support assumptions about permanent/demi/direct-dye chemistry.
+
+| Candidate intake category | Evidence status | Decision status |
+|---|---|---|
+| Shade-numbered hair color product / color cream | Existing Bijourka catalog demonstrates shade/series/size rows | Candidate; confirm against actual Gallery products and packages |
+| Developer / oxidant | Not established by reviewed catalog excerpt | Proposed only; inventory confirmation needed |
+| Bleach / lightener | Not established by reviewed catalog excerpt | Proposed only; inventory confirmation needed |
+| Toner / demi / semi/direct dye | Not established by reviewed catalog excerpt | Proposed only; terminology and actual products require review |
+| Color-deposit mask/care | Not established by reviewed catalog excerpt | Proposed only |
+| Color remover/correction product | Not established by reviewed catalog excerpt | Proposed only |
+| Other hair-color product | Fallback concept | Proposed only; controlled fallback review needed |
+
+### Next Hair Color audit action
+Find read-only backend Product fields, category validation (if any), duplicate identity semantics, and any current Gallery product rows/catalog sources that establish the actual stock categories. Then reconcile a proposed taxonomy and mandatory/conditional/optional field matrix with actual operator/package evidence. No product registration, chemistry/procedure research, UI/schema/API/database change, or live inventory action was performed.
+
+## 25) Change history
+- **2026-11-30 — Hair Color inventory evidence:** reviewed Gallery operator guide, bulk-intake runbook, Product Intake strategy, Hair Color encyclopedia README and Bijourka catalog. Confirmed the catalog is shade-level supporting evidence, not comprehensive Product Intake taxonomy; Hair Color consultation and commercial intake remain separate.
