@@ -724,6 +724,17 @@ The work is to manage the real Gallery product-entry workflow in HBI. Repository
 
 This audit is source-based only. No product was created, no data was written, no evidence was verified, no QA was performed, and no inventory operation occurred.
 
+### 37.1 Fresh ProductKnowledge source refresh — 2026-11-30 (correction to stale audit note)
+
+A current-master read-only recheck of `app/services/product_knowledge_service.py`, `app/models/product_knowledge.py`, and `app/models/evidence.py` found that the previously reported ProductKnowledge `evidence_status` rebuild gap is **no longer present in the inspected source**. The rebuild now derives per-domain statuses and an overall status, and writes both `evidence_status` and `domain_evidence_status` in its update payload. The model also declares the domain-status field. This supersedes any earlier intake audit wording that treated the status-write omission as a current source defect.
+
+
+**Observed derivation (source only):** domain CONFLICT / out-of-scope evidence / approved evidence / evaluated-empty are handled distinctly; overall status is derived from those domain results. This source inspection does not prove runtime persistence, current live rows, or independent test coverage. Tests were not executed in this session; test coverage for these specific status semantics remains NOT VERIFIED here.
+
+
+**Disposition:** record this as an existing capability to REUSE, not a defect to implement. No code, schema, API, database, product, Evidence, ProductKnowledge, QA, lifecycle, Inventory, merge, or deployment action was performed.
+
+
 
 ## 38) Operator Runbook — first real intake (ready-to-use checklist)
 
