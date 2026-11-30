@@ -211,16 +211,16 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 | Workstream | Status | Next action |
 |---|---|---|
 | Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
-| Actual Gallery taxonomy inventory | IN PROGRESS | Product Line selector and generic category field verified in code; continue backend/menu/runtime check; separate observed vs proposed |
+| Actual Gallery taxonomy inventory | IN PROGRESS | Product Line and generic category field verified; read-only backend validation + actual Gallery inventory remain |
 | Shared intake field schema | DRAFT | Review shared fields; mandatory/conditional/optional contracts |
-| Skin V1 nine-template audit | IN PROGRESS | Compare each template against shared contract, source/validation/unknown rules; do not rewrite approved baseline |
+| Skin V1 nine-template audit | IN PROGRESS | Mapping helper coverage for all nine templates verified; next inspect backend persistence + unmapped label fall-through, no runtime tests |
 | Hair Color taxonomy | DRAFT | Validate product categories against actual gallery inventory and relevant existing code |
-| Hair Color field contracts | NOT STARTED | Build per-category mandatory/conditional/optional and evidence/validation rules |
+| Hair Color field contracts | NOT STARTED | Begin only after taxonomy is reconciled to actual gallery products; define fields/validation/provenance |
 | HAIR skeleton | SKELETON ONLY | Define initial menu/types; stop before detailed completion |
 | BEAUTY skeleton | SKELETON ONLY | Define category structure; defer detailed field research |
 | TOOLS skeleton | SKELETON ONLY | Define categories; defer detailed technical research |
 | OTHER skeleton | SKELETON ONLY | Define fallback contract and review gate |
-| Duplicate / identity validation | IN PROGRESS | Reconcile template requirements with existing DuplicateCheck; no new implementation |
+| Duplicate / identity validation | IN PROGRESS | Skin v1.1 duplicate rules reconciled; backend/UI mapping audit remains read-only |
 | Operator review | NOT STARTED | Present decisions/questions only after research minimizes operator effort |
 | Product Master / UI / Schema implementation | NOT AUTHORIZED | Separate authorization gate required |
 | Merge | NOT AUTHORIZED | PR remains Draft/unmerged until explicit instruction |
