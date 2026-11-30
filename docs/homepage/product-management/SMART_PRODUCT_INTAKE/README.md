@@ -597,3 +597,90 @@ Product model supports only generic Product Line plus optional category FK; no d
 
 ## 33) Change history
 - **2026-11-30 — Category population path audit:** reviewed recursive master tree, app lifespan, product seed utility and test fixture. No Category seed/population source was located in inspected sources; seed utility does not create Category rows and is unsuitable for intake because it writes Inventory. Runtime rows and Gallery assignments remain UNKNOWN. No operational actions.
+
+
+## 34) SKIN V1 — reconciled field contract matrix (2026-11-30)
+
+### Pipeline checkpoint
+- **Current position:** P4 Taxonomy & Attribute Mapping → P5 Validation, documentation-only.
+- **Verified sources:** SKIN Execution Contract v1.1 (PO APPROVED baseline), P4 Product Intake & Governance Contract V1, and canonical Skin Template Forms V1 (nine approved templates).
+- **Scope:** SKIN only. This is a reconciliation checklist, not a new contract, API/schema definition, or authorization to register products.
+
+### Lifecycle-stage matrix
+
+| Field / group | Capture classification | Requirement / trigger | Source and validation | UNKNOWN / conflict rule |
+|---|---|---|---|---|
+| Product name (exact) | MANDATORY for DRAFT identity | Required to create a DRAFT | Exact package or identity-confirmed source; preserve variant wording | Missing blocks minimum DRAFT identity; ambiguity → POSSIBLE_MATCH/review |
+| Brand | MANDATORY for DRAFT identity | Required to create a DRAFT | Package or identity-confirmed source; normalize separately from product name | Missing blocks minimum DRAFT identity; ambiguity → review |
+| Product Line = SKIN | MANDATORY classification decision | Operator selects; never infer | Existing Product Line selector and approved workflow | Unresolved line → REVIEW; no silent default |
+| Primary Skin V1 template | CONDITIONAL/operator decision; required when using template capture | Select one of nine approved templates; layout is not exclusive scientific classification | Canonical template spec; closest valid template; OTHER_SKIN governed fallback | Unresolved classification → REVIEW/UNKNOWN; no invented template |
+| Category / subtype | CONDITIONAL; controlled taxonomy unresolved | Only when governed controlled category is available | Actual Gallery Category inventory unverified; generic text is not controlled taxonomy | Do not fabricate IDs or labels |
+| Variant / formula / version / market | CONDITIONAL identity context | Capture when it distinguishes identity, formula, directions, or claims | Exact package/SKU/GTIN or official source tied to same version/market | Unknown stays UNKNOWN; conflicts retained as separate assertions |
+| Size / net content + unit | CONDITIONAL identity metadata; capture when stated | Capture whenever visible; may distinguish variant | Package or exact SKU; normalize unit without losing original text | Missing is not guessed; size differences → duplicate review |
+| Barcode / GTIN | CONDITIONAL | Capture if present on package or exact source | Exact transcription and package match | Missing acceptable; conflicts → identity review |
+| Package photos | OPTIONAL, strongly recommended | When available; front/back, label, barcode, directions | Operator-supplied images | Unavailable is recorded; photo alone does not establish all fields |
+| Full INCI | CONDITIONAL enrichment, not DRAFT blocker | Only complete list from package/exact official source | Distinguish full vs partial; exact market/version | Partial list labelled; never borrow from sibling variant |
+| Highlighted/key ingredients | CONDITIONAL, source-bound subset/claim | If package/source identifies them | Preserve names; distinguish from full INCI/evidence | Presence does not establish concentration or efficacy |
+| Template-specific attributes | CONDITIONAL enrichment | Applicable fields for selected template, sourced | Canonical labels and compatible existing Evidence fields; unmapped label preserved | Empty, not stated, UNKNOWN and CONFLICT distinct; no new fields/mapping guesses |
+| Manufacturer claims / intended purpose | CONDITIONAL, claim-by-claim | Material claims with source/version | Preserve wording; classify as MANUFACTURER_CLAIM unless independently supported | Claim is not evidence; conflicting claims retained |
+| Directions / warnings / contraindications | CONDITIONAL enrichment; safety-status gate before APPROVE | Capture only when sourced; before APPROVE contraindication status must be supported information or explicit UNKNOWN | Exact package/official directions; no generated directions | “Not stated” ≠ “none”; no personal advice from incomplete data |
+| Evidence / QA status | GOVERNED lifecycle fields, not intake free-fill | Existing Evidence QA, Product QA, readiness and lifecycle gates | Existing workflows authoritative | Intake completeness never silently upgrades QA/approval |
+| Extras / unmapped attributes | OPTIONAL fallback | Genuine detail not represented by approved fields | Existing extras route; source-bound label/value | No persistent schema additions or parallel taxonomy |
+
+### Gate interpretation
+- DRAFT minimum remains **product_name + brand**, after DuplicateCheck; backend-generated product_id remains authoritative. Optional enrichment does not block DRAFT.
+- Before QA/APPROVE/ACTIVE, requirements increase under Execution Contract v1.1 and P4 Governance. This matrix does not replace lifecycle gates.
+- Nine Skin templates remain approved V1; this review does not declare runtime/UI completion.
+- **Status:** RECONCILED DOCUMENTATION CHECKLIST — operator/runtime validation pending. No implementation, registration, read-back, or QA operation performed.
+
+## 35) HAIR COLOR — identity and taxonomy field contract (draft 0.1, 2026-11-30)
+
+### Pipeline checkpoint
+- **Current position:** P1 Identity Resolution → P4 Taxonomy/Attribute Mapping → P5 Validation, research-only.
+- **Scope:** HAIR COLOR only; non-color Hair remains Skeleton-only. Gallery package inventory is unavailable; all category families below are provisional candidates.
+
+### Identity contract
+
+| Field | Classification | Capture/validation rule | Status / unresolved |
+|---|---|---|---|
+| Brand | MANDATORY DRAFT identity | Exact package/confirmed source; normalize separately | Existing Product Master minimum |
+| Exact product name / commercial line | MANDATORY DRAFT identity | Preserve exact package name; generic family label is not exact identity | Validate against actual packages |
+| Product Line | MANDATORY operator-selected broad line | Existing selector currently exposes HAIR; Hair Color subtype remains proposal | Dedicated Hair Color Product Line not verified |
+| Hair Color subtype | CONDITIONAL taxonomy assignment | Operator selection from reconciled controlled type; no text-only auto-classification | Actual Gallery IDs/labels and ProductCreate mapping UNKNOWN |
+| Shade number / shade name | CONDITIONAL; required for shade-bearing products | Exact package transcription; preserve number/name and original format | Not applicable to non-shade products; no inferred shade |
+| Variant / formula/version / market | CONDITIONAL identity context | Capture when it distinguishes formula, system, instructions, SKU, or market | Unknown stays unknown; do not merge versions/markets without evidence |
+| Net content + unit | CONDITIONAL; capture if stated | Preserve original and normalized unit | Never borrow size from sibling product |
+| GTIN/barcode | CONDITIONAL, if present | Exact package identifier | Missing acceptable; conflict → review |
+| Packaging/version and photos | OPTIONAL capture aid, strongly recommended | Front/back and relevant label/instructions | Gallery evidence pending |
+| Format (cream, powder, liquid, gel, etc.) | CONDITIONAL descriptive attribute | Package/source observation; separate from functional subtype | Format alone is not taxonomy identity |
+| Manufacturer claims | CONDITIONAL, source-bound | Exact wording, source, market/version | Coverage, lift, duration, “gentle”, ammonia-free etc. remain claims |
+| INCI / technical details | CONDITIONAL enrichment | Full vs partial list; quantitative values only if exact source states | UNKNOWN; no transfer from sibling items |
+| Companion compatibility | CONDITIONAL only when documentation explicitly states | Capture exact companion/system/version and source | No inferred compatibility or ratios; no generated instructions |
+| Directions and warnings | CONDITIONAL source transcription only | Exact package/official source and market/version | No synthesized/extrapolated procedure; conflicts flagged |
+
+### Provisional category families — identity-oriented
+
+| Candidate family | Boundary / distinction | Status |
+|---|---|---|
+| Shade-bearing color product (permanent / demi / semi / direct) | Preserve manufacturer system classification and exact shade identity; distinguish only when source supports | PROVISIONAL |
+| Toner / gloss / color-refresh product | Separate only when manufacturer identifies it; may overlap other system labels | PROVISIONAL |
+| Developer / oxidant | Non-shade identity; strength/volume and size only as stated, not derived | PROVISIONAL |
+| Lightener / bleach | Separate type; format is attribute, not type substitute | PROVISIONAL |
+| Pigment-depositing mask / conditioner / care | Color-deposit vs non-color care distinction only when source supports | PROVISIONAL |
+| Remover / correction-support product | Exact stated type/claim; no correction procedure inferred | PROVISIONAL |
+| Other Hair Color-related product | Fallback with exact package type and review reason | PROVISIONAL |
+
+### Duplicate and validation gate (draft)
+- Exact product_id or exact barcode/GTIN follows existing duplicate policy; no alternate matching behavior.
+- For shade-bearing products, brand + commercial line/name + shade identifier + size + market/version are comparison attributes, **not a new formal identity key**. Ambiguity → POSSIBLE_MATCH/operator review.
+- Non-shade items must not receive fake shade values. Different strengths/formulas/sizes/markets must not be collapsed.
+- No fuzzy-score matching, automatic shade normalization, cross-brand compatibility, chemistry inference, or procedure generation.
+- Package/source conflicts remain CONFLICT; absent fields remain UNKNOWN. Claims remain distinct from Evidence QA and Product QA.
+
+### Evidence needed / operator review trigger
+- Small representative Gallery sample across shade-bearing color, developer/oxidant, lightener, toner/demi/semi if present, pigment-care/remover if present. Front/back images plus barcode where available; no full inventory export required.
+- Actual Gallery Category rows/labels and sample assignments are needed to reconcile taxonomy. This is a blocker for final taxonomy, not a reason to invent IDs.
+- No operator decision requested yet; after package evidence, ask only the minimum decisions.
+
+## 36) Change history
+- **2026-11-30 — SKIN lifecycle-field reconciliation and HAIR COLOR identity draft:** aligned Skin capture matrix to Execution Contract v1.1 and P4 governance without changing canonical contracts; clarified DRAFT minimum vs lifecycle enrichment and contraindication UNKNOWN gate. Added Hair Color identity fields and provisional type families, pending actual Gallery package/category evidence. Documentation-only; no runtime validation, code, registration, Evidence/QA action, Inventory, or deployment.
