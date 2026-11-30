@@ -240,7 +240,42 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 - **2026-11-30 — Initial central workspace:** Confirmed master has an existing nine-template SKIN V1 canonical spec; found existing Hair Color encyclopedia manager, but its role is consultation knowledge, not commercial product intake. Set focus to SKIN + HAIR COLOR; other lines are skeleton-only. Established one Draft PR and one central document rule.\n- **2026-11-30 — UI code inventory:** Verified five Product Line options, a generic category text field, and Skin-only nine-template list in ProductIntakePanel. Hair Color catalog assets are present under the encyclopedia; no specialized Hair Color Product Intake template list was verified. Runtime was not tested.
 - Next entries must state: date, verified work completed, sources/paths, changed scope, unresolved items, next step. No speculative progress claims.
 
-## 10) Acceptance / operator review gates
+
+## 11) Gallery and Product Intake inventory — verified follow-up (2026-11-30)
+
+### Observed in current source
+- **Homepage menu structure** is documented in `docs/homepage/menu-structure.json` (source frontend `NewHomePage.tsx`). The main menu has nine operational sections: home/dashboard, customers, consultation, sales, product management, inventory, purchases, accounting/reports, encyclopedia. These are operational menus, not a cosmetic taxonomy.
+- **Product Management submenus** observed: product list, product intake/edit, QA review. Product Intake is under management; stock-in and purchase are separate workflows.
+- **Product Line selector in ProductIntakePanel.tsx:** SKIN, HAIR, BEAUTY, TOOLS, OTHER. Selection is operator-owned; code comment states the line must not be inferred from text/category/AI.
+- **Category field:** the current draft state has a generic `category` text field. This is not a verified controlled category taxonomy/menu. Category values should not be treated as standardized taxonomy until actual validation/menu behavior is confirmed.
+- **SKIN templates:** nine fixed templates are present in the component and correspond to the nine existing V1 IDs. Template-specific box lists are present. A skin-template selector and template field mapping are present in the source. The central document does not claim browser/runtime behavior verified.
+- **Product identity draft fields:** product_id, brand, product_name, product_line, variant, size_value, size_unit, spf, category, barcode_gtin, market_region, packaging_version, identity_status, qa_verdict, status. The defaults include size 50 ml, variant clear, identity NEEDS_REVIEW, QA PENDING, status DRAFT. These are code defaults—not facts about a product. The default size/variant deserve review as possible misleading prefilled values when operator intake begins.
+- **Duplicate gate:** identity snapshot covers product_id, brand, product_name, variant, size_value/unit, barcode, market_region, packaging_version. Fingerprint changes require a fresh check. EXISTING blocks; NEW allows; POSSIBLE_MATCH requires an operator decision (recorded NEW is the only shown allow path). Unknown check results block. This is observed source behavior, not a newly proposed implementation.
+- **Hair Color:** Product Line HAIR exists, and the encyclopedia has a distinct Hair Color knowledge/consultation manager. These do not establish that Hair Color commercial intake templates exist. In the ProductIntakePanel template inventory, no Hair Color template family was found in this source review.
+
+### Actual-vs-proposed taxonomy boundary
+At this stage the Gallery's actual category taxonomy remains **UNVERIFIED / REVIEW REQUIRED**: the homepage JSON describes operational menus and the intake component exposes a free-text category field, not a confirmed controlled list of product categories. Draft taxonomies in this document (especially Hair Color) are proposals only and must be reconciled with actual products in the gallery and operator evidence before approval.
+
+### Current gaps / risks to audit
+1. Generic category text field: determine existing backend validation/normalization and whether category is persisted as free text or controlled values. Read-only code audit only; no changes authorized.
+2. Prefilled size=50 ml and variant=clear: verify UX context and whether these defaults can be accidentally saved without explicit operator confirmation; flag as data-integrity risk, not an established defect.
+3. Product line and category/template relation: confirm whether line/template changes clear incompatible fields and whether existing products preserve identity on edit; do not test live product operations without permission.
+4. Skin templates: compare each nine template field list with its canonical field contract and required/conditional/optional status; source-attribution and validation should be explicit.
+5. Hair Color intake: locate any existing category-specific intake in other frontend/backend files before concluding absence. Separate commercial products (color, developer, lightener, care, removal, etc.) from encyclopedia consultation knowledge.
+6. Duplicate: reconcile UI gate with backend duplicate service, check snapshots, decision persistence, and QA/identity lifecycle; this is a documentation/code audit only.
+
+### Status update
+- Actual homepage operational menu: VERIFIED IN DOCUMENTED SOURCE.
+- Product lines (5): VERIFIED IN INTAKE COMPONENT.
+- Nine Skin template IDs/box lists: VERIFIED IN INTAKE COMPONENT and canonical V1.
+- Controlled product category taxonomy in Gallery/intake: NOT VERIFIED.
+- Hair Color commercial intake templates: NOT FOUND IN REVIEWED COMPONENT; repository-wide search/audit still required before an absence conclusion.
+- Runtime/UI tests, end-to-end validation, and real product operations: NOT PERFORMED.
+
+## 12) Change history
+- **2026-11-30 — Verified source inventory:** inspected `NewHomePage.tsx`, `ProductIntakePanel.tsx`, and `docs/homepage/menu-structure.json`. Added observed menu/product-line/template/identity/duplicate facts and marked category taxonomy and Hair Color intake coverage as unresolved. No implementation or live product operations performed.
+
+## 13) Acceptance / operator review gates
 
 - [ ] Actual Gallery category inventory verified (separate observed UI from proposed taxonomy)
 - [ ] Shared field contract approved
