@@ -408,3 +408,34 @@ The prior draft classification matrix is useful as a research capture checklist,
 
 ## 21) Change history
 - **2026-11-30 — Skin authority reconciliation:** read current Skin Execution Contract v1.1, P4 governance contract, Source Retirement Register, and Skin template specification. Clarified authority/status (approved template decision vs draft field specification), minimum DRAFT identity, lifecycle gates, UNKNOWN semantics, and partial evidence-box mapping. Updated next action to a lifecycle-aligned per-template mapping audit.
+
+
+## 22) SKIN template-to-Evidence mapping audit — source-level (2026-11-30)
+
+### Verified mapping coverage
+The reviewed `ProductIntakePanel.tsx` helper `skinTemplateEvidenceField(template,label)` contains explicit mappings for all nine existing templates. The mappings target existing ProductKnowledge/Evidence-compatible field names; this is not a new schema and is not proof that values are stored as dedicated template columns.
+
+| Template | Mapping observed | Important limitation |
+|---|---|---|
+| HYDRATING_MOISTURIZER | format/texture → other_attributes; feel → manufacturer_claims; day/night → usage_instructions; hydration claim → claimed_benefits; ingredient roles → ingredient_roles; ingredient list/roles disclosure → ingredients | All values source-bound; map may combine concepts into existing field |
+| SUNSCREEN | SPF/UVA/tint → other_attributes; filter type → ingredients; water-resistance → manufacturer_claims; face/body → known_use_cases | Regulatory context/market/version remains essential; not structured SPF schema |
+| BRIGHTENING_SPOT | target → known_use_cases; actives → ingredients; timeline/numeric claims → manufacturer_claims | claim/time details not independently evidence-validated by mapping |
+| MICELLAR | makeup/eye-area label claims → known_use_cases; rinse → usage_instructions | Suitability remains label-claim only |
+| TONER | stated role → known_use_cases; alcohol → ingredients | Does not prove pH, exfoliation, or efficacy |
+| CLEANSING_GEL | rinse/frequency → usage_instructions; stated focus → known_use_cases | No inferred surfactant, pH, mildness or acne effect |
+| ANTI_ACNE | stated focus → known_use_cases; actives → ingredients; leave-on/rinse → usage_instructions | Mapping itself does not establish efficacy/safety |
+| EXFOLIANT | exfoliant type/acids/particles → ingredients; frequency → usage_instructions; label irritation warning → contraindications | No inferred concentration, strength or safety |
+| OTHER_SKIN | fallback boxes → other_attributes | Not a dedicated structured type or category expansion |
+
+### Shared and product-specific persistence observations
+- Shared capture boxes include goals/uses, warnings, directions, key ingredients and ingredient roles; each has an existing destination field in the source helper. Source reference/type are required by the save path.
+- Product-specific box lists exist for **seven approved existing dossiers only**. The helper uses label-based generic mappings; labels matching ingredients/filters/peptides/acid disclosures map to `ingredients`, market/version and PA/UVA to `other_attributes`, water resistance/claim/test-result labels to `manufacturer_claims`. No dedicated product-specific mapping was verified for arbitrary new products.
+- Template save path combines shared, selected-template, and product-specific boxes. It sends claim type + source type/reference, and the UI note says QA=PENDING, evidence_status=UNKNOWN. The source supports these observations; runtime persistence/read-back has not been exercised.
+- Mapped field destination ≠ semantic verification. A field such as `ingredients` may receive a disclosed subset or label text; full INCI must remain explicitly full/partial and versioned. `manufacturer_claims` is not Evidence/efficacy.
+- Unmapped fields are intentionally not silently given new schema. Current UI labels them as source-bound claims/unmapped; the audit does not establish whether every unmapped value is reliably retained in the backend without runtime test.
+
+### Audit conclusion
+**Template-to-existing-field mapping coverage: source-level VERIFIED for nine templates; persistence semantics and runtime: NOT VERIFIED.** There is no basis to expand the schema or alter the current mapping during this documentation pass. The remaining Skin review is to compare exact canonical box wording/validation against helper mapping, including any labels that fall through to `undefined`, and to inspect backend DTO/service behavior read-only. No template changes or product operations were performed.
+
+## 23) Change history
+- **2026-11-30 — Skin template mapping audit:** inspected mapping helpers and box-save path in ProductIntakePanel. Confirmed explicit mappings for all nine templates, shared field destinations, and seven existing-product-specific box lists. Documented semantic limitations and marked runtime/backend persistence read-back as unverified.
