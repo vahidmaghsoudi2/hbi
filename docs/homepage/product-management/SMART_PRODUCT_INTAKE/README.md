@@ -2,7 +2,7 @@
 
 **نام منو / فضای کاری:** ورود هوشمند محصولات  
 **Repository:** `vahidmaghsoudi2/hbi`  
-**Branch / PR:** این پرونده روی یک PR باز و ادغام‌نشده نگهداری می‌شود؛ مراحل بعدی با به‌روزرسانی همین سند و همین PR انجام می‌شود، نه با ساخت PR/Issue جدا برای هر مرحله.  
+**PR مرکزی:** [#677 — ورود هوشمند محصولات](https://github.com/vahidmaghsoudi2/hbi/pull/677) — Draft و ادغام‌نشده. **Branch:** `docs/smart-product-intake-central-guide`. مراحل بعدی با به‌روزرسانی همین سند و همین PR انجام می‌شود؛ PR/Issue جدا برای هر مرحله ساخته نمی‌شود.  
 **وضعیت:** WORKING DOCUMENT — REVIEWABLE / NOT MERGED  
 **Baseline audit:** `master` در SHA `b2f6964bb76155eed0ac7aa9268f5948dc1b14bc`  
 **آخرین بررسی ساختار:** 2026-11-30
