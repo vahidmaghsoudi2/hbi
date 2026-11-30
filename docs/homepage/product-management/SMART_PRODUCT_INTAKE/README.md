@@ -213,9 +213,9 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 | Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
 | Actual Gallery taxonomy inventory | IN PROGRESS | Category model constrained to six IDs; no Category router/service/repository or Category endpoint found in inspected paths and app router registration; seed/admin path and actual Gallery rows remain unverified |
 | Shared intake field schema | DRAFT | ProductCreate has identity fields plus optional knowledge seed fields; Skin evidence drafts use separate Evidence boundary; category mapping unresolved and category input intentionally not treated as evidence |
-| Skin V1 nine-template audit | IN PROGRESS | Serialization reviewed: empty boxes filtered; source type/ref required; unmapped fields retain label in claim text; research service sets PENDING/UNKNOWN and excludes pending drafts from Knowledge; runtime/read-back unverified |
+| Skin V1 nine-template audit | RECONCILED DOCUMENTATION CHECKLIST | Field collection matrix reconciled to Execution Contract v1.1/P4 lifecycle gates; canonical templates unchanged; operator/runtime validation pending |
 | Hair Color taxonomy | DRAFT | Product Model uses category_id FK; no category-specific hair-color validation found in reviewed model; actual Gallery product rows and taxonomy reconciliation pending |
-| Hair Color field contracts | NOT STARTED | Begin only after taxonomy is reconciled to actual gallery products; define fields/validation/provenance |
+| Hair Color field contracts | DRAFT 0.1 | Identity field contract and provisional families drafted; actual package/category evidence required for final taxonomy and validation |
 | HAIR skeleton | SKELETON ONLY | Define initial menu/types; stop before detailed completion |
 | BEAUTY skeleton | SKELETON ONLY | Define category structure; defer detailed field research |
 | TOOLS skeleton | SKELETON ONLY | Define categories; defer detailed technical research |
