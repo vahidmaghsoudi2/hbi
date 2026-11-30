@@ -211,10 +211,10 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 | Workstream | Status | Next action |
 |---|---|---|
 | Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
-| Actual Gallery taxonomy inventory | IN PROGRESS | Product Line and generic category field verified; read-only backend validation + actual Gallery inventory remain |
+| Actual Gallery taxonomy inventory | IN PROGRESS | Backend Category is constrained to six IDs; intake UI category text is not sent in ProductCreate; actual Gallery/DB rows remain unverified |
 | Shared intake field schema | DRAFT | Review shared fields; mandatory/conditional/optional contracts |
-| Skin V1 nine-template audit | IN PROGRESS | Mapping helper coverage for all nine templates verified; next inspect backend persistence + unmapped label fall-through, no runtime tests |
-| Hair Color taxonomy | DRAFT | Validate product categories against actual gallery inventory and relevant existing code |
+| Skin V1 nine-template audit | IN PROGRESS | All nine mappings reviewed; mapping helper has no fall-through for mapped template labels; shared/product-specific save semantics and backend persistence/read-back remain unverified |
+| Hair Color taxonomy | DRAFT | Product Model uses category_id FK; no category-specific hair-color validation found in reviewed model; actual Gallery product rows and taxonomy reconciliation pending |
 | Hair Color field contracts | NOT STARTED | Begin only after taxonomy is reconciled to actual gallery products; define fields/validation/provenance |
 | HAIR skeleton | SKELETON ONLY | Define initial menu/types; stop before detailed completion |
 | BEAUTY skeleton | SKELETON ONLY | Define category structure; defer detailed field research |
@@ -467,3 +467,44 @@ Find read-only backend Product fields, category validation (if any), duplicate i
 
 ## 25) Change history
 - **2026-11-30 — Hair Color inventory evidence:** reviewed Gallery operator guide, bulk-intake runbook, Product Intake strategy, Hair Color encyclopedia README and Bijourka catalog. Confirmed the catalog is shade-level supporting evidence, not comprehensive Product Intake taxonomy; Hair Color consultation and commercial intake remain separate.
+
+
+## 26) Skin mapping + Product Master/category backend audit — read-only (2026-11-30)
+
+### Anti-drift checkpoint
+- **Pipeline location:** P5 Validation / field-contract audit, with P2/P3 source reconciliation.
+- **Scope fit:** SKIN and HAIR COLOR only. No detailed work on other product lines.
+- **No implementation or product operations:** no runtime UI test, API calls against operational HBI, DB query, registration, QA, inventory, schema or code changes.
+
+### SKIN — mapping helper coverage
+Re-fetched the current `master` ProductIntakePanel and inspected `skinTemplateEvidenceField(template,label)` against all nine V1 template box labels. Explicit mappings exist for every label in the current template arrays; no label in those arrays falls through to `undefined`. `OTHER_SKIN` intentionally routes fallback boxes to `other_attributes`.
+
+This verifies the **label-to-existing-field mapping helper only**. It does not verify:
+- that the save payload retains each box and label correctly in every scenario;
+- backend DTO acceptance and persistence;
+- product-knowledge read-back after saving;
+- the semantics of the destination field for every box;
+- any runtime/end-to-end behavior.
+
+### Product Master backend — Category distinction
+Read-only inspection of `app/models/product.py`, `app/models/category.py`, `app/core/governance.py`, `app/interface/product_service.py` (service), and `app/api/routers/products.py` on `master` shows:
+
+- Product has optional `category_id` FK to Category; Product Line is a separate nullable field constrained to `SKIN, HAIR, BEAUTY, TOOLS, OTHER`.
+- Category model V1 is constrained to six IDs: `BOOST, HAIR, BEAUTY, TOOLS, PERFUME, OTHER`. The category model's comment gives examples; the check constraint is the enforceable list.
+- ProductIntakePanel currently exposes a free-text `category` state/input, but the reviewed ProductCreate payload does **not** include that free-text category. The ProductCreate frontend contract also does not expose `category_id`.
+- The model/category definitions do not establish Skin subcategories or Hair Color subcategories. Product Line `HAIR` is not a Hair Color-specific category.
+- Seed product records contain free-text `category` strings, but they are not evidence of current Gallery taxonomy or a controlled Category assignment/read-back.
+
+**Result:** A material UI/backend category contract gap is verified at source level: intake displays/captures free-text category but the create payload omits it; controlled `category_id` is not exposed in the reviewed intake contract. Do not fix this here—implementation requires explicit authorization. Actual live Gallery categories/products remain UNKNOWN because no operational DB/UI inventory was queried.
+
+### Hair Color — what backend evidence establishes
+Product model supports only generic Product Line plus optional category FK; no dedicated Hair Color field or subtype/category validation was observed in the reviewed model. This is not proof that no other layer has Hair Color-specific behavior; current source audit was limited to Product model, category model, Product Intake component, Product create router/service contracts.
+
+### Next bounded tasks
+1. Continue read-only audit of ProductCreate schema, Category read/write paths and seeded category rows to determine how controlled categories are populated and whether existing source-level category assignment exists.
+2. Inspect actual gallery product inventory only through an authorized read-only source; until then, keep Hair Color taxonomy proposals provisional.
+3. Reconcile Hair Color candidate taxonomy and field contracts only after evidence from actual Gallery products/packages.
+4. Skin: inspect the exact shared/product-specific box submission serialization and backend DTO/service save/read path. Keep runtime/read-back NOT VERIFIED unless actually exercised with authorization.
+
+## 27) Change history
+- **2026-11-30 — Skin mapping + Product/category backend audit:** confirmed no template-label fall-through in the current nine Skin mapping arrays; identified source-level category contract gap (free-text intake category omitted from create payload; Product uses optional controlled `category_id`; category ID list constrained to six generic values). Actual Gallery category/product inventory remains unverified. No code or operational changes.
