@@ -275,7 +275,34 @@ At this stage the Gallery's actual category taxonomy remains **UNVERIFIED / REVI
 ## 12) Change history
 - **2026-11-30 — Verified source inventory:** inspected `NewHomePage.tsx`, `ProductIntakePanel.tsx`, and `docs/homepage/menu-structure.json`. Added observed menu/product-line/template/identity/duplicate facts and marked category taxonomy and Hair Color intake coverage as unresolved. No implementation or live product operations performed.
 
-## 13) Acceptance / operator review gates
+
+## 14) Preliminary audit — SKIN V1 field-contract completeness (2026-11-30)
+
+### Verified strengths in the existing canonical SKIN specification
+- All nine templates have dedicated field-contract subsections (5.1.1 through 5.9.1), with concepts/candidate keys, semantics, source/provenance, validation and unknown/conflict behavior, and consultation relevance.
+- Strong product identity safeguards are repeated: exact brand/name, operator-selected Product Line, market/version/variant, size/GTIN/package version; no fabricated defaults; sibling-SKU evidence must not be transferred.
+- Full INCI is distinguished from selected/key ingredients; partial ingredient lists are labeled partial; concentrations, pH, and efficacy are not inferred from INCI/order or product family claims.
+- Claim/evidence boundaries and template-specific acceptance criteria exist in the canonical document. These are conceptual contracts and not proof of current DTO/API/database/UI implementation.
+- The existing skin spec is substantive and should be preserved; review should target consistency and operational simplification, not rewrite.
+
+### Gap identified in this preliminary audit
+The canonical SKIN document has detailed per-field contracts and acceptance criteria, but a repository text scan did not find an explicit standardized field-level **MANDATORY / CONDITIONAL / OPTIONAL** classification vocabulary. The scan is preliminary (wording may use equivalents); therefore status is **REVIEW REQUIRED**, not a definitive absence claim. The next audit should derive a compact, operator-facing field matrix for each template using the existing contract, without changing schema or creating a second source of truth. Proposed rules for operator review:
+- Required identity fields are either sourced/verified or explicitly marked UNKNOWN/NEEDS_REVIEW; do not block the operator by inventing values.
+- Conditional fields are activated only when applicable (e.g., tint/shade, water-resistance claim, specific ingredient/concentration disclosed, rinse/leave-on instructions).
+- Optional descriptive fields must not be mistaken for evidence or claims.
+- Every field classification should include source type, validation, unknown/conflict handling, and review gate.
+
+### Suggested audit sequence (skin)
+1. Shared identity fields and default-value risk (50 ml, clear) — verify UI handling before classifying requiredness.
+2. HYDRATING_MOISTURIZER and SUNSCREEN (identity/claim/evidence complexity).
+3. BRIGHTENING_SPOT, ANTI_ACNE, EXFOLIANT (claim/evidence and warnings).
+4. MICELLAR, TONER, CLEANSING_GEL (directions/format/source semantics).
+5. OTHER_SKIN fallback and taxonomy/reclassification safeguards.
+6. Produce one compact field matrix and operator review notes in this central workspace, then update the existing canonical SKIN spec only if an approved clarification is needed—same PR, no parallel document.
+
+**No template was changed or newly approved during this preliminary audit.**
+
+## 15) Acceptance / operator review gates
 
 - [ ] Actual Gallery category inventory verified (separate observed UI from proposed taxonomy)
 - [ ] Shared field contract approved
