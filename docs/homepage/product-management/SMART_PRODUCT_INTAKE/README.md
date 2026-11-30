@@ -775,3 +775,20 @@ This audit is source-based only. No product was created, no data was written, no
 - [ ] No shade normalization, compatibility inference, chemistry conclusions, or procedure generation.
 
 This checklist is a run protocol, not a claim of completed runtime execution. Record evidence and the outcome for each checkbox during the first authorized real intake.
+
+
+## 39) Authority alignment — HBI Product Intake program (2026-11-30)
+
+### Correct execution authority
+This Smart Product Intake central guide is a supporting product-intelligence reference only. The authoritative operational Product Intake/G8 tracker is Issue #283; phase order and program governance are Issue #403; Product Owner decisions for product characteristics/management are Issue #406. This guide must not replace those trackers or authorize work outside their gates.
+
+### Current program checkpoint (reconciled to live issue bodies/comments)
+- **Stage 2 — lifecycle / Stock-In:** implementation PR #599 is merged and exact-head CI/browser evidence was recorded. Stage disposition is still **PARTIAL / BLOCKED / NOT VERIFIED** until the unresolved legacy APPROVED records are reconciled from authorized read-only operational data. No local DB access is available in this chat; no mutation or cleanup may be attempted.
+- **Stage 3 — product-management IA documentation:** existing Draft PR #598 is the documentation target, open/unmerged. The observed menu JSON parses and preserves nine observed main-menu entries. Proposed target is list-first product dossier; quality controls embedded before PO approval; direct PO approval to ACTIVE; Stock-In after PO acceptance; sellable quantity > 0 enters consultation candidate set, suitability remains consultation-engine/customer-context decision. User-path checklist steps remain NOT RUN absent operator/browser evidence. This review does not merge or accept PR #598.
+- **Stage 4 — runtime UI implementation:** NOT AUTHORIZED / NOT STARTED by the current roadmap gate. No runtime, API, schema, DB, product, inventory, customer, or QA mutation is permitted based on this guide. A fresh explicit PO authorization and preceding-stage disposition are required.
+- **G8 real operator pilot:** BLOCKED / NOT VERIFIED. Historical recovery found no matching local session; do not substitute live API writes or candidate creation.
+
+### Review result for this guide
+Sections 37–38 (source audit and operator runbook) remain supporting documentation. They are not a separate implementation roadmap, do not claim live execution, and must be read in the authority order above. Future work should advance the actual authorized issue/phase, not create more reporting artifacts in this guide.
+
+No product registration, database change, inventory action, Evidence verification, QA, merge, or deployment occurred.
