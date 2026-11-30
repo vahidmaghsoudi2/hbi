@@ -349,7 +349,22 @@ This is a working classification proposal derived from the existing V1 field con
 
 **Next audit action:** compare this draft matrix to the canonical V1 acceptance criteria and current intake persistence mappings; revise classifications before presenting to operator for approval.
 
-## 17) Acceptance / operator review gates
+
+## 18) Hair Color repo-wide findings — preliminary (2026-11-30)
+
+The recursive repository tree confirms related Hair Color files and tests, but their role must be separated carefully:
+
+- `app/hair_color/adapter.py` is an isolated, engine-neutral adapter boundary, draft contract version `0.2-draft`. Its module header explicitly says it does not implement hair-color chemistry, infer facts from images, access the database, or publish results; engine is injected, tests use synthetic engines.
+- The adapter has request/response envelope fields, consultation status/state enums, reason codes, and prohibited execution/decision fields. It explicitly excludes chemical execution instructions and prevents the adapter from controlling authoritative workflow decisions.
+- `tests/schemas/hair-color-adapter-0.2-draft.schema.json` and `tests/test_hair_color_adapter_schema_contract.py` are structural draft-contract artifacts. The test asserts enum alignment and schema constraints; it is not evidence of scientific validation, production consultation engine, or commercial Hair Color Product Intake templates.
+- Existing Hair Color encyclopedia documentation and synthetic catalog preview remain in the knowledge/consultation domain. They are not the Product Master category intake source.
+- An older generic `PRODUCT_INTAKE_CONTRACT_v1.md` is explicitly marked HISTORICAL and says not to use as current Skin baseline; its authority is not fully reconciled. Do not reuse it as governing intake template. Current Skin baseline points to the Skin-specific execution contract v1.1 and Source Retirement Register.
+
+**Finding:** Hair Color has related isolated adapter/draft-contract code, but no verified commercial product-category intake template family has been established by this review. This distinction is now recorded so that existing adapter work is reused/referenced, not duplicated or misrepresented as intake templates.
+
+**Next research priority:** read the current Hair Color encyclopedia manager boundaries and relevant Product Intake governance/current Skin contract + source retirement register. Then audit whether any existing backend/catalog fields or category data can support product-intake templates. No implementation, adapter modification, schema change, or chemistry/procedure advice is authorized by this audit.
+
+## 19) Acceptance / operator review gates
 
 - [ ] Actual Gallery category inventory verified (separate observed UI from proposed taxonomy)
 - [ ] Shared field contract approved
