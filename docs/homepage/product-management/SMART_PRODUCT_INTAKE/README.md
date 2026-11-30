@@ -126,6 +126,34 @@ For every field define: normalized label, accepted type/unit/value format, sourc
 - This project defines **hair-color products intake templates**. Do not transplant encyclopedia consultation workflow into catalog intake, and do not create a parallel ProductKnowledge/Evidence store.
 - A dedicated hair-color product intake template has **not yet been verified** in the current Product Management documentation inventory. This is an audit finding to be investigated, not proof that no implementation exists elsewhere in repository/UI.
 
+## 4.1 Actual UI inventory — verified code observations (2026-11-30)
+
+Sources fetched from current `master`:
+- `frontend/src/pages/ProductIntakePanel.tsx`
+- `frontend/src/pages/NewHomePage.tsx`
+
+**Verified observations:**
+- Product Line selector exposes five values: `SKIN`, `HAIR`, `BEAUTY`, `TOOLS`, `OTHER`.
+- Product intake has a generic text category field (`category`); no controlled non-skin Gallery category tree was verified in this component.
+- Specialized template list in the intake panel is Skin-only and contains the same nine IDs listed above.
+- The code has skin-specific evidence-field mapping and a limited existing-product/template map. This must not be treated as general category-template coverage.
+- The Home Page includes Product Intake as an operational panel; this audit did not exercise the UI at runtime.
+
+**Hair Color separation verified:**
+- The Hair Color encyclopedia has its own manager README and catalog folder, including a hair-color catalog CSV and snapshot JSON. These are encyclopedia/catalog support assets, not verified Product Intake category templates.
+- No Hair Color-specific Product Intake template selector or template contract was identified in the reviewed ProductIntakePanel excerpt/source.
+
+| Gallery/Product Intake layer | Observed in current code | Status |
+|---|---|---|
+| Product Line | 5 selector options: SKIN, HAIR, BEAUTY, TOOLS, OTHER | VERIFIED IN CODE |
+| Generic Category | Free-text `category` field | VERIFIED IN CODE |
+| Skin template list | 9 controlled templates | VERIFIED IN CODE |
+| Hair Color intake template list | No specific list identified in reviewed panel | GAP / INVESTIGATE |
+| Other lines’ controlled category trees | Not verified; generic category field only in reviewed component | NOT VERIFIED |
+| Runtime behavior | No UI/runtime test performed in this audit | NOT TESTED |
+
+This is code evidence only, not runtime acceptance or confirmation of every gallery menu category.
+
 ## 5) Proposed Hair Color intake taxonomy — working draft, operator review required
 
 Initial proposed types to validate against actual gallery products and current taxonomy:
@@ -183,7 +211,7 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 | Workstream | Status | Next action |
 |---|---|---|
 | Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
-| Actual Gallery taxonomy inventory | IN PROGRESS | Inspect current UI/menu and backend category data; record observed vs proposed separately |
+| Actual Gallery taxonomy inventory | IN PROGRESS | Product Line selector and generic category field verified in code; continue backend/menu/runtime check; separate observed vs proposed |
 | Shared intake field schema | DRAFT | Review shared fields; mandatory/conditional/optional contracts |
 | Skin V1 nine-template audit | IN PROGRESS | Compare each template against shared contract, source/validation/unknown rules; do not rewrite approved baseline |
 | Hair Color taxonomy | DRAFT | Validate product categories against actual gallery inventory and relevant existing code |
@@ -209,7 +237,7 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 
 ## 9) Change history (append short entries; keep in this file)
 
-- **2026-11-30 — Initial central workspace:** Confirmed master has an existing nine-template SKIN V1 canonical spec; found existing Hair Color encyclopedia manager, but its role is consultation knowledge, not commercial product intake. Set focus to SKIN + HAIR COLOR; other lines are skeleton-only. Established one Draft PR and one central document rule.
+- **2026-11-30 — Initial central workspace:** Confirmed master has an existing nine-template SKIN V1 canonical spec; found existing Hair Color encyclopedia manager, but its role is consultation knowledge, not commercial product intake. Set focus to SKIN + HAIR COLOR; other lines are skeleton-only. Established one Draft PR and one central document rule.\n- **2026-11-30 — UI code inventory:** Verified five Product Line options, a generic category text field, and Skin-only nine-template list in ProductIntakePanel. Hair Color catalog assets are present under the encyclopedia; no specialized Hair Color Product Intake template list was verified. Runtime was not tested.
 - Next entries must state: date, verified work completed, sources/paths, changed scope, unresolved items, next step. No speculative progress claims.
 
 ## 10) Acceptance / operator review gates
