@@ -211,7 +211,7 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 | Workstream | Status | Next action |
 |---|---|---|
 | Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
-| Actual Gallery taxonomy inventory | IN PROGRESS | Backend Category has six constrained IDs; intake category is intentionally operator-only in current regression test; ProductCreate does not send category_id; actual Gallery/DB rows remain unverified |
+| Actual Gallery taxonomy inventory | IN PROGRESS | Category model constrained to six IDs; no Category router/service/repository or Category endpoint found in inspected paths and app router registration; seed/admin path and actual Gallery rows remain unverified |
 | Shared intake field schema | DRAFT | ProductCreate has identity fields plus optional knowledge seed fields; Skin evidence drafts use separate Evidence boundary; category mapping unresolved and category input intentionally not treated as evidence |
 | Skin V1 nine-template audit | IN PROGRESS | Serialization reviewed: empty boxes filtered; source type/ref required; unmapped fields retain label in claim text; research service sets PENDING/UNKNOWN and excludes pending drafts from Knowledge; runtime/read-back unverified |
 | Hair Color taxonomy | DRAFT | Product Model uses category_id FK; no category-specific hair-color validation found in reviewed model; actual Gallery product rows and taxonomy reconciliation pending |
@@ -543,3 +543,31 @@ Product model supports only generic Product Line plus optional category FK; no d
 
 ## 29) Change history
 - **2026-11-30 — Skin research serialization audit:** inspected serialization and ResearchDraftService boundaries; confirmed source-label preservation for unmapped assertions, blank-box filtering, source requirement, PENDING/UNKNOWN/UNVERIFIED states and draft exclusion from ProductKnowledge at source level. Reconciled category finding with existing browser regression test: category is intentionally operator-only in current create path, not evidence/knowledge. Controlled Category assignment remains unresolved; actual runtime/read-back and Gallery data remain unverified.
+
+
+## 30) Category administration/seed path — bounded source audit (2026-11-30)
+
+### Anti-drift checkpoint
+- **Pipeline:** P4 Taxonomy/Attribute Mapping + P5 Validation; Category control-path research only.
+- **Scope:** SKIN and HAIR COLOR only. This pass investigates the shared Product Master taxonomy contract without expanding detailed research into other lines.
+- **No operational actions:** no live DB/API/UI, no code/schema/seed changes, no product registration, QA, inventory, or deployment.
+
+### Verified source observations
+- Re-fetched `app/models/category.py`: Category is a data-driven model with primary key `category_id`, Persian name, optional English name, active flag and sort order; the enforceable V1 constraint permits exactly `BOOST, HAIR, BEAUTY, TOOLS, PERFUME, OTHER`.
+- Re-fetched `app/interface/schemas.py`: ProductCreate does not include `category_id`; ProductUpdate includes optional `category_id`.
+- Re-fetched `app/api/routers/products.py`: Product create and informational update endpoints are present; no Category-specific endpoint is present in this router.
+- Re-fetched `app/main.py`: registered routers list inspected; no Category router is imported or registered in the visible router registration list.
+- Tried likely Category router/service/repository and seed file paths (`app/api/routers/category(s).py`, `app/services/category_service.py`, `app/repositories/category_repository.py`, `app/db/seed.py`, `scripts/seed_categories.py`); these exact paths were not found on the reviewed branch.
+
+### Interpretation and UNKNOWNs
+- **INFERENCE (limited source coverage):** a dedicated Category API/service administration path was not located in the inspected source paths. This does not establish that category rows cannot be populated through migration, startup SQL, scripts under another path, or another branch/deployment.
+- **UNKNOWN:** active Category table rows and labels; actual Gallery product/category assignments; seed/migration source; any admin UI or non-HTTP population path; whether product create is expected to assign controlled Category in a future intake contract.
+- Do not label this a defect or implement a category endpoint. Operator-only category separation remains intentional per regression test; Product Master controlled Category assignment is a separate unresolved PO decision.
+
+### Next bounded actions
+1. Continue locating migration/startup/seed files and any category UI using repository-tree or search capability if available; if source discovery remains unavailable, record the limitation rather than infer absence.
+2. Actual Gallery taxonomy/product inventory can only be reconciled through an authorized read-only export/UI source; operational DB/API access was not used.
+3. Continue Hair Color taxonomy work only once actual Gallery product/package evidence is available. Keep candidate types provisional.
+
+## 31) Change history
+- **2026-11-30 — Category control-path audit:** model/schema/product-router/main-router registration inspected; no Category API/service/seed path located in the inspected paths. Exact likely filenames were not found. Active rows, migrations/alternate seed path and Gallery assignment remain UNKNOWN. No implementation or operational changes.
