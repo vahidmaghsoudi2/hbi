@@ -1,0 +1,227 @@
+# ورود هوشمند محصولات — مرجع مرکزی استانداردسازی Product Intake
+
+**نام منو / فضای کاری:** ورود هوشمند محصولات  
+**Repository:** `vahidmaghsoudi2/hbi`  
+**Branch / PR:** این پرونده روی یک PR باز و ادغام‌نشده نگهداری می‌شود؛ مراحل بعدی با به‌روزرسانی همین سند و همین PR انجام می‌شود، نه با ساخت PR/Issue جدا برای هر مرحله.  
+**وضعیت:** WORKING DOCUMENT — REVIEWABLE / NOT MERGED  
+**Baseline audit:** `master` در SHA `b2f6964bb76155eed0ac7aa9268f5948dc1b14bc`  
+**آخرین بررسی ساختار:** 2026-11-30
+
+> این سند دفتر مرکزی یافته‌ها، وضعیت، تصمیم‌های در انتظار بازبینی و مسیر کار است. فایل‌های canonical موجود که از قبل جزئیات تخصصی دارند حذف یا کپی نمی‌شوند؛ در اینجا وضعیت و لینک دقیق آن‌ها نگهداری می‌شود. تمام یافته‌های جدید این کار باید ابتدا در همین سند ثبت و سپس در صورت نیاز در سند تخصصی موجود، با همان PR و بدون ایجاد مرجع موازی، تکمیل شوند.
+
+## 1) قواعد قطعی پروژه
+
+1. **GitHub-first:** یافته، نتیجه بررسی، Unknown/Conflict، تصمیم پیشنهادی، پیشرفت و کار باقی‌مانده در همین مرجع مرکزی GitHub ثبت می‌شود؛ اطلاعات فقط در چت باقی نمی‌ماند.
+2. **One living PR:** PR این پروژه Draft و عمداً ادغام‌نشده می‌ماند تا بتوانیم آن را مداوم بازبینی، اصلاح و تکمیل کنیم. مراحل بعدی به همین branch/PR اضافه می‌شوند؛ PR/Issue شماره‌دار تازه برای هر مرحله ایجاد نمی‌شود مگر کاربر بعداً صریحاً بخواهد یا محدودیت فنی/حاکمیتی اجبار کند.
+3. **Single central menu:** عنوان منوی مستندات این کار «ورود هوشمند محصولات» است و از README مدیریت محصولات به این مرجع لینک می‌شود.
+4. **Quality first:** هیچ Fact با حدس پر نمی‌شود. وضعیت‌ها: FACT، MANUFACTURER_CLAIM، EVIDENCE، INFERENCE، UNKNOWN و CONFLICT.
+5. **No false completion:** تحقیق و طراحی، ثبت واقعی محصول، read-back و QA مستقل از هم هستند. وجود قالب یا سند به معنی پیاده‌سازی، ثبت، ذخیره یا QA-approved نیست.
+6. **Product Master / ProductKnowledge / Evidence / QA / Inventory / Purchase** مستقل باقی می‌مانند. این کار فقط طراحی و استاندارد intake است؛ موجودی و خرید را وارد Product Master نمی‌کند.
+7. **Reuse before creating:** قبل از افزودن سند، PR یا ساختار جدید، GitHub و اسناد canonical موجود بررسی شوند. سند موجود را به‌روز می‌کنیم؛ مرجع موازی ایجاد نمی‌کنیم.
+8. **No implementation without explicit authorization:** این PR مستندسازی و استانداردسازی است. Schema/API/DB/UI/seed/product lifecycle، اجرای ثبت محصول، تأیید QA، merge یا deployment بدون مجوز صریح جداگانه انجام نمی‌شود.
+9. **Operator review:** موارد حساس هویت/Variant/Market/duplicate، taxonomy یا تعارض اطلاعات برای تأیید اپراتور مشخص می‌شوند؛ سؤال‌ها باید کمینه و تصمیم‌محور باشند.
+
+## 2) محدوده و اولویت
+
+### اولویت اصلی — تکمیل کامل و تخصصی
+- **SKIN / محصولات پوستی**
+- **HAIR COLOR / رنگ مو** (محصولات رنگ مو، نه کل مراقبت مو)
+
+### اولویت دوم — ساخت اسکلت، فعلاً ناقص
+- HAIR / مراقبت مو (غیر از رنگ مو)
+- BEAUTY / آرایشی و میکاپ
+- TOOLS / ابزار
+- OTHER / سایر
+
+در فاز فعلی برای لاین‌های اولویت دوم فقط taxonomy اولیه، تعریف دامنه، فیلدهای مشترک و placeholder فیلدهای اختصاصی ایجاد می‌شود؛ تحقیق و تکمیل نهایی آن‌ها به فاز بعد موکول است. رها نمی‌شوند، اما نباید توجه و ظرفیت فاز اول را از SKIN و HAIR COLOR بگیرند.
+
+## 3) ساختار استاندارد Intake — هسته مشترک
+
+هر محصول/قالب باید از همین هسته استفاده کند. فیلدهای مشترک با نام و معنی ثابت تعریف می‌شوند و فقط فیلدهای واقعاً اختصاصی در template category افزوده می‌شوند.
+
+### A. Identification & capture
+- Brand (برند)
+- Product name / exact label name
+- Product line (انتخاب اپراتور؛ سیستم از روی متن حدس نزند)
+- Category / subtype (taxonomy کنترل‌شده)
+- Variant / shade / scent / version (در صورت وجود)
+- Size / net content + unit
+- GTIN / barcode (اگر روی محصول موجود است)
+- Market / country + packaging/version (اگر برای identity مهم است)
+- Packaging photos: front/back/side, readable label, barcode, instructions (در صورت دسترسی)
+- Identity resolution status + duplicate check
+
+### B. Classification
+- Product line
+- Category / subcategory / template ID
+- Form / format
+- Intended area/use
+- Product-specific attributes
+- Category assignment source; unresolved taxonomy is UNKNOWN / REVIEW
+
+### C. Formula & technical facts
+- Ingredients / INCI (exact transcription where available)
+- Active ingredients / material / technical specifications
+- Concentration only if explicitly sourced
+- Product compatibility / system dependencies (conditional)
+- Label directions, warnings, limitations, storage, expiry/batch (where visible/relevant)
+
+### D. Claims & product knowledge
+هر claim جداگانه و منبع‌دار باشد:
+- claim text / normalized meaning
+- claim type: MANUFACTURER_CLAIM vs EVIDENCE
+- source and source date/version/market
+- evidence quality/status
+- confidence and limitations
+- UNKNOWN/CONFLICT explicitly retained
+- no converting marketing language into established scientific fact
+
+### E. Usage & suitability (information capture only)
+- Manufacturer directions as sourced; no invented directions
+- Use area / intended audience if specified
+- suitability/contraindications/warnings only when source-supported
+- frequency, timing, rinse/leave-on, mixing/application directions only as transcribed from authoritative product instructions and relevant template
+- safety/patch-test or professional-only notes as source states
+- do not create personalized or procedural advice from incomplete product data
+
+### F. Evidence & QA boundary
+- Source hierarchy: real package → official manufacturer source for exact market/product → official documents → credible specialist/scientific source → distributor for cross-check → social/general only as lead
+- Duplicate gate before create/update
+- Validation: identity, taxonomy, size/unit, source attribution, required fields, unknown/conflict, template completeness
+- Research draft does not automatically verify Evidence
+- QA verdict and operational status are separate from intake completeness
+
+### G. Field contract for each template
+Each field must be labeled:
+- **MANDATORY** — required for identity/safety/meaningful catalog record
+- **CONDITIONAL** — required only when applicable or claim/source exists
+- **OPTIONAL** — useful but not blocking
+- **UNKNOWN allowed** — field can remain explicitly unknown; never fill by guess
+For every field define: normalized label, accepted type/unit/value format, source requirement, validation rule, conditional trigger, unknown/conflict handling, and whether operator confirmation is needed.
+
+## 4) Verified repository baseline and existing canonical references
+
+### SKIN
+- Existing canonical template document: [SKIN_INTAKE_TEMPLATE_FORMS_V1.md](../SKIN_INTAKE_TEMPLATE_FORMS_V1.md)
+- It already defines **9 approved V1 templates**; do not restart or replace this specification from scratch.
+- Existing document is very extensive and includes shared boxes, template-specific field contracts, evidence boundaries, Unknown/Conflict and acceptance criteria. Audit it for consistency and completeness, then record the review in this central guide. Do not copy its entire text into a parallel document.
+
+| Template ID | Category | Current verified status |
+|---|---|---|
+| HYDRATING_MOISTURIZER | آبرسان / مرطوب‌کننده | Existing V1; detailed field contract and claim/evidence review present |
+| SUNSCREEN | ضدآفتاب | Existing V1; detailed field contract, market/terminology and evidence rules present |
+| BRIGHTENING_SPOT | روشن‌کننده / ضدلک | Existing V1; detailed field contract and evidence/terminology rules present |
+| MICELLAR | میسلار واتر | Existing V1; detailed field contract and evidence/terminology rules present |
+| TONER | تونر | Existing V1; detailed field contract and evidence/terminology rules present |
+| CLEANSING_GEL | ژل شستشو | Existing V1; detailed field contract and evidence/terminology rules present |
+| ANTI_ACNE | ضدجوش | Existing V1; detailed field contract and review/acceptance requirements present |
+| EXFOLIANT | لایه‌بردار | Existing V1; detailed field contract and review/acceptance requirements present |
+| OTHER_SKIN | سایر پوست | Existing fallback template with selection/evidence rules |
+
+**Audit caveat:** These are existence/structure observations from the current master file. They are not a claim that every field has been independently revalidated against the latest operator workflow or that UI implementation is complete.
+
+### HAIR COLOR — distinction from encyclopedia
+- Existing specialized Hair Color encyclopedia manager: [README.md](../../encyclopedia/hair-color/README.md). This is a knowledge/consultation management source, not Product Intake template authority.
+- Hair-color knowledge is a distinct domain from the commercial Product Line `HAIR`, generic Hair Knowledge, SKIN, and Product Master.
+- This project defines **hair-color products intake templates**. Do not transplant encyclopedia consultation workflow into catalog intake, and do not create a parallel ProductKnowledge/Evidence store.
+- A dedicated hair-color product intake template has **not yet been verified** in the current Product Management documentation inventory. This is an audit finding to be investigated, not proof that no implementation exists elsewhere in repository/UI.
+
+## 5) Proposed Hair Color intake taxonomy — working draft, operator review required
+
+Initial proposed types to validate against actual gallery products and current taxonomy:
+
+| Template / category (draft) | Product examples | Status |
+|---|---|---|
+| Permanent oxidative color | Permanent color cream / tube | PROPOSED |
+| Demi-permanent / tone | Demi, gloss, toner (clarify actual taxonomy) | PROPOSED |
+| Semi-permanent / direct dye | Direct pigment / fashion shades | PROPOSED |
+| Bleach / lightener | Powder/cream lightener | PROPOSED |
+| Developer / oxidant | Developer with volume/strength variants | PROPOSED |
+| Color mask / deposit care | Pigmented mask/conditioner | PROPOSED |
+| Color remover / correction product | Remover / correction aids | PROPOSED |
+| Other hair-color product | Controlled fallback with exact product type | PROPOSED |
+
+### Hair Color category-specific attributes — draft field map
+
+**Identity/variant**
+- Brand, exact product line/name
+- Product type
+- Shade number and shade name (exact package transcription; do not normalize away the original)
+- Shade family / tone direction only if manufacturer taxonomy supports it
+- Packaging size / unit, GTIN, market/version
+
+**Technical & formula**
+- Product format (cream, gel, powder, liquid, mask, etc.)
+- Color system / classification as stated by manufacturer
+- Developer compatibility or required companion product (conditional)
+- Manufacturer-specified ratio / processing details: capture as source-attributed label instructions only; never infer or generate
+- Ingredient/INCI and relevant disclosed components
+- Claims such as grey coverage, lift, deposit, durability, ammonia-free, etc. must remain claims unless independent evidence supports them
+- Relevant warnings and restrictions exactly sourced from package/official directions
+
+**Validation rules (proposed)**
+- Shade number/name must be exact and traceable to package or official source for same market/version.
+- Variant/format/size cannot be inferred from product family page if exact SKU is not identified.
+- Developer/ratio/time/compatibility values are not guessed and are not extrapolated between brands or variants.
+- Color-result, lift, coverage, longevity, or safety claims are not automatically Evidence.
+- Duplicate check includes exact brand/product/type/shade/size/market identifiers where available.
+- If shade identity or technical compatibility is unresolved, keep UNKNOWN/REVIEW and require operator confirmation before catalog create/update.
+
+## 6) Phase-two skeletons (not full research)
+
+| Line | Skeleton scope now | Explicitly deferred |
+|---|---|---|
+| HAIR (non-color) | Define taxonomy placeholder and shared capture fields; note distinction from Hair Color | Full templates, formula research, field contracts, validation |
+| BEAUTY | Draft category tree (complexion, powder, cheek, eye, lip, removal); shared fields | Detailed product-specific templates and claims research |
+| TOOLS | Draft type buckets (brushes/applicators, hair tools, manual beauty tools, devices/accessories) | Detailed specs, compatibility, electrical safety research |
+| OTHER | Fallback exact type + reason + intended purpose + area + form + source + unknowns + review gate | Full taxonomy expansion until real gallery needs justify it |
+
+## 7) Working status board
+
+Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / OPERATOR REVIEW / COMPLETE. “COMPLETE” only when defined acceptance criteria and evidence are satisfied.
+
+| Workstream | Status | Next action |
+|---|---|---|
+| Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
+| Actual Gallery taxonomy inventory | IN PROGRESS | Inspect current UI/menu and backend category data; record observed vs proposed separately |
+| Shared intake field schema | DRAFT | Review shared fields; mandatory/conditional/optional contracts |
+| Skin V1 nine-template audit | IN PROGRESS | Compare each template against shared contract, source/validation/unknown rules; do not rewrite approved baseline |
+| Hair Color taxonomy | DRAFT | Validate product categories against actual gallery inventory and relevant existing code |
+| Hair Color field contracts | NOT STARTED | Build per-category mandatory/conditional/optional and evidence/validation rules |
+| HAIR skeleton | SKELETON ONLY | Define initial menu/types; stop before detailed completion |
+| BEAUTY skeleton | SKELETON ONLY | Define category structure; defer detailed field research |
+| TOOLS skeleton | SKELETON ONLY | Define categories; defer detailed technical research |
+| OTHER skeleton | SKELETON ONLY | Define fallback contract and review gate |
+| Duplicate / identity validation | IN PROGRESS | Reconcile template requirements with existing DuplicateCheck; no new implementation |
+| Operator review | NOT STARTED | Present decisions/questions only after research minimizes operator effort |
+| Product Master / UI / Schema implementation | NOT AUTHORIZED | Separate authorization gate required |
+| Merge | NOT AUTHORIZED | PR remains Draft/unmerged until explicit instruction |
+
+## 8) Standard change/update method (use this every work session)
+
+1. Check current `master`, this branch/PR, existing issues/PRs, and canonical docs for duplicate work.
+2. Update **this central guide first** with the verified finding, source, status, and next action.
+3. If detailed content belongs in an existing canonical file, edit that existing file within the same PR and link it here; avoid new files unless a real need is documented.
+4. Verify changed files by fetching them back from GitHub and checking exact branch/head.
+5. Update this status board and change history in the same PR.
+6. Do not open new Issue/PR for ordinary stage-by-stage updates.
+7. Do not merge. Keep this living PR open for review/editing until the Product Owner explicitly changes the rule.
+
+## 9) Change history (append short entries; keep in this file)
+
+- **2026-11-30 — Initial central workspace:** Confirmed master has an existing nine-template SKIN V1 canonical spec; found existing Hair Color encyclopedia manager, but its role is consultation knowledge, not commercial product intake. Set focus to SKIN + HAIR COLOR; other lines are skeleton-only. Established one Draft PR and one central document rule.
+- Next entries must state: date, verified work completed, sources/paths, changed scope, unresolved items, next step. No speculative progress claims.
+
+## 10) Acceptance / operator review gates
+
+- [ ] Actual Gallery category inventory verified (separate observed UI from proposed taxonomy)
+- [ ] Shared field contract approved
+- [ ] Skin nine-template audit completed with any changes routed through existing canonical spec
+- [ ] Hair Color product taxonomy reconciled with actual gallery products
+- [ ] Hair Color template field contracts complete and source/validation/unknown rules defined
+- [ ] Skeletons for HAIR / BEAUTY / TOOLS / OTHER recorded without full research
+- [ ] Duplicate gate and identity rules reconciled with existing HBI implementation
+- [ ] Operator review completed; decisions captured in this document
+- [ ] Final scope/acceptance confirmed
+- [ ] No UI/schema/API/DB/product operation was performed without explicit separate authorization
+
