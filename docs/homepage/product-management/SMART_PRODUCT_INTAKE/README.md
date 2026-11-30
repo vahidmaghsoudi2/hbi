@@ -211,9 +211,9 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 | Workstream | Status | Next action |
 |---|---|---|
 | Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
-| Actual Gallery taxonomy inventory | IN PROGRESS | Backend Category is constrained to six IDs; intake UI category text is not sent in ProductCreate; actual Gallery/DB rows remain unverified |
-| Shared intake field schema | DRAFT | Review shared fields; mandatory/conditional/optional contracts |
-| Skin V1 nine-template audit | IN PROGRESS | All nine mappings reviewed; mapping helper has no fall-through for mapped template labels; shared/product-specific save semantics and backend persistence/read-back remain unverified |
+| Actual Gallery taxonomy inventory | IN PROGRESS | Backend Category has six constrained IDs; intake category is intentionally operator-only in current regression test; ProductCreate does not send category_id; actual Gallery/DB rows remain unverified |
+| Shared intake field schema | DRAFT | ProductCreate has identity fields plus optional knowledge seed fields; Skin evidence drafts use separate Evidence boundary; category mapping unresolved and category input intentionally not treated as evidence |
+| Skin V1 nine-template audit | IN PROGRESS | Serialization reviewed: empty boxes filtered; source type/ref required; unmapped fields retain label in claim text; research service sets PENDING/UNKNOWN and excludes pending drafts from Knowledge; runtime/read-back unverified |
 | Hair Color taxonomy | DRAFT | Product Model uses category_id FK; no category-specific hair-color validation found in reviewed model; actual Gallery product rows and taxonomy reconciliation pending |
 | Hair Color field contracts | NOT STARTED | Begin only after taxonomy is reconciled to actual gallery products; define fields/validation/provenance |
 | HAIR skeleton | SKELETON ONLY | Define initial menu/types; stop before detailed completion |
@@ -508,3 +508,38 @@ Product model supports only generic Product Line plus optional category FK; no d
 
 ## 27) Change history
 - **2026-11-30 — Skin mapping + Product/category backend audit:** confirmed no template-label fall-through in the current nine Skin mapping arrays; identified source-level category contract gap (free-text intake category omitted from create payload; Product uses optional controlled `category_id`; category ID list constrained to six generic values). Actual Gallery category/product inventory remains unverified. No code or operational changes.
+
+
+## 28) Skin research serialization and Category intent — read-only (2026-11-30)
+
+### Anti-drift checkpoint
+- **Pipeline:** P3 extraction / P5 validation, with P8 evidence boundary review.
+- **Scope:** SKIN and HAIR COLOR only. This pass is limited to source behavior and regression-test evidence.
+- **No operational actions:** no live API/DB, UI runtime, product registration, QA, inventory, code changes, or schema changes.
+
+### SKIN structured-box serialization — verified in source
+- Shared, template, product-specific and “other” boxes are combined; blank values are filtered out. The save path requires source type and source reference.
+- Each populated box becomes a ResearchAssertion with source type/reference, claim type, market (when supplied), and notes containing box kind, label, and template.
+- When destination is `other_attributes` or mapping is undefined, the claim text includes the original box label prefix; otherwise the claim text is the box value. This preserves box label context for unmapped assertions in the Evidence claim.
+- For the moisturizer hydration claim, the dedicated `claimed_benefits` assertion is separately serialized.
+- ResearchDraftService validates required claim/source/source-reference and claim-type; sets QA=PENDING, evidence_status=UNKNOWN, and evidence_strength=UNVERIFIED; tags notes as research draft; invokes Knowledge rebuild.
+- ProductKnowledgeService source states PENDING research assertions are excluded from ProductKnowledge. Evidence read-back panel is in UI source, but no runtime persistence/read-back was performed.
+
+### Important category intent clarification
+- Existing browser regression test `tests/browser/product-intake-category-evidence.spec.cjs` explicitly describes the category field as operator-only and verifies the create payload excludes category and knowledge/evidence fields.
+- Therefore the free-text category omission is **not simply an accidental loss of Evidence or Knowledge**: current test coverage treats it as intentional separation. However, controlled Product.Category assignment still is not wired in the reviewed ProductCreate form contract. Whether category should be captured as Product Master taxonomy remains a Product Owner decision; do not change the test or implementation in this documentation-only pass.
+- ProductCreate schema confirms required Product Line and identity fields, optional market/version metadata and optional knowledge-seed fields. It has no `category_id`. ProductUpdate includes `category_id` and Product Line as informational/operator-controlled fields, but create-intake category contract remains unresolved.
+
+### Findings and residual unknowns
+- Skin mapping/serialization is source-level verified; Evidence persistence, DB read-back, QA state behavior in operational UI remain NOT VERIFIED.
+- Category model is constrained to six IDs; current browser regression test confirms the UI category input is deliberately excluded from create payload. Actual active category records, their labels and usage in Gallery products remain UNKNOWN without authorized operational read-only inventory.
+- Hair Color Product Master does not have dedicated schema fields in reviewed model; proposed taxonomy remains provisional until actual gallery product/package evidence.
+
+### Next bounded steps
+1. Read-only locate and inspect Category seed/administration source (if present) and actual Gallery product/category inventory only through an authorized source.
+2. Keep the category issue framed as an unresolved Product Owner contract decision, not an implementation bug, unless operational evidence shows mismatch.
+3. Continue Hair Color evidence reconciliation; do not finalize category taxonomy or field requirements from the Bijourka catalog alone.
+4. Maintain central doc and existing Draft PR; no new issue/PR.
+
+## 29) Change history
+- **2026-11-30 — Skin research serialization audit:** inspected serialization and ResearchDraftService boundaries; confirmed source-label preservation for unmapped assertions, blank-box filtering, source requirement, PENDING/UNKNOWN/UNVERIFIED states and draft exclusion from ProductKnowledge at source level. Reconciled category finding with existing browser regression test: category is intentionally operator-only in current create path, not evidence/knowledge. Controlled Category assignment remains unresolved; actual runtime/read-back and Gallery data remain unverified.
