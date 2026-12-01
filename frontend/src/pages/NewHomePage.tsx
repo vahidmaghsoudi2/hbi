@@ -124,6 +124,7 @@ export default function NewHomePage() {
   const [dashboardInventory, setDashboardInventory] = useState<InventoryReportRow[] | null>(null);
   const [dashboardLowStock, setDashboardLowStock] = useState<InventoryReportRow[] | null>(null);
   const [dashboardMovements, setDashboardMovements] = useState<StockMovementDTO[] | null>(null);
+  const [dashboardExpanded, setDashboardExpanded] = useState(false);
   const lastHomepageHistorySnapshot = useRef<string | null>(null);
 
   // Keep the browser's Back/Forward stack aligned with the in-page navigation.
@@ -438,8 +439,9 @@ export default function NewHomePage() {
     setError(null);
     setStatusMsg(null);
     if (next === "home") {
+      setDashboardExpanded(true);
       setActive("home");
-      setPageView("content");
+      setPageView("main");
     } else {
       setPageView("section");
     }
@@ -895,10 +897,14 @@ export default function NewHomePage() {
         {pageView === "main" && (
           <HomeQuickShell
             dashboardSales={dashboardSales}
+            dashboardSalesMonth={dashboardSalesMonth}
             dashboardLowStock={dashboardLowStock}
             dashboardInventory={dashboardInventory}
+            dashboardMovements={dashboardMovements}
             dashboardLoading={dashboardLoading}
             dashboardError={dashboardError}
+            detailsOpen={dashboardExpanded}
+            onToggleDetails={() => setDashboardExpanded((v) => !v)}
             onRefreshDashboard={() => { void refreshDashboard(); }}
             onOpenSection={(section) => openMainSection(section)}
           />
@@ -971,158 +977,11 @@ export default function NewHomePage() {
 
         {pageView === "content" && active === "home" && (
           <section className="pro-panel">
-            <h1>صفحه اول (داشبورد) - نمای کلی</h1>
-            <p className="pro-lead">میانبرهای عملیات در اولویت‌اند. خلاصه‌ها و هشدارها فقط از دادهٔ زندهٔ API مدیریتی خوانده می‌شوند؛ عدد ساختگی نمایش داده نمی‌شود.</p>
-
-            {/* وضعیت عملیات - KPI cards matching diagram */}
-            <section aria-labelledby="dashboard-kpi-title">
-              <div className="pro-section-head">
-                <h2 id="dashboard-kpi-title">وضعیت عملیات</h2>
-                <button type="button" className="pro-btn-secondary" onClick={() => void refreshDashboard()} disabled={dashboardLoading}>
-                  {dashboardLoading ? "در حال دریافت…" : "نوسازی داده‌ها"}
-                </button>
-              </div>
-              {dashboardError && <p className="pro-error" role="status">{dashboardError}</p>}
-              <div className="pro-product-grid">
-                <article className="pro-product-card">
-                  <h3>فروش امروز</h3>
-                  <p className="pro-summary">
-                    {dashboardSales ? dashboardSales.revenue_toman.toLocaleString("fa-IR") : "—"}{" "}
-                    <span className="pro-muted">تومان</span>
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardSales ? `${dashboardSales.sale_count.toLocaleString("fa-IR")} تراکنش` : "دادهٔ فروش در دسترس نیست."}
-                  </p>
-                </article>
-                <article className="pro-product-card">
-                  <h3>فروش این ماه</h3>
-                  <p className="pro-summary">
-                    {dashboardSalesMonth ? dashboardSalesMonth.revenue_toman.toLocaleString("fa-IR") : "—"}{" "}
-                    <span className="pro-muted">تومان</span>
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardSalesMonth ? `${dashboardSalesMonth.sale_count.toLocaleString("fa-IR")} تراکنش` : "دادهٔ فروش ماهانه در دسترس نیست."}
-                  </p>
-                </article>
-                <article className="pro-product-card">
-                  <h3>موجودی کم</h3>
-                  <p className="pro-summary">
-                    {dashboardLowStock ? dashboardLowStock.length.toLocaleString("fa-IR") : "—"}{" "}
-                    <span className="pro-muted">کالا</span>
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardLowStock === null
-                      ? "گزارش موجودی کم در دسترس نیست."
-                      : dashboardLowStock.length === 0
-                        ? "طبق آستانهٔ ۵ موردی ثبت نشده است."
-                        : "قلم با موجودی ≤ ۵"}
-                  </p>
-                </article>
-                <article className="pro-product-card">
-                  <h3>ردیف موجودی</h3>
-                  <p className="pro-summary">
-                    {dashboardInventory ? dashboardInventory.length.toLocaleString("fa-IR") : "—"}
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardInventory ? "بر اساس گزارش موجودی فعلی." : "دادهٔ موجودی در دسترس نیست."}
-                  </p>
-                </article>
-              </div>
-            </section>
-
-            {/* میانبرهای عملیات سریع */}
-            <section aria-labelledby="dashboard-actions-title" style={{ marginTop: "1.5rem" }}>
-              <h2 id="dashboard-actions-title">میانبرهای عملیات سریع</h2>
-              <div className="pro-product-grid">
-                <article className="pro-product-card">
-                  <h3>ثبت فروش مستقیم</h3>
-                  <p className="pro-muted">ثبت فروش مستقل از مشاوره.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("sales"); }}>ثبت فروش</button>
-                </article>
-                <article className="pro-product-card">
-                  <h3>مشاوره جدید</h3>
-                  <p className="pro-muted">ثبت مسئله و بررسی نیاز مشتری.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("consult"); }}>شروع مشاوره</button>
-                </article>
-                <article className="pro-product-card">
-                  <h3>ثبت مشتری جدید</h3>
-                  <p className="pro-muted">ایجاد پروفایل مشتری.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); startNewCustomer(); }}>مشتری جدید</button>
-                </article>
-                <article className="pro-product-card">
-                  <h3>ثبت خرید / ورود کالا</h3>
-                  <p className="pro-muted">ورود فیزیکی موجودی.</p>
-                  <Link to="/purchase" className="pro-btn-primary">بازکردن خرید</Link>
-                </article>
-              </div>
-            </section>
-
-            {/* نیازمند توجه */}
-            <section aria-labelledby="dashboard-alerts-title" style={{ marginTop: "1.5rem" }}>
-              <h2 id="dashboard-alerts-title">نیازمند توجه</h2>
-              <div className="pro-product-card">
-                <ul className="pro-ol" style={{ marginBottom: "0.75rem" }}>
-                  {dashboardLowStock && dashboardLowStock.length > 0 ? (
-                    <li>
-                      <strong>{dashboardLowStock.length.toLocaleString("fa-IR")}</strong> کالای با موجودی کم (≤ ۵)
-                    </li>
-                  ) : (
-                    <li className="pro-muted">مورد فوری از نظر موجودی کم ثبت نشده است.</li>
-                  )}
-                </ul>
-                {dashboardLowStock && dashboardLowStock.length > 0 ? (
-                  <Link to="/inventory?section=low-stock" className="pro-btn-primary">بازکردن کمبود موجودی</Link>
-                ) : (
-                  <p className="pro-muted" style={{ marginTop: "0.5rem", marginBottom: 0 }}>
-                    مشاوره‌های ناتمام و محصولات در انتظار QA پس از فراهم شدن API تجمیعی اضافه می‌شوند.
-                  </p>
-                )}
-              </div>
-            </section>
-
-            {/* فعالیت‌های اخیر */}
-            <section aria-labelledby="dashboard-activity-title" style={{ marginTop: "1.5rem" }}>
-              <h2 id="dashboard-activity-title">فعالیت‌های اخیر</h2>
-              <div className="pro-product-card">
-                {dashboardMovements === null ? (
-                  <p className="pro-muted">گردش اخیر در دسترس نیست؛ گزارش گردش کالا را در بخش «کالا و موجودی» بررسی کنید.</p>
-                ) : dashboardMovements.length === 0 ? (
-                  <p className="pro-muted">گردشی برای نمایش ثبت نشده است.</p>
-                ) : (
-                  <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.92rem" }}>
-                      <thead>
-                        <tr style={{ textAlign: "right", borderBottom: "1px solid #dce2eb" }}>
-                          <th style={{ padding: "6px 8px" }}>نوع</th>
-                          <th style={{ padding: "6px 8px" }}>عنوان</th>
-                          <th style={{ padding: "6px 8px" }}>تاریخ</th>
-                          <th style={{ padding: "6px 8px" }}>وضعیت</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dashboardMovements.map((movement) => (
-                          <tr key={movement.movement_id} style={{ borderBottom: "1px solid #eef1f6" }}>
-                            <td style={{ padding: "6px 8px" }}>{movement.movement_type || "گردش"}</td>
-                            <td style={{ padding: "6px 8px" }}>
-                              {movement.product_id} · تغییر {movement.quantity_delta?.toLocaleString("fa-IR")}
-                            </td>
-                            <td style={{ padding: "6px 8px" }}>
-                              {movement.created_at ? new Date(movement.created_at).toLocaleDateString("fa-IR") : "—"}
-                            </td>
-                            <td style={{ padding: "6px 8px" }}>
-                              موجودی پس از: {movement.quantity_after?.toLocaleString("fa-IR") ?? "—"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <div style={{ marginTop: "0.75rem" }}>
-                  <Link to="/inventory?section=stock-flow" className="pro-btn-secondary">مشاهده همه گردش‌ها</Link>
-                </div>
-              </div>
-            </section>
+            <h1>داشبورد در صفحه اول ادغام شده</h1>
+            <p className="pro-lead">خلاصه عملیات و جزئیات در مرکز عملیات روزانه است؛ صفحه جداگانه حذف شده است.</p>
+            <button type="button" className="pro-btn-primary" onClick={() => { setDashboardExpanded(true); setPageView("main"); setActive("home"); }}>
+              بازگشت به مرکز عملیات
+            </button>
           </section>
         )}
 
