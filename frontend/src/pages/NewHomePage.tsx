@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HomeQuickShell } from "../components/homepage/HomeQuickShell";
 import { Link } from "react-router-dom";
 import {
   listSellableProducts,
@@ -892,48 +893,15 @@ export default function NewHomePage() {
         ) : null}
 
         {pageView === "main" && (
-          <section className="pro-panel" aria-labelledby="main-menu-title">
-            <h1 id="main-menu-title">مرکز عملیات روزانه گالری</h1>
-            <p className="pro-lead">دسترسی سریع به مشاوره و فروش؛ منوهای عملیاتی در ادامه.</p>
-                        <div className="pro-product-card" style={{ marginBottom: "1rem" }} aria-label="نوار وضعیت روز">
-              <div className="pro-product-grid" style={{ marginBottom: 0 }}>
-                <div>
-                  <div className="pro-muted">فروش امروز</div>
-                  <div className="pro-summary">{dashboardSales ? dashboardSales.revenue_toman.toLocaleString("fa-IR") + " تومان" : "—"}</div>
-                  <div className="pro-muted">{dashboardSales ? dashboardSales.sale_count.toLocaleString("fa-IR") + " فاکتور" : ""}</div>
-                </div>
-                <div>
-                  <div className="pro-muted">موجودی کم</div>
-                  <div className="pro-summary">{dashboardLowStock ? dashboardLowStock.length.toLocaleString("fa-IR") : "—"}</div>
-                </div>
-                <div>
-                  <div className="pro-muted">ردیف موجودی</div>
-                  <div className="pro-summary">{dashboardInventory ? dashboardInventory.length.toLocaleString("fa-IR") : "—"}</div>
-                </div>
-                <div>
-                  <button type="button" className="pro-btn-secondary" onClick={() => void refreshDashboard()} disabled={dashboardLoading}>{dashboardLoading ? "..." : "نوسازی"}</button>
-                  <button type="button" className="pro-btn-secondary" style={{ marginInlineStart: "0.5rem" }} onClick={() => openMainSection("home")}>داشبورد کامل</button>
-                </div>
-              </div>
-              {dashboardError ? <p className="pro-error" style={{ marginTop: "0.5rem" }}>{dashboardError}</p> : null}
-            </div>
-
-            <div className="pro-product-grid" style={{ marginBottom: "1.25rem" }} aria-label="دسترسی سریع">
-              <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">شروع مسیر مشاوره روی فرایند موجود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>مشاوره جدید</button></article>
-              <article className="pro-product-card"><h2>مدیریت محصولات</h2><p className="pro-muted">فقط تعریف و پرونده کالا (نه انبار فیزیکی).</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>بازکردن</button></article>
-              <article className="pro-product-card"><h2>فروش و صندوق</h2><p className="pro-muted">صدور فاکتور فروش حضوری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>بازکردن</button></article>
-              <article className="pro-product-card"><h2>گزارش و حسابداری</h2><p className="pro-muted">گزارش فروش و مالی — جدا از صندوق.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("reports")}>بازکردن</button></article>
-            </div>
-            <h2 style={{ marginTop: "0.5rem" }}>منوهای عملیاتی</h2>
-            <div className="pro-product-grid">
-              <article className="pro-product-card"><h2>مشتریان</h2><p className="pro-muted">پروفایل، جست‌وجو و سابقهٔ خرید مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("customers")}>ورود به مشتریان</button></article>
-              <article className="pro-product-card"><h2>مدیریت محصولات</h2><p className="pro-muted">فهرست کالاها نقطهٔ شروع است؛ ورود، تکمیل ویژگی‌ها و پروندهٔ همان محصول در یک جریان واحد — جدا از ورود فیزیکی موجودی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>ورود به مدیریت محصولات</button></article>
-              <article className="pro-product-card"><h2>کالا و موجودی</h2><p className="pro-muted">عملیات انبار و گردش موجودی؛ تعریف و تکمیل مشخصات محصول در «مدیریت محصولات» انجام می‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("inventory")}>ورود به کالا و موجودی</button></article>
-              <article className="pro-product-card"><h2>خرید</h2><p className="pro-muted">جریان تأمین و ورود فیزیکی موجودی؛ مشخصات محصول اینجا تعریف نمی‌شود. Stock-In طبق Backend فقط برای محصول تأییدشده مجاز است.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("purchases")}>ورود به خرید</button></article>
-              <article className="pro-product-card"><h2>حسابداری و گزارش‌ها</h2><p className="pro-muted">گزارش فروش و مالی؛ گزارش موجودی و گردش کالا در بخش «کالا و موجودی» قرار دارد.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("reports")}>ورود به حسابداری و گزارش‌ها</button></article>
-              <article className="pro-product-card"><h2>دانشنامه</h2><p className="pro-muted">دسترسی مرکزی به دانش پوست، مو، ادکلن، رنگ مو، آرایش، ابزار و سایر موضوعات.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("encyclopedia")}>ورود به دانشنامه</button></article>
-            </div>
-          </section>
+          <HomeQuickShell
+            dashboardSales={dashboardSales}
+            dashboardLowStock={dashboardLowStock}
+            dashboardInventory={dashboardInventory}
+            dashboardLoading={dashboardLoading}
+            dashboardError={dashboardError}
+            onRefreshDashboard={() => { void refreshDashboard(); }}
+            onOpenSection={(section) => openMainSection(section)}
+          />
         )}
 
         {pageView === "section" && (
