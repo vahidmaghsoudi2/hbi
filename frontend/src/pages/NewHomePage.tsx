@@ -110,6 +110,8 @@ export default function NewHomePage() {
   const [saleBusy, setSaleBusy] = useState(false);
   const [lastSale, setLastSale] = useState<SaleDTO | null>(null);
   const [saleConfirmOpen, setSaleConfirmOpen] = useState(false);
+  type SaleCartLine = { product_id: string; label: string; quantity: number; unit_price_toman: number };
+  const [saleCart, setSaleCart] = useState<SaleCartLine[]>([]);
   const [totalSales, setTotalSales] = useState<number | null>(null);
   const [editProduct, setEditProduct] = useState<ProductDTO | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -403,6 +405,7 @@ export default function NewHomePage() {
       setRecDone(false);
       setShowAllRecommendations(false);
       setSaleProductId("");
+      setSaleCart([]);
       setLastSale(null);
       const history = await listSalesByCustomer(customer.customer_id, pair.access_token);
       setPurchaseHistory(Array.isArray(history) ? history : []);
@@ -757,15 +760,38 @@ export default function NewHomePage() {
     };
   }, [saleProductId]);
 
+
+  function addSaleLineToCart() {
+    setError(null);
+    if (!saleProductId.trim()) return setError("محصول را انتخاب کنید.");
+    if (saleQty < 1) return setError("تعداد نامعتبر است.");
+    if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
+    if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    const p = sellableProducts.find((x) => x.product_id === saleProductId);
+    const label = p ? (p.product_name + " (" + p.brand + ")") : saleProductId;
+    setSaleCart((prev) => {
+      const i = prev.findIndex((x) => x.product_id === saleProductId);
+      if (i >= 0) {
+        const copy = prev.slice();
+        copy[i] = { ...copy[i], quantity: copy[i].quantity + saleQty, unit_price_toman: salePrice! };
+        return copy;
+      }
+      return prev.concat([{ product_id: saleProductId, label, quantity: saleQty, unit_price_toman: salePrice! }]);
+    });
+    setStatusMsg("قلم به فاکتور اضافه شد.");
+  }
+
   function requestSaleConfirm(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setStatusMsg(null);
     if (!sessionStorage.getItem("hbi_admin_access_token")) return setError("برای ثبت فروش ابتدا با حساب مدیر وارد شوید.");
-    if (!saleProductId.trim()) return setError("محصول را انتخاب کنید.");
-    if (saleQty < 1) return setError("تعداد نامعتبر است.");
-    if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
-    if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    if (saleCart.length === 0) {
+      if (!saleProductId.trim()) return setError("محصول را انتخاب کنید یا به فاکتور اضافه کنید.");
+      if (saleQty < 1) return setError("تعداد نامعتبر است.");
+      if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
+      if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    }
     setSaleConfirmOpen(true);
   }
 
@@ -790,7 +816,9 @@ export default function NewHomePage() {
         {
           // Customer association is an explicit choice on this sale form, never session carry-over.
           customer_id: saleCustomerId,
-          items: [{ product_id: saleProductId.trim(), quantity: saleQty }],
+          items: (saleCart.length > 0
+            ? saleCart.map((l) => ({ product_id: l.product_id, quantity: l.quantity }))
+            : [{ product_id: saleProductId.trim(), quantity: saleQty }]),
           fx_rate_usd_to_irr: currentFxRate,
         },
         adminToken
@@ -1498,6 +1526,23 @@ export default function NewHomePage() {
                 </fieldset>
 
                 <div className="pro-actions">
+                  <button type="button" className="pro-btn-secondary" disabled={saleBusy} onClick={addSaleLineToCart}>افزودن به فاکتور</button>
+                </div>
+                {saleCart.length > 0 ? (
+                  <div className="pro-product-card" style={{ marginTop: "0.75rem" }}>
+                    <h3>اقلام فاکتور ({saleCart.length.toLocaleString("fa-IR")})</h3>
+                    <ul className="pro-ol">
+                      {saleCart.map((l) => (
+                        <li key={l.product_id}>{l.label} × {l.quantity.toLocaleString("fa-IR")} = {(l.quantity * l.unit_price_toman).toLocaleString("fa-IR")} تومان
+                          {" "}
+                          <button type="button" className="pro-btn-secondary" onClick={() => setSaleCart((prev) => prev.filter((x) => x.product_id !== l.product_id))}>حذف</button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="pro-summary">جمع اقلام: {saleCart.reduce((s, l) => s + l.quantity * l.unit_price_toman, 0).toLocaleString("fa-IR")} تومان</p>
+                  </div>
+                ) : null}
+                <div className="pro-actions">
                   <button type="submit" className="pro-btn-primary" disabled={saleBusy}>
                     {saleBusy ? "در حال ثبت…" : "پیش‌نمایش فاکتور"}
                   </button>
@@ -1511,7 +1556,9 @@ export default function NewHomePage() {
               <div className="pro-product-card" style={{ marginTop: "1rem" }} role="dialog" aria-label="پیش‌نمایش فاکتور">
                 <h3>پیش‌نمایش فاکتور — تأیید قبل از ثبت</h3>
                 <p className="pro-muted">پس از تأیید، فروش ثبت و موجودی کسر می‌شود.</p>
-                <p className="pro-muted">کالا: {saleProductId} · تعداد: {saleQty.toLocaleString("fa-IR")} · جمع: {salePrice == null ? "—" : (saleQty * salePrice).toLocaleString("fa-IR")} تومان</p>
+                <p className="pro-muted">{saleCart.length > 0
+                  ? (saleCart.length.toLocaleString("fa-IR") + " قلم · جمع " + saleCart.reduce((s, l) => s + l.quantity * l.unit_price_toman, 0).toLocaleString("fa-IR") + " تومان")
+                  : ("کالا: " + saleProductId + " · تعداد: " + saleQty.toLocaleString("fa-IR") + " · جمع: " + (salePrice == null ? "—" : (saleQty * salePrice).toLocaleString("fa-IR")) + " تومان")}</p>
                 <p className="pro-muted">طرف‌حساب: {saleCustomerLabel ?? "فروش حضوری بدون طرف‌حساب"}</p>
                 <div className="pro-actions">
                   <button type="button" className="pro-btn-primary" disabled={saleBusy} onClick={() => void onSaleSubmit()}>{saleBusy ? "در حال ثبت…" : "تأیید و ثبت قطعی"}</button>
