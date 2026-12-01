@@ -130,6 +130,17 @@ export default function NewHomePage() {
   const [dashboardExpanded, setDashboardExpanded] = useState(false);
   const lastHomepageHistorySnapshot = useRef<string | null>(null);
 
+  useEffect(() => {
+    const goto = sessionStorage.getItem("hbi_goto");
+    if (goto === "product-intake") {
+      sessionStorage.removeItem("hbi_goto");
+      setMainSection("products");
+      setEditProduct(null);
+      setActive("intake");
+      setPageView("content");
+    }
+  }, []);
+
   // Keep the browser's Back/Forward stack aligned with the in-page navigation.
   // The URL stays stable; each entry stores only the visible homepage location.
   useEffect(() => {

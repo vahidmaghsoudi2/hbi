@@ -172,8 +172,21 @@ export default function PurchasePage() {
                 ))}
               </select>
               {!loadingProducts && adminToken && products.length === 0 ? (
-                <p className="pro-muted">محصولی برای انتخاب وجود ندارد.</p>
+                <p className="pro-muted">هنوز محصولی در سیستم تعریف نشده است.</p>
               ) : null}
+              <div className="pro-product-card" style={{ marginTop: "0.75rem" }}>
+                <p className="pro-muted" style={{ marginBottom: "0.5rem" }}>
+                  این صفحه فقط ورود فیزیکی (Stock-In) است و فقط کالاهایی را نشان می‌دهد که قبلاً هویت‌شان در «مدیریت محصولات» ثبت شده.
+                  برای کالای جدید: نام/توضیح را در ورود محصول بدهید، پیشنهاد سیستم را ویرایش یا رد کنید، سپس اینجا موجودی بزنید.
+                </p>
+                <Link
+                  to="/"
+                  className="pro-btn-primary"
+                  onClick={() => sessionStorage.setItem("hbi_goto", "product-intake")}
+                >
+                  تعریف محصول جدید (هوشمند)
+                </Link>
+              </div>
             </fieldset>
 
             <fieldset className="pro-fieldset">
