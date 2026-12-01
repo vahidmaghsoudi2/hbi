@@ -109,6 +109,7 @@ export default function NewHomePage() {
   const [saleFxRate, setSaleFxRate] = useState<number | null>(null);
   const [saleBusy, setSaleBusy] = useState(false);
   const [lastSale, setLastSale] = useState<SaleDTO | null>(null);
+  const [saleConfirmOpen, setSaleConfirmOpen] = useState(false);
   const [totalSales, setTotalSales] = useState<number | null>(null);
   const [editProduct, setEditProduct] = useState<ProductDTO | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -756,7 +757,7 @@ export default function NewHomePage() {
     };
   }, [saleProductId]);
 
-  async function onSaleSubmit(e: FormEvent) {
+  function requestSaleConfirm(e: FormEvent) {
     e.preventDefault();
     setError(null);
     setStatusMsg(null);
@@ -764,7 +765,19 @@ export default function NewHomePage() {
     if (!saleProductId.trim()) return setError("محصول را انتخاب کنید.");
     if (saleQty < 1) return setError("تعداد نامعتبر است.");
     if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
-    if (saleStock != null && saleQty > saleStock) return setError(`موجودی قابل فروش: ${saleStock}`);
+    if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    setSaleConfirmOpen(true);
+  }
+
+  async function onSaleSubmit() {
+    setError(null);
+    setStatusMsg(null);
+    if (!sessionStorage.getItem("hbi_admin_access_token")) return setError("برای ثبت فروش ابتدا با حساب مدیر وارد شوید.");
+    if (!saleProductId.trim()) return setError("محصول را انتخاب کنید.");
+    if (saleQty < 1) return setError("تعداد نامعتبر است.");
+    if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
+    if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    setSaleConfirmOpen(false);
     setSaleBusy(true);
     try {
       const fx = await getCurrentFx();
@@ -1401,7 +1414,7 @@ export default function NewHomePage() {
           <section className="pro-panel" id="sales">
             <h1>فاکتور فروش (صندوق)</h1>
             <p className="pro-lead">صدور فاکتور فروش حضوری مانند صندوق فروشگاهی: کالا و مبلغ اول؛ طرف‌حساب اختیاری است و به مشاوره وصل نیست.</p>
-            <form className="pro-form" onSubmit={onSaleSubmit}>
+            <form className="pro-form" onSubmit={requestSaleConfirm}>
                 <fieldset className="pro-fieldset">
                   <legend>اقلام فاکتور</legend>
                   <label className="pro-label" htmlFor="sale-product">محصول</label>
@@ -1486,7 +1499,7 @@ export default function NewHomePage() {
 
                 <div className="pro-actions">
                   <button type="submit" className="pro-btn-primary" disabled={saleBusy}>
-                    {saleBusy ? "در حال ثبت…" : "صدور فاکتور فروش"}
+                    {saleBusy ? "در حال ثبت…" : "پیش‌نمایش فاکتور"}
                   </button>
                   <button type="button" className="pro-btn-secondary" onClick={() => void refreshSalesTotal()}>
                     بروزرسانی جمع
@@ -1494,6 +1507,18 @@ export default function NewHomePage() {
                 </div>
                 <p className="pro-muted">جمع فروش نشست: {totalSales === null ? "—" : totalSales.toLocaleString("fa-IR")}</p>
             </form>
+            {saleConfirmOpen ? (
+              <div className="pro-product-card" style={{ marginTop: "1rem" }} role="dialog" aria-label="پیش‌نمایش فاکتور">
+                <h3>پیش‌نمایش فاکتور — تأیید قبل از ثبت</h3>
+                <p className="pro-muted">پس از تأیید، فروش ثبت و موجودی کسر می‌شود.</p>
+                <p className="pro-muted">کالا: {saleProductId} · تعداد: {saleQty.toLocaleString("fa-IR")} · جمع: {salePrice == null ? "—" : (saleQty * salePrice).toLocaleString("fa-IR")} تومان</p>
+                <p className="pro-muted">طرف‌حساب: {saleCustomerLabel ?? "فروش حضوری بدون طرف‌حساب"}</p>
+                <div className="pro-actions">
+                  <button type="button" className="pro-btn-primary" disabled={saleBusy} onClick={() => void onSaleSubmit()}>{saleBusy ? "در حال ثبت…" : "تأیید و ثبت قطعی"}</button>
+                  <button type="button" className="pro-btn-secondary" disabled={saleBusy} onClick={() => setSaleConfirmOpen(false)}>انصراف</button>
+                </div>
+              </div>
+            ) : null}
             {lastSale && (
               <div className="pro-product-card" style={{ marginTop: "1rem" }}>
                 <h3>رسید آخرین فاکتور</h3>
