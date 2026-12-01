@@ -18,6 +18,8 @@ export default function PurchasePage() {
   const [quantity, setQuantity] = useState(1);
   const [purchasePriceUsd, setPurchasePriceUsd] = useState("");
   const [fxRate, setFxRate] = useState<number | null>(null);
+  const [manualFx, setManualFx] = useState("");
+  const [fxBusy, setFxBusy] = useState(false);
   const [note, setNote] = useState("");
   const [referenceId, setReferenceId] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,7 +42,7 @@ export default function PurchasePage() {
       setProducts(Array.isArray(items) ? items : []);
       setFxRate(fx.fx_rate_usd_to_irr);
       if (fx.fx_rate_usd_to_irr == null) {
-        setError("نرخ عملیاتی ارز در دسترس نیست؛ ثبت خرید متوقف است.");
+        setError("نرخ ارز در سیستم ثبت نشده؛ می‌توانید زیر فرم نرخ دستی بدهید.");
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -80,8 +82,9 @@ export default function PurchasePage() {
       setError("قیمت خرید دلاری نامعتبر است.");
       return;
     }
-    if (fxRate == null || fxRate <= 0) {
-      setError("نرخ عملیاتی ارز در دسترس نیست؛ ثبت خرید متوقف است.");
+    const effectiveFx = resolveFxRate();
+    if (effectiveFx == null) {
+      setError("نرخ ارز لازم است: یا از سیستم بیاید یا در کادر زیر وارد و ثبت کنید.");
       return;
     }
 
@@ -92,7 +95,7 @@ export default function PurchasePage() {
           product_id: productId,
           quantity: quantityValue,
           purchase_price_usd: priceValue,
-          fx_rate_usd_to_irr: fxRate,
+          fx_rate_usd_to_irr: effectiveFx,
           note: note.trim() || undefined,
           reference_type: referenceId.trim() ? "PURCHASE" : undefined,
           reference_id: referenceId.trim() || undefined,
@@ -137,8 +140,7 @@ export default function PurchasePage() {
             <div>
               <h1>خرید / ورود کالا</h1>
               <p className="pro-lead">
-                این فرم مستقیماً از عملیات واقعی Stock-In استفاده می‌کند.
-                خرید مستقل از مشاوره و فروش ثبت می‌شود.
+                دو مرحله جدا: ۱) تعریف هویت کالا (اگر جدید است) ۲) ورود تعداد به انبار.
               </p>
             </div>
             <span className="pro-status-msg">{adminToken ? "Admin فعال" : "Admin لازم است"}</span>
@@ -174,18 +176,22 @@ export default function PurchasePage() {
               {!loadingProducts && adminToken && products.length === 0 ? (
                 <p className="pro-muted">هنوز محصولی در سیستم تعریف نشده است.</p>
               ) : null}
-              <div className="pro-product-card" style={{ marginTop: "0.75rem" }}>
-                <p className="pro-muted" style={{ marginBottom: "0.5rem" }}>
-                  این صفحه فقط ورود فیزیکی (Stock-In) است و فقط کالاهایی را نشان می‌دهد که قبلاً هویت‌شان در «مدیریت محصولات» ثبت شده.
-                  برای کالای جدید: نام/توضیح را در ورود محصول بدهید، پیشنهاد سیستم را ویرایش یا رد کنید، سپس اینجا موجودی بزنید.
-                </p>
-                <Link
-                  to="/"
-                  className="pro-btn-primary"
-                  onClick={() => sessionStorage.setItem("hbi_goto", "product-intake")}
-                >
-                  تعریف محصول جدید (هوشمند)
-                </Link>
+              <div className="pro-product-grid" style={{ marginTop: "0.75rem" }}>
+                <article className="pro-product-card">
+                  <h3>مرحله ۱ — کالای جدید؟</h3>
+                  <p className="pro-muted">نام یا توضیح را در ورود محصول بدهید، پیشنهاد سیستم را بپذیرید یا ویرایش کنید. هنوز موجودی ثبت نمی‌شود.</p>
+                  <Link
+                    to="/"
+                    className="pro-btn-secondary"
+                    onClick={() => sessionStorage.setItem("hbi_goto", "product-intake")}
+                  >
+                    رفتن به تعریف هوشمند محصول
+                  </Link>
+                </article>
+                <article className="pro-product-card">
+                  <h3>مرحله ۲ — ورود به انبار</h3>
+                  <p className="pro-muted">از لیست زیر کالای ازقبل‌تعریف‌شده را انتخاب کنید، تعداد و قیمت خرید را بزنید، ثبت کنید.</p>
+                </article>
               </div>
             </fieldset>
 
@@ -221,7 +227,22 @@ export default function PurchasePage() {
                 </div>
               </div>
               <p className="pro-summary">
-                نرخ عملیاتی ارز: <strong>{fxRate == null ? "در دسترس نیست" : fxRate.toLocaleString("en-US") + " IRR / USD"}</strong>
+                <div>
+                  <p className="pro-muted">نرخ عملیاتی سیستم: <strong>{fxRate == null ? "ثبت نشده" : fxRate.toLocaleString("en-US") + " IRR / USD"}</strong></p>
+                  {fxRate == null ? (
+                    <div className="pro-grid-2" style={{ marginTop: "0.5rem" }}>
+                      <div>
+                        <label className="pro-label" htmlFor="manual-fx">نرخ دستی (IRR برای ۱ USD)</label>
+                        <input id="manual-fx" className="pro-input" type="number" min="1" step="1" value={manualFx} onChange={(e) => setManualFx(e.target.value)} placeholder="مثال: 600000" />
+                      </div>
+                      <div style={{ alignSelf: "end" }}>
+                        <button type="button" className="pro-btn-secondary" disabled={fxBusy || !adminToken} onClick={() => void saveOperationalFx()}>
+                          {fxBusy ? "در حال ثبت نرخ…" : "ثبت نرخ در سیستم"}
+                        </button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
               </p>
             </fieldset>
 
@@ -254,7 +275,7 @@ export default function PurchasePage() {
             </fieldset>
 
             <div className="pro-actions">
-              <button type="submit" className="pro-btn-primary" disabled={!adminToken || loading || fxRate == null}>
+              <button type="submit" className="pro-btn-primary" disabled={!adminToken || loading || resolveFxRate() == null}>
                 {loading ? "در حال ثبت…" : "ثبت خرید"}
               </button>
               <button type="button" className="pro-btn-secondary" onClick={() => void load()} disabled={loading}>
