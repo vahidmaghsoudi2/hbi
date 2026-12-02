@@ -57,6 +57,47 @@ export default function PurchasePage() {
     void load();
   }, []);
 
+
+  function resolveFxRate(): number | null {
+    if (fxRate != null && fxRate > 0) return fxRate;
+    const n = Number(manualFx);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+
+  async function saveOperationalFx() {
+    setError(null);
+    setStatus(null);
+    const token = sessionStorage.getItem("hbi_admin_access_token");
+    if (!token) {
+      setError("برای ثبت نرخ ارز نشست Admin لازم است.");
+      return;
+    }
+    const n = Number(manualFx);
+    if (!Number.isFinite(n) || n <= 0) {
+      setError("نرخ ارز معتبر وارد کنید (مثلاً 600000).");
+      return;
+    }
+    setFxBusy(true);
+    try {
+      const res = await fetch((import.meta.env?.VITE_API_BASE ?? "/api/v1") + "/fx/operational", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+        body: JSON.stringify({ fx_rate_usd_to_irr: n, note: "set from purchase page" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = data && data.detail != null ? String(data.detail) : "ثبت نرخ ارز ناموفق بود";
+        throw new Error(detail);
+      }
+      setFxRate(n);
+      setStatus("نرخ عملیاتی ارز ثبت شد: " + n.toLocaleString("en-US"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setFxBusy(false);
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError(null);
