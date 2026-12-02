@@ -192,24 +192,17 @@ export function HomeQuickShell({
           </button>
         </article>
         <article className="pro-product-card">
-          <h2>تعداد و گردش</h2>
-          <p className="pro-muted">موجودی و کمبود.</p>
+          <h2>کالا و موجودی</h2>
+          <p className="pro-muted">موجودی · کمبود · گردش کالا.</p>
           <button type="button" className="pro-btn-primary" onClick={() => onOpenSection("inventory")}>
-            کالا و موجودی
+            بازکردن
           </button>
         </article>
         <article className="pro-product-card">
           <h2>ورود فیزیکی</h2>
-          <p className="pro-muted">خرید / Stock-In.</p>
+          <p className="pro-muted">Stock-In برای کالای ازقبل‌تعریف‌شده.</p>
           <button type="button" className="pro-btn-primary" onClick={() => onOpenSection("purchases")}>
-            خرید
-          </button>
-        </article>
-        <article className="pro-product-card">
-          <h2>گزارش‌ها</h2>
-          <p className="pro-muted">فروش و مالی.</p>
-          <button type="button" className="pro-btn-primary" onClick={() => onOpenSection("reports")}>
-            حسابداری
+            بازکردن
           </button>
         </article>
         <article className="pro-product-card">

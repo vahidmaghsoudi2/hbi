@@ -459,9 +459,15 @@ export default function NewHomePage() {
       setPageView("main");
       return;
     }
-    // خرید = ورود فیزیکی؛ مستقیم به صفحه Stock-In (بدون زیرمنوی خالی)
+    // خرید = ورود فیزیکی؛ مستقیم به صفحه Stock-In
     if (next === "purchases") {
       window.location.assign("/purchase");
+      return;
+    }
+    // فروش = مستقیم صندوق (زیرمنوی اضافه حذف عملیاتی)
+    if (next === "sales") {
+      setActive("sales");
+      setPageView("content");
       return;
     }
     setPageView("section");
@@ -972,7 +978,7 @@ export default function NewHomePage() {
             <div className="pro-section-head">
               <h1 id="section-menu-title">{({
                 customers: "مشتریان", consultation: "مشاوره", sales: "فروش",
-                products: "مدیریت محصولات", inventory: "کالا و موجودی", purchases: "خرید",
+                products: "محصولات (هویت)", inventory: "کالا و موجودی", purchases: "ورود فیزیکی",
                 reports: "حسابداری و گزارش‌ها", home: "خانه و داشبورد", encyclopedia: "دانشنامه", "skin-knowledge": "دانش پوست",
               } as Record<MainSection, string>)[mainSection]}</h1>
             </div>
@@ -999,13 +1005,14 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>خرید و موجودی</h2><p className="pro-muted">تأمین و گردش انبار جدا از صندوق فروش است.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("inventory")}>کالا و موجودی</button> <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("purchases")}>خرید</button></article>
               </> : null}
               {mainSection === "products" ? <>
-                <article className="pro-product-card"><h2>۱) فهرست کالاها</h2><p className="pro-muted">مشاهده و ویرایش پرونده محصول. موجودی فیزیکی در «کالا و موجودی» است.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>فهرست کالاها</button></article>
-                <article className="pro-product-card"><h2>۲) ورود محصول جدید</h2><p className="pro-muted">تعریف هویت محصول (DRAFT). خرید و موجودی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>ورود محصول</button></article>
+                <article className="pro-product-card"><h2>۱) فهرست کالاها</h2><p className="pro-muted">پرونده هویت محصول. موجودی اینجا نیست.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>فهرست کالاها</button></article>
+                <article className="pro-product-card"><h2>۲) ورود محصول جدید</h2><p className="pro-muted">تعریف هوشمند هویت (پیشنهاد سیستم + تأیید شما).</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>ورود محصول</button></article>
+                <article className="pro-product-card"><h2>۳) سپس ورود به انبار</h2><p className="pro-muted">بعد از تعریف هویت، تعداد را از ورود فیزیکی ثبت کنید.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("purchases")}>ورود فیزیکی</button></article>
               </> : null}
               {mainSection === "inventory" ? <>
-                <article className="pro-product-card"><h2>موجودی کالا</h2><p className="pro-muted">موجودی قابل مشاهده و ارزش‌گذاری‌شده بر پایه آخرین قیمت خرید ثبت‌شده.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">بازکردن گزارش موجودی</Link></article>
-                <article className="pro-product-card"><h2>کمبود موجودی</h2><p className="pro-muted">کالاهایی که مقدار ثبت‌شدهٔ موجودی آن‌ها به آستانهٔ هشدار رسیده است.</p><Link to="/inventory?section=low-stock" className="pro-btn-primary">بازکردن کمبود موجودی</Link></article>
-                <article className="pro-product-card"><h2>گردش کالا</h2><p className="pro-muted">بررسی گردش‌های ثبت‌شدهٔ ورود و خروج کالا.</p><Link to="/inventory?section=stock-flow" className="pro-btn-primary">بازکردن گردش کالا</Link></article>
+                <article className="pro-product-card"><h2>موجودی</h2><p className="pro-muted">تعداد و ارزش فعلی.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">گزارش موجودی</Link></article>
+                <article className="pro-product-card"><h2>کمبود</h2><p className="pro-muted">زیر آستانه هشدار.</p><Link to="/inventory?section=low-stock" className="pro-btn-primary">کمبود موجودی</Link></article>
+                <article className="pro-product-card"><h2>گردش</h2><p className="pro-muted">ورود و خروج ثبت‌شده.</p><Link to="/inventory?section=stock-flow" className="pro-btn-primary">گردش کالا</Link></article>
               </> : null}
               {mainSection === "purchases" ? <article className="pro-product-card"><h2>خرید / ورود موجودی</h2><p className="pro-muted">ثبت خرید و ورود فیزیکی کالا.</p><Link to="/purchase" className="pro-btn-primary">بازکردن خرید و موجودی</Link></article> : null}
               {mainSection === "reports" ? <>
