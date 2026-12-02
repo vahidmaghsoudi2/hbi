@@ -457,9 +457,14 @@ export default function NewHomePage() {
       setDashboardExpanded(true);
       setActive("home");
       setPageView("main");
-    } else {
-      setPageView("section");
+      return;
     }
+    // خرید = ورود فیزیکی؛ مستقیم به صفحه Stock-In (بدون زیرمنوی خالی)
+    if (next === "purchases") {
+      window.location.assign("/purchase");
+      return;
+    }
+    setPageView("section");
   }
 
   function backToNavigation() {
@@ -994,8 +999,8 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>خرید و موجودی</h2><p className="pro-muted">تأمین و گردش انبار جدا از صندوق فروش است.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("inventory")}>کالا و موجودی</button> <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("purchases")}>خرید</button></article>
               </> : null}
               {mainSection === "products" ? <>
-                <article className="pro-product-card"><h2>فهرست کالاها</h2><p className="pro-muted">مشاهده و ویرایش پرونده محصول. موجودی فیزیکی در «کالا و موجودی» است.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>فهرست کالاها</button></article>
-                <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">تعریف هویت محصول (DRAFT). خرید و موجودی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>ورود محصول</button></article>
+                <article className="pro-product-card"><h2>۱) فهرست کالاها</h2><p className="pro-muted">مشاهده و ویرایش پرونده محصول. موجودی فیزیکی در «کالا و موجودی» است.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>فهرست کالاها</button></article>
+                <article className="pro-product-card"><h2>۲) ورود محصول جدید</h2><p className="pro-muted">تعریف هویت محصول (DRAFT). خرید و موجودی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>ورود محصول</button></article>
               </> : null}
               {mainSection === "inventory" ? <>
                 <article className="pro-product-card"><h2>موجودی کالا</h2><p className="pro-muted">موجودی قابل مشاهده و ارزش‌گذاری‌شده بر پایه آخرین قیمت خرید ثبت‌شده.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">بازکردن گزارش موجودی</Link></article>

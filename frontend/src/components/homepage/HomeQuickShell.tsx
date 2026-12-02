@@ -160,8 +160,8 @@ export function HomeQuickShell({
           </button>
         </article>
         <article className="pro-product-card">
-          <h2>مدیریت محصولات</h2>
-          <p className="pro-muted">هویت و دانش محصول (نه انبار).</p>
+          <h2>محصولات (هویت)</h2>
+          <p className="pro-muted">فهرست کالا و ورود محصول جدید — نه انبار.</p>
           <button type="button" className="pro-btn-primary" onClick={() => onOpenSection("products")}>
             بازکردن
           </button>
@@ -189,13 +189,6 @@ export function HomeQuickShell({
           <p className="pro-muted">پروفایل و سابقه خرید.</p>
           <button type="button" className="pro-btn-primary" onClick={() => onOpenSection("customers")}>
             مشتریان
-          </button>
-        </article>
-        <article className="pro-product-card">
-          <h2>هویت محصول</h2>
-          <p className="pro-muted">فهرست و ورود محصول.</p>
-          <button type="button" className="pro-btn-primary" onClick={() => onOpenSection("products")}>
-            مدیریت محصولات
           </button>
         </article>
         <article className="pro-product-card">
