@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { HomeQuickShell } from "../components/homepage/HomeQuickShell";
 import { Link } from "react-router-dom";
 import {
   listSellableProducts,
@@ -108,6 +109,9 @@ export default function NewHomePage() {
   const [saleFxRate, setSaleFxRate] = useState<number | null>(null);
   const [saleBusy, setSaleBusy] = useState(false);
   const [lastSale, setLastSale] = useState<SaleDTO | null>(null);
+  const [saleConfirmOpen, setSaleConfirmOpen] = useState(false);
+  type SaleCartLine = { product_id: string; label: string; quantity: number; unit_price_toman: number };
+  const [saleCart, setSaleCart] = useState<SaleCartLine[]>([]);
   const [totalSales, setTotalSales] = useState<number | null>(null);
   const [editProduct, setEditProduct] = useState<ProductDTO | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
@@ -123,7 +127,19 @@ export default function NewHomePage() {
   const [dashboardInventory, setDashboardInventory] = useState<InventoryReportRow[] | null>(null);
   const [dashboardLowStock, setDashboardLowStock] = useState<InventoryReportRow[] | null>(null);
   const [dashboardMovements, setDashboardMovements] = useState<StockMovementDTO[] | null>(null);
+  const [dashboardExpanded, setDashboardExpanded] = useState(false);
   const lastHomepageHistorySnapshot = useRef<string | null>(null);
+
+  useEffect(() => {
+    const goto = sessionStorage.getItem("hbi_goto");
+    if (goto === "product-intake") {
+      sessionStorage.removeItem("hbi_goto");
+      setMainSection("products");
+      setEditProduct(null);
+      setActive("intake");
+      setPageView("content");
+    }
+  }, []);
 
   // Keep the browser's Back/Forward stack aligned with the in-page navigation.
   // The URL stays stable; each entry stores only the visible homepage location.
@@ -282,8 +298,8 @@ export default function NewHomePage() {
   }, []);
 
   useEffect(() => {
-    if (active === "home") void refreshDashboard();
-  }, [active, refreshDashboard]);
+    if (active === "home" || pageView === "main") void refreshDashboard();
+  }, [active, pageView, refreshDashboard]);
 
   const concernsText = useMemo(() => concerns.join(", "), [concerns]);
 
@@ -400,6 +416,7 @@ export default function NewHomePage() {
       setRecDone(false);
       setShowAllRecommendations(false);
       setSaleProductId("");
+      setSaleCart([]);
       setLastSale(null);
       const history = await listSalesByCustomer(customer.customer_id, pair.access_token);
       setPurchaseHistory(Array.isArray(history) ? history : []);
@@ -437,11 +454,23 @@ export default function NewHomePage() {
     setError(null);
     setStatusMsg(null);
     if (next === "home") {
+      setDashboardExpanded(true);
       setActive("home");
-      setPageView("content");
-    } else {
-      setPageView("section");
+      setPageView("main");
+      return;
     }
+    // خرید = ورود فیزیکی؛ مستقیم به صفحه Stock-In
+    if (next === "purchases") {
+      window.location.assign("/purchase");
+      return;
+    }
+    // فروش = مستقیم صندوق (زیرمنوی اضافه حذف عملیاتی)
+    if (next === "sales") {
+      setActive("sales");
+      setPageView("content");
+      return;
+    }
+    setPageView("section");
   }
 
   function backToNavigation() {
@@ -753,15 +782,50 @@ export default function NewHomePage() {
     };
   }, [saleProductId]);
 
-  async function onSaleSubmit(e: FormEvent) {
+
+  function addSaleLineToCart() {
+    setError(null);
+    if (!saleProductId.trim()) return setError("محصول را انتخاب کنید.");
+    if (saleQty < 1) return setError("تعداد نامعتبر است.");
+    if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
+    if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    const p = sellableProducts.find((x) => x.product_id === saleProductId);
+    const label = p ? (p.product_name + " (" + p.brand + ")") : saleProductId;
+    setSaleCart((prev) => {
+      const i = prev.findIndex((x) => x.product_id === saleProductId);
+      if (i >= 0) {
+        const copy = prev.slice();
+        copy[i] = { ...copy[i], quantity: copy[i].quantity + saleQty, unit_price_toman: salePrice! };
+        return copy;
+      }
+      return prev.concat([{ product_id: saleProductId, label, quantity: saleQty, unit_price_toman: salePrice! }]);
+    });
+    setStatusMsg("قلم به فاکتور اضافه شد.");
+  }
+
+  function requestSaleConfirm(e: FormEvent) {
     e.preventDefault();
+    setError(null);
+    setStatusMsg(null);
+    if (!sessionStorage.getItem("hbi_admin_access_token")) return setError("برای ثبت فروش ابتدا با حساب مدیر وارد شوید.");
+    if (saleCart.length === 0) {
+      if (!saleProductId.trim()) return setError("محصول را انتخاب کنید یا به فاکتور اضافه کنید.");
+      if (saleQty < 1) return setError("تعداد نامعتبر است.");
+      if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
+      if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    }
+    setSaleConfirmOpen(true);
+  }
+
+  async function onSaleSubmit() {
     setError(null);
     setStatusMsg(null);
     if (!sessionStorage.getItem("hbi_admin_access_token")) return setError("برای ثبت فروش ابتدا با حساب مدیر وارد شوید.");
     if (!saleProductId.trim()) return setError("محصول را انتخاب کنید.");
     if (saleQty < 1) return setError("تعداد نامعتبر است.");
     if (salePrice == null) return setError("قیمت فروش این محصول در دسترس نیست.");
-    if (saleStock != null && saleQty > saleStock) return setError(`موجودی قابل فروش: ${saleStock}`);
+    if (saleStock != null && saleQty > saleStock) return setError("موجودی قابل فروش: " + String(saleStock));
+    setSaleConfirmOpen(false);
     setSaleBusy(true);
     try {
       const fx = await getCurrentFx();
@@ -774,7 +838,9 @@ export default function NewHomePage() {
         {
           // Customer association is an explicit choice on this sale form, never session carry-over.
           customer_id: saleCustomerId,
-          items: [{ product_id: saleProductId.trim(), quantity: saleQty }],
+          items: (saleCart.length > 0
+            ? saleCart.map((l) => ({ product_id: l.product_id, quantity: l.quantity }))
+            : [{ product_id: saleProductId.trim(), quantity: saleQty }]),
           fx_rate_usd_to_irr: currentFxRate,
         },
         adminToken
@@ -855,7 +921,6 @@ export default function NewHomePage() {
             </div>
           </div>
           <div className="pro-actions" style={{ alignItems: "center", justifyContent: "flex-end" }}>
-            <Link className="pro-btn-secondary" to="/hair/specialist-preview">نمای متخصص رنگ مو</Link>
             {pageView !== "main" ? (
               <button type="button" className="pro-btn-secondary" onClick={() => { setError(null); setReturnToDashboard(false); setReturnToCatalog(false); setPageView("main"); }}>منوی اصلی</button>
             ) : null}
@@ -893,21 +958,19 @@ export default function NewHomePage() {
         ) : null}
 
         {pageView === "main" && (
-          <section className="pro-panel" aria-labelledby="main-menu-title">
-            <h1 id="main-menu-title">فضای کاری مدیر</h1>
-            <p className="pro-lead">یک حوزه را انتخاب کنید. زیرمنوها فقط پس از ورود به همان حوزه نمایش داده می‌شوند.</p>
-            <div className="pro-product-grid">
-              <article className="pro-product-card"><h2>خانه و داشبورد</h2><p className="pro-muted">نمای کلی عملیات و هشدارهای قابل اقدام.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("home")}>بازکردن داشبورد</button></article>
-              <article className="pro-product-card"><h2>مشتریان</h2><p className="pro-muted">پروفایل، جست‌وجو و سابقهٔ خرید مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("customers")}>ورود به مشتریان</button></article>
-              <article className="pro-product-card"><h2>مشاوره</h2><p className="pro-muted">ثبت مسئله، بررسی نیاز و مشاهده پیشنهادهای واجد شرایط.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>ورود به مشاوره</button></article>
-              <article className="pro-product-card"><h2>فروش</h2><p className="pro-muted">ثبت فروش؛ مشاوره پیش‌نیاز فروش مستقیم نیست.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>ورود به فروش</button></article>
-              <article className="pro-product-card"><h2>مدیریت محصولات</h2><p className="pro-muted">فهرست کالاها نقطهٔ شروع است؛ ورود، تکمیل ویژگی‌ها و پروندهٔ همان محصول در یک جریان واحد — جدا از ورود فیزیکی موجودی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>ورود به مدیریت محصولات</button></article>
-              <article className="pro-product-card"><h2>کالا و موجودی</h2><p className="pro-muted">عملیات انبار و گردش موجودی؛ تعریف و تکمیل مشخصات محصول در «مدیریت محصولات» انجام می‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("inventory")}>ورود به کالا و موجودی</button></article>
-              <article className="pro-product-card"><h2>خرید</h2><p className="pro-muted">جریان تأمین و ورود فیزیکی موجودی؛ مشخصات محصول اینجا تعریف نمی‌شود. Stock-In طبق Backend فقط برای محصول تأییدشده مجاز است.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("purchases")}>ورود به خرید</button></article>
-              <article className="pro-product-card"><h2>حسابداری و گزارش‌ها</h2><p className="pro-muted">گزارش فروش و مالی؛ گزارش موجودی و گردش کالا در بخش «کالا و موجودی» قرار دارد.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("reports")}>ورود به حسابداری و گزارش‌ها</button></article>
-              <article className="pro-product-card"><h2>دانشنامه</h2><p className="pro-muted">دسترسی مرکزی به دانش پوست، مو، ادکلن، رنگ مو، آرایش، ابزار و سایر موضوعات.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("encyclopedia")}>ورود به دانشنامه</button></article>
-            </div>
-          </section>
+          <HomeQuickShell
+            dashboardSales={dashboardSales}
+            dashboardSalesMonth={dashboardSalesMonth}
+            dashboardLowStock={dashboardLowStock}
+            dashboardInventory={dashboardInventory}
+            dashboardMovements={dashboardMovements}
+            dashboardLoading={dashboardLoading}
+            dashboardError={dashboardError}
+            detailsOpen={dashboardExpanded}
+            onToggleDetails={() => setDashboardExpanded((v) => !v)}
+            onRefreshDashboard={() => { void refreshDashboard(); }}
+            onOpenSection={(section) => openMainSection(section)}
+          />
         )}
 
         {pageView === "section" && (
@@ -915,29 +978,41 @@ export default function NewHomePage() {
             <div className="pro-section-head">
               <h1 id="section-menu-title">{({
                 customers: "مشتریان", consultation: "مشاوره", sales: "فروش",
-                products: "مدیریت محصولات", inventory: "کالا و موجودی", purchases: "خرید",
+                products: "محصولات (هویت)", inventory: "کالا و موجودی", purchases: "ورود فیزیکی",
                 reports: "حسابداری و گزارش‌ها", home: "خانه و داشبورد", encyclopedia: "دانشنامه", "skin-knowledge": "دانش پوست",
               } as Record<MainSection, string>)[mainSection]}</h1>
             </div>
-            <p className="pro-lead">{mainSection === "skin-knowledge" ? "ویژگی محصولات پوستی و مشکلات پوستی دو مرجع مستقل‌اند؛ رابطهٔ مستند میان آن‌ها فقط از ProductProblemLink موجود پیروی می‌کند. این صفحه صرفاً مسیر دسترسی را سامان می‌دهد و داده‌ها را تکثیر نمی‌کند." : "فقط عملیات مربوط به این حوزه در این صفحه قرار دارد."}</p>
+            <p className="pro-lead">
+              <button type="button" className="pro-btn-secondary" onClick={() => { setPageView("main"); setError(null); }}>بازگشت به منوی اصلی</button>
+              {" "}
+              {mainSection === "skin-knowledge"
+                ? "ویژگی محصولات پوستی و مشکلات پوستی دو مرجع مستقل‌اند؛ رابطهٔ مستند میان آن‌ها فقط از ProductProblemLink موجود پیروی می‌کند."
+                : "فقط عملیات مربوط به این حوزه در این صفحه قرار دارد."}
+            </p>
             <div className="pro-product-grid">
               {mainSection === "customers" ? <>
-                <article className="pro-product-card"><h2>جست‌وجو و سابقه</h2><p className="pro-muted">یافتن مشتری و مشاهدهٔ سابقهٔ خرید.</p><button type="button" className="pro-btn-primary" onClick={() => go("previous")}>بازکردن جست‌وجوی مشتری</button></article>
-                <article className="pro-product-card"><h2>پروفایل مشتری</h2><p className="pro-muted">ثبت یا تکمیل اطلاعات مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => go("profile")}>بازکردن پروفایل مشتری</button></article>
+                <article className="pro-product-card"><h2>جست‌وجوی مشتری</h2><p className="pro-muted">یافتن مشتری با نام و مشاهدهٔ سابقهٔ خرید ثبت‌شده.</p><button type="button" className="pro-btn-primary" onClick={() => go("previous")}>جست‌وجو و سابقه خرید</button></article>
+                <article className="pro-product-card"><h2>پروفایل مشتری</h2><p className="pro-muted">ثبت/ویرایش هویت پایه (نام، موبایل، یادداشت پوست/دغدغه). پرونده کامل گالری به‌تدریج تکمیل می‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => go("profile")}>بازکردن پروفایل</button></article>
               </> : null}
               {mainSection === "consultation" ? <>
+                <article className="pro-product-card"><h2>نمای متخصص رنگ مو</h2><p className="pro-muted">مسیر تخصصی رنگ مو؛ جدا از فرم عمومی پوست.</p><Link to="/hair/specialist-preview" className="pro-btn-secondary">بازکردن نمای متخصص رنگ مو</Link></article>
                 <article className="pro-product-card"><h2>مشاوره جدید</h2><p className="pro-muted">ثبت واقعیت مراجعه و مسئلهٔ مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => go("consult")}>شروع مشاوره</button></article>
                 <article className="pro-product-card"><h2>نتایج مشاوره جاری</h2><p className="pro-muted">مشاهده نتایج تولیدشده در همین نشست؛ تاریخچه و ثبت تصمیم نهایی اپراتور در این مسیر هنوز در دسترس نیست.</p><button type="button" className="pro-btn-primary" onClick={() => go("results")}>مشاهده نتایج همین نشست</button></article>
               </> : null}
-              {mainSection === "sales" ? <article className="pro-product-card"><h2>ثبت فروش مستقیم</h2><p className="pro-muted">ثبت فروش بدون الزام به مشاورهٔ قبلی؛ نمایش آخرین فروش پس از ثبت.</p><button type="button" className="pro-btn-primary" onClick={() => go("sales")}>بازکردن ثبت فروش</button></article> : null}
+              {mainSection === "sales" ? <>
+                <article className="pro-product-card"><h2>فاکتور فروش (صندوق)</h2><p className="pro-muted">صدور فاکتور فروش حضوری؛ طرف‌حساب اختیاری است.</p><button type="button" className="pro-btn-primary" onClick={() => go("sales")}>بازکردن صندوق</button></article>
+                <article className="pro-product-card"><h2>گزارش فروش</h2><p className="pro-muted">خلاصه و گزارش‌های فروش ثبت‌شده.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("reports")}>رفتن به گزارش‌ها</button></article>
+                <article className="pro-product-card"><h2>خرید و موجودی</h2><p className="pro-muted">تأمین و گردش انبار جدا از صندوق فروش است.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("inventory")}>کالا و موجودی</button> <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("purchases")}>خرید</button></article>
+              </> : null}
               {mainSection === "products" ? <>
-                <article className="pro-product-card"><h2>فهرست کالاها</h2><p className="pro-muted">نقطهٔ شروع مدیریت محصول: مشاهدهٔ کالاها و ورود به پرونده یا تکمیل همان محصول. منوی مستقل QA وجود ندارد.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>بازکردن فهرست کالاها</button></article>
-                <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">ایجاد پیش‌نویس کاری (DRAFT) با مشخصات و ویژگی‌های همان محصول؛ موجودی فیزیکی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>شروع ورود محصول</button></article>
+                <article className="pro-product-card"><h2>۱) فهرست کالاها</h2><p className="pro-muted">پرونده هویت محصول. موجودی اینجا نیست.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>فهرست کالاها</button></article>
+                <article className="pro-product-card"><h2>۲) ورود محصول جدید</h2><p className="pro-muted">تعریف هوشمند هویت (پیشنهاد سیستم + تأیید شما).</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>ورود محصول</button></article>
+                <article className="pro-product-card"><h2>۳) سپس ورود به انبار</h2><p className="pro-muted">بعد از تعریف هویت، تعداد را از ورود فیزیکی ثبت کنید.</p><button type="button" className="pro-btn-secondary" onClick={() => openMainSection("purchases")}>ورود فیزیکی</button></article>
               </> : null}
               {mainSection === "inventory" ? <>
-                <article className="pro-product-card"><h2>موجودی کالا</h2><p className="pro-muted">موجودی قابل مشاهده و ارزش‌گذاری‌شده بر پایه آخرین قیمت خرید ثبت‌شده.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">بازکردن گزارش موجودی</Link></article>
-                <article className="pro-product-card"><h2>کمبود موجودی</h2><p className="pro-muted">کالاهایی که مقدار ثبت‌شدهٔ موجودی آن‌ها به آستانهٔ هشدار رسیده است.</p><Link to="/inventory?section=low-stock" className="pro-btn-primary">بازکردن کمبود موجودی</Link></article>
-                <article className="pro-product-card"><h2>گردش کالا</h2><p className="pro-muted">بررسی گردش‌های ثبت‌شدهٔ ورود و خروج کالا.</p><Link to="/inventory?section=stock-flow" className="pro-btn-primary">بازکردن گردش کالا</Link></article>
+                <article className="pro-product-card"><h2>موجودی</h2><p className="pro-muted">تعداد و ارزش فعلی.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">گزارش موجودی</Link></article>
+                <article className="pro-product-card"><h2>کمبود</h2><p className="pro-muted">زیر آستانه هشدار.</p><Link to="/inventory?section=low-stock" className="pro-btn-primary">کمبود موجودی</Link></article>
+                <article className="pro-product-card"><h2>گردش</h2><p className="pro-muted">ورود و خروج ثبت‌شده.</p><Link to="/inventory?section=stock-flow" className="pro-btn-primary">گردش کالا</Link></article>
               </> : null}
               {mainSection === "purchases" ? <article className="pro-product-card"><h2>خرید / ورود موجودی</h2><p className="pro-muted">ثبت خرید و ورود فیزیکی کالا.</p><Link to="/purchase" className="pro-btn-primary">بازکردن خرید و موجودی</Link></article> : null}
               {mainSection === "reports" ? <>
@@ -966,160 +1041,18 @@ export default function NewHomePage() {
 
         {pageView === "content" && active === "home" && (
           <section className="pro-panel">
-            <h1>صفحه اول (داشبورد) - نمای کلی</h1>
-            <p className="pro-lead">میانبرهای عملیات در اولویت‌اند. خلاصه‌ها و هشدارها فقط از دادهٔ زندهٔ API مدیریتی خوانده می‌شوند؛ عدد ساختگی نمایش داده نمی‌شود.</p>
-
-            {/* وضعیت عملیات - KPI cards matching diagram */}
-            <section aria-labelledby="dashboard-kpi-title">
-              <div className="pro-section-head">
-                <h2 id="dashboard-kpi-title">وضعیت عملیات</h2>
-                <button type="button" className="pro-btn-secondary" onClick={() => void refreshDashboard()} disabled={dashboardLoading}>
-                  {dashboardLoading ? "در حال دریافت…" : "نوسازی داده‌ها"}
-                </button>
-              </div>
-              {dashboardError && <p className="pro-error" role="status">{dashboardError}</p>}
-              <div className="pro-product-grid">
-                <article className="pro-product-card">
-                  <h3>فروش امروز</h3>
-                  <p className="pro-summary">
-                    {dashboardSales ? dashboardSales.revenue_toman.toLocaleString("fa-IR") : "—"}{" "}
-                    <span className="pro-muted">تومان</span>
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardSales ? `${dashboardSales.sale_count.toLocaleString("fa-IR")} تراکنش` : "دادهٔ فروش در دسترس نیست."}
-                  </p>
-                </article>
-                <article className="pro-product-card">
-                  <h3>فروش این ماه</h3>
-                  <p className="pro-summary">
-                    {dashboardSalesMonth ? dashboardSalesMonth.revenue_toman.toLocaleString("fa-IR") : "—"}{" "}
-                    <span className="pro-muted">تومان</span>
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardSalesMonth ? `${dashboardSalesMonth.sale_count.toLocaleString("fa-IR")} تراکنش` : "دادهٔ فروش ماهانه در دسترس نیست."}
-                  </p>
-                </article>
-                <article className="pro-product-card">
-                  <h3>موجودی کم</h3>
-                  <p className="pro-summary">
-                    {dashboardLowStock ? dashboardLowStock.length.toLocaleString("fa-IR") : "—"}{" "}
-                    <span className="pro-muted">کالا</span>
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardLowStock === null
-                      ? "گزارش موجودی کم در دسترس نیست."
-                      : dashboardLowStock.length === 0
-                        ? "طبق آستانهٔ ۵ موردی ثبت نشده است."
-                        : "قلم با موجودی ≤ ۵"}
-                  </p>
-                </article>
-                <article className="pro-product-card">
-                  <h3>ردیف موجودی</h3>
-                  <p className="pro-summary">
-                    {dashboardInventory ? dashboardInventory.length.toLocaleString("fa-IR") : "—"}
-                  </p>
-                  <p className="pro-muted">
-                    {dashboardInventory ? "بر اساس گزارش موجودی فعلی." : "دادهٔ موجودی در دسترس نیست."}
-                  </p>
-                </article>
-              </div>
-            </section>
-
-            {/* میانبرهای عملیات سریع */}
-            <section aria-labelledby="dashboard-actions-title" style={{ marginTop: "1.5rem" }}>
-              <h2 id="dashboard-actions-title">میانبرهای عملیات سریع</h2>
-              <div className="pro-product-grid">
-                <article className="pro-product-card">
-                  <h3>ثبت فروش مستقیم</h3>
-                  <p className="pro-muted">ثبت فروش مستقل از مشاوره.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("sales"); }}>ثبت فروش</button>
-                </article>
-                <article className="pro-product-card">
-                  <h3>مشاوره جدید</h3>
-                  <p className="pro-muted">ثبت مسئله و بررسی نیاز مشتری.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("consult"); }}>شروع مشاوره</button>
-                </article>
-                <article className="pro-product-card">
-                  <h3>ثبت مشتری جدید</h3>
-                  <p className="pro-muted">ایجاد پروفایل مشتری.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); startNewCustomer(); }}>مشتری جدید</button>
-                </article>
-                <article className="pro-product-card">
-                  <h3>ثبت خرید / ورود کالا</h3>
-                  <p className="pro-muted">ورود فیزیکی موجودی.</p>
-                  <Link to="/purchase" className="pro-btn-primary">بازکردن خرید</Link>
-                </article>
-              </div>
-            </section>
-
-            {/* نیازمند توجه */}
-            <section aria-labelledby="dashboard-alerts-title" style={{ marginTop: "1.5rem" }}>
-              <h2 id="dashboard-alerts-title">نیازمند توجه</h2>
-              <div className="pro-product-card">
-                <ul className="pro-ol" style={{ marginBottom: "0.75rem" }}>
-                  {dashboardLowStock && dashboardLowStock.length > 0 ? (
-                    <li>{dashboardLowStock.length.toLocaleString("fa-IR")} کالای با موجودی کم (≤ ۵)</li>
-                  ) : (
-                    <li className="pro-muted">کالای با موجودی کم ثبت نشده است.</li>
-                  )}
-                  <li className="pro-muted">مشاوره‌های ناتمام و محصولات در انتظار QA در این نسخه عددگذاری نشده‌اند (API تجمیعی تأییدشده هنوز موجود نیست).</li>
-                </ul>
-                {dashboardLowStock && dashboardLowStock.length > 0 ? (
-                  <Link to="/inventory?section=low-stock" className="pro-btn-primary">بازکردن کمبود موجودی</Link>
-                ) : null}
-              </div>
-            </section>
-
-            {/* فعالیت‌های اخیر */}
-            <section aria-labelledby="dashboard-activity-title" style={{ marginTop: "1.5rem" }}>
-              <h2 id="dashboard-activity-title">فعالیت‌های اخیر</h2>
-              <div className="pro-product-card">
-                {dashboardMovements === null ? (
-                  <p className="pro-muted">گردش اخیر در دسترس نیست؛ گزارش گردش کالا را در بخش «کالا و موجودی» بررسی کنید.</p>
-                ) : dashboardMovements.length === 0 ? (
-                  <p className="pro-muted">گردشی برای نمایش ثبت نشده است.</p>
-                ) : (
-                  <div style={{ overflowX: "auto" }}>
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.92rem" }}>
-                      <thead>
-                        <tr style={{ textAlign: "right", borderBottom: "1px solid #dce2eb" }}>
-                          <th style={{ padding: "6px 8px" }}>نوع</th>
-                          <th style={{ padding: "6px 8px" }}>عنوان</th>
-                          <th style={{ padding: "6px 8px" }}>تاریخ</th>
-                          <th style={{ padding: "6px 8px" }}>وضعیت</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {dashboardMovements.map((movement) => (
-                          <tr key={movement.movement_id} style={{ borderBottom: "1px solid #eef1f6" }}>
-                            <td style={{ padding: "6px 8px" }}>{movement.movement_type || "گردش"}</td>
-                            <td style={{ padding: "6px 8px" }}>
-                              {movement.product_id} · تغییر {movement.quantity_delta?.toLocaleString("fa-IR")}
-                            </td>
-                            <td style={{ padding: "6px 8px" }}>
-                              {movement.created_at ? new Date(movement.created_at).toLocaleDateString("fa-IR") : "—"}
-                            </td>
-                            <td style={{ padding: "6px 8px" }}>
-                              موجودی پس از: {movement.quantity_after?.toLocaleString("fa-IR") ?? "—"}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <div style={{ marginTop: "0.75rem" }}>
-                  <Link to="/inventory?section=stock-flow" className="pro-btn-secondary">مشاهده همه گردش‌ها</Link>
-                </div>
-              </div>
-            </section>
+            <h1>داشبورد در صفحه اول ادغام شده</h1>
+            <p className="pro-lead">خلاصه عملیات و جزئیات در مرکز عملیات روزانه است؛ صفحه جداگانه حذف شده است.</p>
+            <button type="button" className="pro-btn-primary" onClick={() => { setDashboardExpanded(true); setPageView("main"); setActive("home"); }}>
+              بازگشت به مرکز عملیات
+            </button>
           </section>
         )}
 
         {pageView === "content" && active === "previous" && (
           <section className="pro-panel">
-            <h1>مشتری قبلی / جست‌وجو</h1>
-            <p className="pro-lead">مشتری را پیدا کنید، سابقه او را بارگذاری کنید و سپس مشکل امروز را در یک پرونده جدید ثبت کنید.</p>
+            <h1>جست‌وجو و سابقه مشتری</h1>
+            <p className="pro-lead">با نام خانوادگی یا موبایل پیدا کنید. پس از انتخاب، سابقه خرید بارگذاری می‌شود و می‌توانید به پروفایل یا صندوق بروید.</p>
             <form className="pro-actions" onSubmit={(e) => { e.preventDefault(); void searchPreviousCustomers(); }}>
               <input
                 className="pro-input"
@@ -1141,7 +1074,7 @@ export default function NewHomePage() {
                       <h3>{sale.sale_id}</h3>
                       {(sale.items ?? []).map((item) => (
                         <p key={item.sale_item_id} className="pro-muted">
-                          محصول: {item.product_id} · تعداد: {item.quantity} · Recommendation: {item.recommendation_id ?? "—"}
+                          کالا: {item.product_id} · تعداد: {item.quantity}
                         </p>
                       ))}
                     </article>
@@ -1157,14 +1090,18 @@ export default function NewHomePage() {
                     <p className="pro-muted">{customer.mobile ?? "موبایل ثبت نشده"}</p>
                     <p className="pro-muted">{customer.concerns ?? "سابقه دغدغه ثبت نشده"}</p>
                     <button type="button" className="pro-btn-primary" onClick={() => void selectPreviousCustomer(customer)} disabled={busy}>
-                      انتخاب مشتری
+                      انتخاب و بارگذاری سابقه
                     </button>
                   </article>
                 ))}
               </div>
             ) : customerSearch.trim() && !customerSearchBusy && !error ? (
-              <div className="pro-empty" role="status"><strong>مشتری مطابق این جست‌وجو پیدا نشد.</strong></div>
+              <div className="pro-empty" role="status"><strong>مشتری مطابق این جست‌وجو پیدا نشد.</strong><p className="pro-muted">می‌توانید از پروفایل مشتری جدید بسازید یا فروش بدون طرف‌حساب ثبت کنید.</p></div>
             ) : null}
+            <div className="pro-actions" style={{ marginTop: "1rem" }}>
+              <button type="button" className="pro-btn-secondary" onClick={() => go("profile")}>پروفایل / مشتری جدید</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => go("sales")}>رفتن به صندوق فروش</button>
+            </div>
           </section>
         )}
 
@@ -1179,7 +1116,7 @@ export default function NewHomePage() {
                       <h3>{sale.sale_id}</h3>
                       {(sale.items ?? []).map((item) => (
                         <p key={item.sale_item_id} className="pro-muted">
-                          محصول: {item.product_id} · تعداد: {item.quantity} · Recommendation: {item.recommendation_id ?? "—"}
+                          کالا: {item.product_id} · تعداد: {item.quantity}
                         </p>
                       ))}
                     </article>
@@ -1290,41 +1227,79 @@ export default function NewHomePage() {
             <div className="pro-panel-head">
               <div>
                 <h1>پروفایل مشتری</h1>
-                <p className="pro-lead">این پروفایل برای مشاوره و پرونده فعال است؛ اتصال مشتری به فروش فقط با انتخاب صریح در فرم فروش انجام می‌شود.</p>
+                <p className="pro-lead">ثبت هویت پایه و یادداشت گالری. فروش به پروفایل اجباری نیست؛ سابقه خرید پس از انتخاب مشتری در «جست‌وجو» دیده می‌شود.</p>
               </div>
               <button type="button" className="pro-btn-secondary" onClick={startNewCustomer}>مشتری جدید</button>
             </div>
+
             <fieldset className="pro-fieldset">
-              <legend>اطلاعات مشتری فعال</legend>
+              <legend>۱) هویت</legend>
               <div className="pro-grid-2">
-                <div><label className="pro-label" htmlFor="profile-name">نام خانوادگی *</label><input id="profile-name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-                <div><label className="pro-label" htmlFor="profile-mobile">موبایل *</label><input id="profile-mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" /></div>
+                <div>
+                  <label className="pro-label" htmlFor="profile-name">نام خانوادگی *</label>
+                  <input id="profile-name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="نام خانوادگی" />
+                </div>
+                <div>
+                  <label className="pro-label" htmlFor="profile-mobile">موبایل *</label>
+                  <input id="profile-mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" />
+                </div>
+              </div>
+              <p className="pro-muted" style={{ marginTop: "0.5rem" }}>شناسه مشتری: {customerId ?? "پس از ذخیره صادر می‌شود"}</p>
+            </fieldset>
+
+            <fieldset className="pro-fieldset">
+              <legend>۲) پوست و دغدغه (اختیاری)</legend>
+              <div className="pro-checks pro-checks-inline">
+                {SKIN_TYPES.map((item) => (
+                  <label key={item} className="pro-check">
+                    <input type="checkbox" checked={skin.includes(item)} onChange={() => toggleSkin(item)} />
+                    <span>{item}</span>
+                  </label>
+                ))}
+              </div>
+              <div className="pro-checks pro-checks-inline" style={{ marginTop: "0.75rem" }}>
+                {CONCERNS.map((item) => (
+                  <label key={item} className="pro-check">
+                    <input type="checkbox" checked={concerns.includes(item)} onChange={() => toggleConcern(item)} />
+                    <span>{item}</span>
+                  </label>
+                ))}
+              </div>
+              <div style={{ marginTop: "0.75rem" }}>
+                <label className="pro-label" htmlFor="profile-note">یادداشت اپراتور</label>
+                <textarea id="profile-note" className="pro-input" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="حساسیت، ترجیح، نکته مراجعه…" />
               </div>
             </fieldset>
-            <dl className="pro-dl">
-              <div>
-                <dt>مشتری</dt>
-                <dd>{customerId ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>پرونده</dt>
-                <dd>{caseId ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>توکن</dt>
-                <dd>{token ? "فعال" : "ندارد"}</dd>
-              </div>
-              <div>
-                <dt>concerns</dt>
-                <dd>{sessionStorage.getItem("hbi_concerns") ?? "—"}</dd>
-              </div>
-            </dl>
+
+            <fieldset className="pro-fieldset">
+              <legend>۳) سابقه خرید در این نشست</legend>
+              {purchaseHistory.length > 0 ? (
+                <div className="pro-product-grid">
+                  {purchaseHistory.map((sale) => (
+                    <article key={sale.sale_id} className="pro-product-card">
+                      <h3>{sale.sale_id}</h3>
+                      <p className="pro-muted">{Number((sale as { total_amount_toman?: number }).total_amount_toman ?? 0).toLocaleString("fa-IR")} تومان</p>
+                      {(sale.items ?? []).map((item) => (
+                        <p key={item.sale_item_id} className="pro-muted">
+                          {item.product_id} × {item.quantity}
+                        </p>
+                      ))}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="pro-muted">سابقه‌ای در این نشست بارگذاری نشده. از «جست‌وجو و سابقه خرید» مشتری را انتخاب کنید.</p>
+              )}
+            </fieldset>
+
             <div className="pro-actions">
               <button type="button" className="pro-btn-primary" disabled={profileSaving} onClick={() => void saveActiveProfile()}>
-                {profileSaving ? "در حال ذخیره…" : "ذخیره پروفایل مشتری"}
+                {profileSaving ? "در حال ذخیره…" : "ذخیره پروفایل"}
               </button>
-              <button type="button" className="pro-btn-secondary" disabled={!customerId || profileSaving} onClick={() => go("consult")}>{customerId ? "مشاوره همین مشتری" : "ابتدا مشتری را ذخیره کنید"}</button>
-              <button type="button" className="pro-btn-secondary" onClick={clearSession}>مشتری جدید</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => go("previous")}>جست‌وجو و سابقه</button>
+              <button type="button" className="pro-btn-secondary" disabled={!customerId || profileSaving} onClick={() => go("consult")}>
+                {customerId ? "مشاوره همین مشتری" : "ابتدا ذخیره کنید"}
+              </button>
             </div>
           </section>
         )}
@@ -1488,9 +1463,9 @@ export default function NewHomePage() {
 
         {pageView === "content" && active === "sales" && (
           <section className="pro-panel" id="sales">
-            <h1>ثبت فروش</h1>
-            <p className="pro-lead">الگوی صندوق فروش: ابتدا کالا و مبلغ. مشتری اجباری نیست — فروش حضوری بدون طرف‌حساب مجاز است.</p>
-            <form className="pro-form" onSubmit={onSaleSubmit}>
+            <h1>فاکتور فروش (صندوق)</h1>
+            <p className="pro-lead">صدور فاکتور فروش حضوری مانند صندوق فروشگاهی: کالا و مبلغ اول؛ طرف‌حساب اختیاری است و به مشاوره وصل نیست.</p>
+            <form className="pro-form" onSubmit={requestSaleConfirm}>
                 <fieldset className="pro-fieldset">
                   <legend>اقلام فاکتور</legend>
                   <label className="pro-label" htmlFor="sale-product">محصول</label>
@@ -1574,8 +1549,25 @@ export default function NewHomePage() {
                 </fieldset>
 
                 <div className="pro-actions">
+                  <button type="button" className="pro-btn-secondary" disabled={saleBusy} onClick={addSaleLineToCart}>افزودن به فاکتور</button>
+                </div>
+                {saleCart.length > 0 ? (
+                  <div className="pro-product-card" style={{ marginTop: "0.75rem" }}>
+                    <h3>اقلام فاکتور ({saleCart.length.toLocaleString("fa-IR")})</h3>
+                    <ul className="pro-ol">
+                      {saleCart.map((l) => (
+                        <li key={l.product_id}>{l.label} × {l.quantity.toLocaleString("fa-IR")} = {(l.quantity * l.unit_price_toman).toLocaleString("fa-IR")} تومان
+                          {" "}
+                          <button type="button" className="pro-btn-secondary" onClick={() => setSaleCart((prev) => prev.filter((x) => x.product_id !== l.product_id))}>حذف</button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="pro-summary">جمع اقلام: {saleCart.reduce((s, l) => s + l.quantity * l.unit_price_toman, 0).toLocaleString("fa-IR")} تومان</p>
+                  </div>
+                ) : null}
+                <div className="pro-actions">
                   <button type="submit" className="pro-btn-primary" disabled={saleBusy}>
-                    {saleBusy ? "در حال ثبت…" : "ثبت فروش"}
+                    {saleBusy ? "در حال ثبت…" : "پیش‌نمایش فاکتور"}
                   </button>
                   <button type="button" className="pro-btn-secondary" onClick={() => void refreshSalesTotal()}>
                     بروزرسانی جمع
@@ -1583,17 +1575,33 @@ export default function NewHomePage() {
                 </div>
                 <p className="pro-muted">جمع فروش نشست: {totalSales === null ? "—" : totalSales.toLocaleString("fa-IR")}</p>
             </form>
-            {lastSale && (
-              <div className="pro-rec-card" style={{ marginTop: "1rem" }}>
-                <div className="pro-rec-rank">✓</div>
-                <div>
-                  <h3>آخرین فروش</h3>
-                  <p className="pro-muted">
-                    {String(lastSale.sale_id ?? "—")} · {Number(lastSale.total_amount_toman ?? 0).toLocaleString("fa-IR")} تومان
-                  </p>
+            {saleConfirmOpen ? (
+              <div className="pro-product-card" style={{ marginTop: "1rem" }} role="dialog" aria-label="پیش‌نمایش فاکتور">
+                <h3>پیش‌نمایش فاکتور — تأیید قبل از ثبت</h3>
+                <p className="pro-muted">پس از تأیید، فروش ثبت و موجودی کسر می‌شود.</p>
+                <p className="pro-muted">{saleCart.length > 0
+                  ? (saleCart.length.toLocaleString("fa-IR") + " قلم · جمع " + saleCart.reduce((s, l) => s + l.quantity * l.unit_price_toman, 0).toLocaleString("fa-IR") + " تومان")
+                  : ("کالا: " + saleProductId + " · تعداد: " + saleQty.toLocaleString("fa-IR") + " · جمع: " + (salePrice == null ? "—" : (saleQty * salePrice).toLocaleString("fa-IR")) + " تومان")}</p>
+                <p className="pro-muted">طرف‌حساب: {saleCustomerLabel ?? "فروش حضوری بدون طرف‌حساب"}</p>
+                <div className="pro-actions">
+                  <button type="button" className="pro-btn-primary" disabled={saleBusy} onClick={() => void onSaleSubmit()}>{saleBusy ? "در حال ثبت…" : "تأیید و ثبت قطعی"}</button>
+                  <button type="button" className="pro-btn-secondary" disabled={saleBusy} onClick={() => setSaleConfirmOpen(false)}>انصراف</button>
                 </div>
               </div>
+            ) : null}
+            {lastSale && (
+              <div className="pro-product-card" style={{ marginTop: "1rem" }}>
+                <h3>رسید آخرین فاکتور</h3>
+                <p className="pro-summary">{String(lastSale.sale_id ?? "—")}</p>
+                <p className="pro-muted">مبلغ: {Number(lastSale.total_amount_toman ?? 0).toLocaleString("fa-IR")} تومان</p>
+                <p className="pro-muted">طرف‌حساب: {saleCustomerLabel ?? "فروش حضوری بدون طرف‌حساب"}</p>
+              </div>
             )}
+            <div className="pro-actions" style={{ marginTop: "1rem" }}>
+              <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("customers")}>مشتریان</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("reports")}>گزارش فروش</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => openMainSection("inventory")}>موجودی</button>
+            </div>
           </section>
         )}
 

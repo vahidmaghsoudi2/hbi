@@ -15,6 +15,7 @@ import type {
   ProductDTO,
   ProductUpdateRequest,
 } from "../types/api";
+import { getProductLineOptions, getTemplatesForLine } from "../config/productTaxonomy";
 
 type Props = {
   token?: string | null;
@@ -24,14 +25,8 @@ type Props = {
   onCancelEdit?: () => void;
 };
 
-/** Product Line V1 — operator classification only; never inferred from text/category/AI. */
-const PRODUCT_LINE_OPTIONS = [
-  { value: "SKIN", label: "پوست (SKIN)" },
-  { value: "HAIR", label: "مو (HAIR)" },
-  { value: "BEAUTY", label: "زیبایی (BEAUTY)" },
-  { value: "TOOLS", label: "ابزار (TOOLS)" },
-  { value: "OTHER", label: "متفرقه (OTHER)" },
-] as const;
+/** Product lines from taxonomy config — operator classification only; never inferred. */
+const PRODUCT_LINE_OPTIONS = getProductLineOptions();
 
 const SKIN_TEMPLATES = [
   ["HYDRATING_MOISTURIZER", "آبرسان / مرطوب‌کننده", ["فرم محصول (سرم / ژل / کرم / لوسیون / امولسیون / نامشخص)", "بافت", "حس پوستی اعلام‌شده", "روز / شب / هر دو طبق منبع", "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)", "مواد جاذب رطوبت اعلام‌شده (مثل هیالورونیک اسید، فقط با منبع)", "مواد نرم‌کننده اعلام‌شده (فقط با منبع)", "مواد کاهنده تبخیر آب اعلام‌شده (فقط با منبع)", "نقش ترکیبات در حفظ رطوبت (تفسیر علمی با منبع مستقل)", "فهرست INCI کامل یا جزئی و نسخه/بازار", "عطر / الکل طبق INCI همین نسخه"]],
@@ -167,9 +162,9 @@ const EMPTY: Draft = {
   brand: "",
   product_name: "",
   product_line: "",
-  variant: "clear",
-  size_value: 50,
-  size_unit: "ml",
+  variant: "",
+  size_value: 0,
+  size_unit: "",
   spf: "",
   category: "",
   barcode_gtin: "",
@@ -349,9 +344,9 @@ function fromProduct(p: ProductDTO): Draft {
     brand: p.brand || "",
     product_name: p.product_name || "",
     product_line: typeof lineRaw === "string" ? lineRaw : "",
-    variant: String(p.variant ?? "clear"),
-    size_value: Number(p.size_value ?? 50),
-    size_unit: String(p.size_unit ?? "ml"),
+    variant: String(p.variant ?? ""),
+    size_value: Number(p.size_value ?? 0),
+    size_unit: String(p.size_unit ?? ""),
     spf: "",
     category: "",
     barcode_gtin: String((p as { barcode_gtin?: string }).barcode_gtin ?? ""),
@@ -802,7 +797,7 @@ export default function ProductIntakePanel({
           product_name: draft.product_name.trim(),
           variant: draft.variant || null,
           size_value: draft.size_value,
-          size_unit: draft.size_unit || "ml",
+          size_unit: draft.size_unit || null,
           barcode_gtin: draft.barcode_gtin || null,
           market_region: draft.market_region || null,
           packaging_version: draft.packaging_version || null,
@@ -843,7 +838,7 @@ export default function ProductIntakePanel({
           product_line: draft.product_line.trim().toUpperCase(),
           variant: draft.variant || null,
           size_value: draft.size_value,
-          size_unit: draft.size_unit || "ml",
+          size_unit: draft.size_unit || null,
           barcode_gtin: draft.barcode_gtin || null,
           market_region: draft.market_region || null,
           packaging_version: draft.packaging_version || null,
@@ -923,7 +918,7 @@ export default function ProductIntakePanel({
       )}
 
       <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
-        <legend>۲) فیلدهای پروتکل (قابل ویرایش قبل از ذخیره)</legend>
+        <legend>ورود محصول — ۲) فیلدهای پروتکل (قابل ویرایش قبل از ذخیره)</legend>
         <div className="pro-grid-2">
           {!editing && (
             <div style={{ gridColumn: "1 / -1" }}>
@@ -950,7 +945,7 @@ export default function ProductIntakePanel({
               id="product-line-select"
               className="pro-input"
               value={draft.product_line}
-              onChange={(e) => { setField("product_line", e.target.value); if (e.target.value !== "SKIN") setSkinTemplate(""); }}
+              onChange={(e) => { setField("product_line", e.target.value); setSkinTemplate(""); }}
               required={!editing}
             >
               <option value="">— انتخاب لاین —</option>
@@ -961,8 +956,7 @@ export default function ProductIntakePanel({
               ))}
             </select>
             <p className="pro-lead" style={{ marginTop: "0.25rem", fontSize: "0.85rem" }}>
-              انتخاب صریح اپراتور؛ از متن، برند، دسته یا پیشنهاد هوشمند استخراج نمی‌شود.
-              در ویرایش، فقط در صورت تغییر واقعی لاین به سرور ارسال می‌شود.
+              لاین و قالب را خودتان انتخاب کنید. تکمیل هوشمند فقط پیشنهاد می‌دهد؛ تأیید نهایی با شماست.
             </p>
           </div>
           <div>
@@ -1030,24 +1024,29 @@ export default function ProductIntakePanel({
         </div>
       </fieldset>
 
-      {draft.product_line === "SKIN" && (
+      {draft.product_line && getTemplatesForLine(draft.product_line).length > 0 && (
         <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
-          <legend>۳) قالب ثابت محصول پوست (V1)</legend>
+          <legend>۳) قالب / زیرگروه محصول</legend>
           <p className="pro-lead">
             این مسیر فقط برای هفت محصول موجودِ ماتریس فعال است. هر باکسِ پرشده با منبع به‌صورت پیش‌نویس پژوهشی ثبت می‌شود؛
             فقط باکس‌هایی که نگاشت معنایی معتبر دارند field می‌گیرند. «سایر ویژگی‌ها» با field خالی و claim_type=UNKNOWN ذخیره می‌شود.
             این مسیر محصول نمی‌سازد و QA را تأیید نمی‌کند.
           </p>
-          <label className="pro-label" htmlFor="skin-template">قالب محصول پوست</label>
-          <select id="skin-template" className="pro-input" value={isApprovedSevenProduct ? selectedSkinTemplate : skinTemplate} onChange={(e) => setSkinTemplate(e.target.value)} disabled={isApprovedSevenProduct}>
+          <label className="pro-label" htmlFor="form-template">قالب محصول</label>
+          <select id="form-template" className="pro-input" value={draft.product_line === "SKIN" && isApprovedSevenProduct ? selectedSkinTemplate : skinTemplate} onChange={(e) => setSkinTemplate(e.target.value)} disabled={draft.product_line === "SKIN" && isApprovedSevenProduct}>
             <option value="">— انتخاب قالب —</option>
-            {SKIN_TEMPLATES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            {getTemplatesForLine(draft.product_line).map((t) => (
+              <option key={t.code} value={t.code}>{t.labelFa}</option>
+            ))}
           </select>
-          {isApprovedSevenProduct && (
-            <p className="pro-lead">قالب این محصول از ماتریس مصوب هفت محصول تعیین شده است؛ برای جلوگیری از ثبت در قالب اشتباه، انتخاب قالب قفل است.</p>
+          {draft.product_line === "SKIN" && isApprovedSevenProduct && (
+            <p className="pro-lead">قالب این محصول از ماتریس مصوب هفت محصول تعیین شده و قفل است.</p>
           )}
-          {!isApprovedSevenProduct && (
-            <p className="pro-lead">ثبت باکس‌های این مسیر فعلاً فقط برای هفت شناسهٔ مصوب فعال است.</p>
+          {draft.product_line === "SKIN" && !isApprovedSevenProduct && (
+            <p className="pro-lead">ثبت باکس‌های Evidence پوست فعلاً فقط برای هفت شناسهٔ مصوب فعال است.</p>
+          )}
+          {draft.product_line !== "SKIN" && (
+            <p className="pro-lead">با انتخاب قالب، زیرگروه این لاین مشخص می‌شود. باکس‌های تخصصی لاین‌های غیرپوست به‌تدریج اضافه می‌شوند.</p>
           )}
 
           <div className="pro-grid-2" style={{ marginTop: "0.75rem" }}>

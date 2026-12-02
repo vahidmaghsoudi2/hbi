@@ -3,12 +3,16 @@ chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 
 REM ============================================================
-REM HBI — Single Entry Launcher
-REM Desktop shortcut -> this file -> GitHub sync -> Home
+REM HBI — Single Entry Launcher (Desktop icon -> Home)
+REM Always syncs the pinned homepage review branch, then opens Home.
+REM Pin file: scripts\hbi-home-branch.txt
 REM ============================================================
 
 set "SCRIPT_DIR=%~dp0"
 for %%I in ("%SCRIPT_DIR%..") do set "ROOT=%%~fI"
+set "PIN_FILE=%SCRIPT_DIR%hbi-home-branch.txt"
+set "HOME_BRANCH=agent/grok/homepage-hp05-close-hp06-start/20261127"
+set "HOME_URL=http://127.0.0.1:5173/"
 
 echo.
 echo  ========================================
@@ -51,13 +55,23 @@ if errorlevel 1 (
   exit /b 1
 )
 
+REM Read pinned homepage branch (one line). Fallback to default above.
+if exist "%PIN_FILE%" (
+  set /p HOME_BRANCH=<"%PIN_FILE%"
+  for /f "tokens=* delims= " %%A in ("!HOME_BRANCH!") do set "HOME_BRANCH=%%A"
+)
+if not defined HOME_BRANCH set "HOME_BRANCH=agent/grok/homepage-hp05-close-hp06-start/20261127"
+
+echo   برنچ هوم‌پیج: !HOME_BRANCH!
+echo.
+
 REM ------------------------------------------------------------
-REM 1) محافظت از تغییرات محلی
+REM 1) محافظت از تغییرات محلی tracked
 REM ------------------------------------------------------------
 git -C "%ROOT%" diff --quiet
 if errorlevel 1 (
   echo [توقف] تغییرات محلی ثبت‌نشده وجود دارد.
-  echo ابتدا وضعیت Git را بررسی کنید.
+  echo ابتدا commit/stash کنید یا git status را بررسی کنید.
   pause
   exit /b 1
 )
@@ -82,44 +96,31 @@ if errorlevel 1 (
 )
 
 REM ------------------------------------------------------------
-REM 3) انتخاب نسخه اجرا
+REM 3) همیشه برنچ پین‌شده هوم‌پیج
 REM ------------------------------------------------------------
-set "TARGET_REF="
-
-git -C "%ROOT%" merge-base --is-ancestor HEAD origin/master
-if not errorlevel 1 (
-  set "TARGET_REF=origin/master"
-  goto :sync
-)
-
-for /f "delims=" %%B in ('git -C "%ROOT%" symbolic-ref --short -q HEAD 2^>nul') do set "CURRENT_BRANCH=%%B"
-if defined CURRENT_BRANCH (
-  git -C "%ROOT%" show-ref --verify --quiet "refs/remotes/origin/!CURRENT_BRANCH!"
-  if not errorlevel 1 set "TARGET_REF=origin/!CURRENT_BRANCH!"
-)
-
-if defined TARGET_REF goto :sync
-
-for /f "delims=" %%B in ('git -C "%ROOT%" branch -r --contains HEAD 2^>nul ^| findstr /R /C:"origin/"') do (
-  if not defined TARGET_REF set "TARGET_REF=%%B"
-)
-
-if not defined TARGET_REF (
-  echo [خطا] نسخه قابل‌تشخیص برای همگام‌سازی پیدا نشد.
-  pause
-  exit /b 1
-)
-
-set "TARGET_REF=%TARGET_REF: =%"
-
-:sync
-echo [۲/۵] همگام‌سازی با %TARGET_REF%...
-git -C "%ROOT%" checkout --detach "%TARGET_REF%"
+git -C "%ROOT%" show-ref --verify --quiet "refs/remotes/origin/!HOME_BRANCH!"
 if errorlevel 1 (
-  echo [خطا] همگام‌سازی فایل‌های پروژه ناموفق بود.
+  echo [خطا] برنچ origin/!HOME_BRANCH! روی GitHub پیدا نشد.
+  echo فایل scripts\hbi-home-branch.txt را بررسی کنید.
   pause
   exit /b 1
 )
+
+echo [۲/۵] همگام‌سازی با origin/!HOME_BRANCH! ...
+git -C "%ROOT%" checkout -B "!HOME_BRANCH!" "origin/!HOME_BRANCH!"
+if errorlevel 1 (
+  echo [خطا] checkout برنچ هوم‌پیج ناموفق بود.
+  pause
+  exit /b 1
+)
+
+git -C "%ROOT%" pull --ff-only origin "!HOME_BRANCH!"
+if errorlevel 1 (
+  echo [هشدار] pull --ff-only ناموفق بود؛ ادامه با وضعیت checkout شده.
+)
+
+for /f "delims=" %%H in ('git -C "%ROOT%" rev-parse --short HEAD 2^>nul') do set "HEAD_SHA=%%H"
+echo   HEAD: !HEAD_SHA!
 
 REM ------------------------------------------------------------
 REM 4) وابستگی Frontend
@@ -140,10 +141,8 @@ if not exist "%ROOT%\frontend\node_modules\" (
 )
 
 REM ------------------------------------------------------------
-REM 5) Backend + Frontend + readiness + browser
+REM 5) توقف نمونه‌های قبلی روی پورت‌ها (اختیاری، نرم)
 REM ------------------------------------------------------------
-set "HOME_URL=http://127.0.0.1:5173/"
-
 echo [۴/۵] اجرای Backend روی 8000...
 start "HBI-Backend" /D "%ROOT%" cmd /k "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
 
@@ -154,8 +153,7 @@ echo.
 echo  در انتظار آماده‌شدن Home روی %HOME_URL% ...
 
 set "READY=0"
-for /L %%N in (1,1,45) do (
-  REM Prefer explicit exit code check with delayed expansion (FOR-block safe).
+for /L %%N in (1,1,60) do (
   curl.exe --noproxy "*" --silent --show-error --connect-timeout 1 --max-time 2 --output NUL --write-out "%%{http_code}" http://127.0.0.1:5173/ > "%TEMP%\hbi_home_code.txt" 2>NUL
   set "CODE="
   set /p CODE=<"%TEMP%\hbi_home_code.txt"
@@ -169,14 +167,12 @@ for /L %%N in (1,1,45) do (
 
 :open_browser
 if "!READY!"=="1" (
-  echo باز کردن مرورگر...
+  echo باز کردن مرورگر روی هوم‌پیج...
 ) else (
-  echo [هشدار] curl در ۴۵ ثانیه کد ۲۰۰ نگرفت؛ Backend/Vite را در پنجره‌های جدا ببینید.
-  echo مرورگر را به‌هرحال باز می‌کنیم تا مسیر دستی هم در دسترس باشد.
+  echo [هشدار] در ۶۰ ثانیه کد ۲۰۰ گرفته نشد؛ مرورگر را باز می‌کنیم.
+  echo پنجره‌های HBI-Backend و HBI-Frontend را بررسی کنید.
 )
 
-REM Always open browser — do NOT hard-fail if readiness probe is flaky.
-REM Avoid labels inside IF blocks (invalid Batch structure).
 if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" (
   start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" "%HOME_URL%"
   goto :done
@@ -194,10 +190,11 @@ start "" "%HOME_URL%"
 :done
 echo.
 echo  ========================================
-echo   HBI راه‌اندازی شد.
-echo   نسخه اجرا: %TARGET_REF%
+echo   HBI هوم‌پیج راه‌اندازی شد.
+echo   برنچ: !HOME_BRANCH!
+echo   HEAD: !HEAD_SHA!
 echo   Home: %HOME_URL%
-echo   دو پنجره Backend و Frontend را باز نگه دارید.
+echo   آیکون دسکتاپ باید به همین start-hbi.bat اشاره کند.
 echo  ========================================
 echo.
 exit /b 0

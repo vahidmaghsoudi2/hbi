@@ -66,7 +66,7 @@ export default function AccountingHomePage() {
     <div className="acc-root" dir="rtl">
       <header className="acc-header"><div className="acc-header-inner">
         <div className="acc-brand"><span className="acc-brand-mark">HBI</span><div><div className="acc-brand-title">حسابداری و گزارش‌ها</div><div className="acc-brand-sub">گزارش فروش و مالی · مبتنی بر APIهای واقعی</div></div></div>
-        <div className="acc-header-actions"><span className={`acc-auth-badge ${adminToken ? "ok" : "warn"}`}>{adminToken ? "نشست Admin فعال" : "نشست Admin لازم است"}</span><Link to="/" className="acc-back-btn">بازگشت به خانه HBI</Link></div>
+        <div className="acc-header-actions"><span className={`acc-auth-badge ${adminToken ? "ok" : "warn"}`}>{adminToken ? "نشست Admin فعال" : "نشست Admin لازم است"}</span><Link to="/" className="acc-back-btn">بازگشت به مرکز عملیات روزانه</Link></div>
       </div></header>
       <main className="acc-main">
         <section className="acc-panel"><h1>حسابداری و گزارش‌ها</h1><p className="acc-lead">این بخش فقط گزارش‌های مالی و فروش را نگه می‌دارد. موجودی و گردش فیزیکی کالا در فضای کاری مستقل «کالا و موجودی» قرار دارد.</p></section>
