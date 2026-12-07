@@ -85,7 +85,6 @@ class ProductProblemCandidateItem(BaseModel):
     relationship_role: str
     relationship_status: str
     variant: str
-    market_region: Optional[str] = None
     feature_basis: Optional[str] = None
     outcome: Optional[str] = None
     semantic_basis: str
