@@ -341,8 +341,6 @@ class EvidenceService(BaseService[Evidence, EvidenceRepository]):
         # governance decision, so every competing claim in the same field
         # must be excluded from Knowledge/Recommendation.
         field = (selected.field or "general").strip().lower() or "general"
-            or product_market
-        )
         related = [
             ev for ev in self.repository.find_by_product(selected.product_id)
             if ((ev.field or "general").strip().lower() or "general") == field
