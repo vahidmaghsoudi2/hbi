@@ -58,16 +58,16 @@ const SKIN_SEVEN_PRODUCT_TEMPLATES: Record<string, string> = {
 
 const SKIN_PRODUCT_SPECIFIC_BOXES: Record<string, readonly string[]> = {
   "HBI-PROD-FE320FA135B843B6": ["پپتیدها و ترکیبات کلیدی طبق منبع", "ادعاهای اختصاصی بوستر طبق منبع"],
-  "HBI-PROD-2CC249240D504453": ["سالیسیلیک اسید و غلظتِ اعلام‌شده در همین نسخه", "بازار و نسخهٔ منبع Neutrogena"],
+  "HBI-PROD-2CC249240D504453": ["سالیسیلیک اسید و غلظتِ اعلام‌شده در همین نسخه", "نسخهٔ منبع Neutrogena"],
   "HBI-PROD-C29AA2F410A84CCA": ["مشتق ویتامین C طبق INCI همین نسخه", "غلظت مادهٔ شاخص، فقط اگر منبع اعلام کرده باشد"],
-  "HBI-PROD-7F55ED88F41144F1": ["درجه‌بندی PA/UVA همین نسخه", "فیلترهای UV همین نسخه/بازار", "مقاومت در برابر آب، فقط اگر برچسب تصریح کند"],
-  "HBI-PROD-96788ADC488942E3": ["فیلترهای UV همین نسخه/بازار", "ادعای ضدلک و نقطهٔ پایانیِ اعلام‌شده"],
+  "HBI-PROD-7F55ED88F41144F1": ["درجه‌بندی PA/UVA همین نسخه", "فیلترهای UV همین نسخه", "مقاومت در برابر آب، فقط اگر برچسب تصریح کند"],
+  "HBI-PROD-96788ADC488942E3": ["فیلترهای UV همین نسخه", "ادعای ضدلک و نقطهٔ پایانیِ اعلام‌شده"],
   "HBI-PROD-70EEE418BE0F4DAB": ["نتیجهٔ آزمون بالینی و مدت آن", "نتیجهٔ آزمون مصرف‌کننده، حجم نمونه و مدت آن"],
   "HBI-PROD-22C55A8223A945A6": ["درصد آزلائیک اسیدِ اعلام‌شده در منبع", "ترکیبات پشتیبانِ اعلام‌شده طبق منبع", "ادعای تسکینِ اعلام‌شده طبق منبع"],
 };
 
 function skinProductEvidenceField(productId: string, label: string): string | undefined {
-  if (label.includes("بازار و نسخهٔ منبع")) return "other_attributes";
+  if (label.includes("نسخهٔ منبع")) return "other_attributes";
   if (label.includes("درجه‌بندی PA/UVA")) return "other_attributes";
   if (label.includes("مقاومت در برابر آب")) return "manufacturer_claims";
   if (label.includes("ادعا") || label.includes("نتیجهٔ آزمون")) return "manufacturer_claims";
@@ -155,7 +155,6 @@ type Draft = {
   spf: string;
   category: string;
   barcode_gtin: string;
-  market_region: string;
   packaging_version: string;
   identity_status: string;
   qa_verdict: string;
@@ -173,7 +172,6 @@ const EMPTY: Draft = {
   spf: "",
   category: "",
   barcode_gtin: "",
-  market_region: "",
   packaging_version: "",
   identity_status: "NEEDS_REVIEW",
   qa_verdict: "PENDING",
@@ -209,7 +207,6 @@ export type IdentitySnapshot = {
   size_value: number | null;
   size_unit: string;
   barcode_gtin: string;
-  market_region: string;
   packaging_version: string;
 };
 
@@ -221,7 +218,6 @@ export function buildIdentitySnapshot(d: {
   size_value: number;
   size_unit: string;
   barcode_gtin: string;
-  market_region: string;
   packaging_version: string;
 }): IdentitySnapshot {
   return {
@@ -232,7 +228,6 @@ export function buildIdentitySnapshot(d: {
     size_value: Number.isFinite(d.size_value) ? d.size_value : null,
     size_unit: (d.size_unit || "").trim(),
     barcode_gtin: (d.barcode_gtin || "").trim(),
-    market_region: (d.market_region || "").trim(),
     packaging_version: (d.packaging_version || "").trim(),
   };
 }
@@ -247,7 +242,6 @@ export function identityFingerprint(s: IdentitySnapshot): string {
     size_value: s.size_value,
     size_unit: s.size_unit.toLowerCase(),
     barcode_gtin: s.barcode_gtin.toLowerCase(),
-    market_region: s.market_region.toLowerCase(),
     packaging_version: s.packaging_version.toLowerCase(),
   });
 }
@@ -336,7 +330,6 @@ export function completeFromIntro(raw: string): Draft {
   d.identity_status = "NEEDS_REVIEW";
   d.qa_verdict = "PENDING";
   d.status = "DRAFT";
-  d.market_region = "";
   // product_line intentionally left empty — operator must select explicitly
   d.product_line = "";
   return d;
@@ -355,7 +348,6 @@ function fromProduct(p: ProductDTO): Draft {
     spf: "",
     category: "",
     barcode_gtin: String((p as { barcode_gtin?: string }).barcode_gtin ?? ""),
-    market_region: String((p as { market_region?: string }).market_region ?? ""),
     packaging_version: String((p as { packaging_version?: string }).packaging_version ?? ""),
     identity_status: p.identity_status || "VERIFIED",
     qa_verdict: p.qa_verdict || "PENDING",
@@ -391,11 +383,9 @@ export default function ProductIntakePanel({
   const [researchSourceReference, setResearchSourceReference] = useState("");
   const [researchClaimType, setResearchClaimType] = useState("MANUFACTURER_CLAIM");
   const [researchField, setResearchField] = useState("claimed_benefits");
-  const [researchMarketRegion, setResearchMarketRegion] = useState("");
   const [researchNotes, setResearchNotes] = useState("");
   const [roleSourceType, setRoleSourceType] = useState("PEER_REVIEWED");
   const [roleSourceReference, setRoleSourceReference] = useState("");
-  const [roleMarketRegion, setRoleMarketRegion] = useState("");
   const [roleNotes, setRoleNotes] = useState("");
   const [researchReviewReason, setResearchReviewReason] = useState("");
   const [researchBusy, setResearchBusy] = useState(false);
@@ -500,7 +490,6 @@ export default function ProductIntakePanel({
           source_type: researchSourceType.trim(),
           source_reference: researchSourceReference.trim(),
           claim_type: item.claimType,
-          market_region: researchMarketRegion.trim() || undefined,
           notes: `Skin intake box kind=${item.boxKind}; label=${item.label}; template=${skinTemplate || "not-selected"}${researchNotes.trim() ? `; ${researchNotes.trim()}` : ""}`,
         })),
         activeToken,
@@ -533,7 +522,6 @@ export default function ProductIntakePanel({
         source_reference: researchSourceReference.trim(),
         claim_type: researchClaimType,
         field: researchField.trim() || undefined,
-        market_region: researchMarketRegion.trim() || undefined,
         notes: researchNotes.trim() || undefined,
       }], activeToken);
       setResearchClaim("");
@@ -608,7 +596,6 @@ export default function ProductIntakePanel({
       "size_value",
       "size_unit",
       "barcode_gtin",
-      "market_region",
       "packaging_version",
     ];
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -629,7 +616,6 @@ export default function ProductIntakePanel({
       spf: "",
       category: "",
       barcode_gtin: "",
-      market_region: "",
       packaging_version: "",
       identity_status: "NEEDS_REVIEW",
       qa_verdict: "PENDING",
@@ -681,7 +667,6 @@ export default function ProductIntakePanel({
         size_value: snap.size_value,
         size_unit: snap.size_unit || null,
         barcode_gtin: snap.barcode_gtin || null,
-        market_region: snap.market_region || null,
         packaging_version: snap.packaging_version || null,
       };
       const result = await checkDuplicate(body, activeToken);
@@ -804,7 +789,6 @@ export default function ProductIntakePanel({
           size_value: draft.size_value,
           size_unit: draft.size_unit || "ml",
           barcode_gtin: draft.barcode_gtin || null,
-          market_region: draft.market_region || null,
           packaging_version: draft.packaging_version || null,
         };
         const lineDelta = productLineForPatch(initialProductLine, draft.product_line);
@@ -845,7 +829,6 @@ export default function ProductIntakePanel({
           size_value: draft.size_value,
           size_unit: draft.size_unit || "ml",
           barcode_gtin: draft.barcode_gtin || null,
-          market_region: draft.market_region || null,
           packaging_version: draft.packaging_version || null,
         };
         // New intake never submits a client-invented product_id. Backend allocates after DuplicateCheck.
@@ -916,7 +899,7 @@ export default function ProductIntakePanel({
             </button>
           </div>
           <p className="pro-lead" style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
-            شروع سریع P4 فقط فیلدها را پیش‌پر می‌کند. بازار کره‌ای/بین‌المللی و آمریکا یکسان فرض نمی‌شوند؛
+            شروع سریع P4 فقط فیلدها را پیش‌پر می‌کند؛
             پیش از ثبت، مشخصات را بررسی و DuplicateCheck را اجرا کنید. ایجاد رکورد همچنان اقدام جداگانه اپراتور است.
           </p>
         </div>
@@ -1076,10 +1059,6 @@ export default function ProductIntakePanel({
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">نشانی یا مرجع دقیق منبع *</label>
               <input className="pro-input" value={researchSourceReference} onChange={(e) => setResearchSourceReference(e.target.value)} placeholder="URL، شناسه مقاله یا مرجع دقیق" disabled={!canSaveSkinEvidenceDraft} />
-            </div>
-            <div>
-              <label className="pro-label">منطقه بازار (اختیاری، فقط با شاهد)</label>
-              <input className="pro-input" value={researchMarketRegion} onChange={(e) => setResearchMarketRegion(e.target.value)} placeholder="خالی بماند اگر معلوم نیست" disabled={!canSaveSkinEvidenceDraft} />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">یادداشت / محدودیت‌ها</label>
@@ -1351,11 +1330,6 @@ export default function ProductIntakePanel({
                 <option value="usage_instructions">دستور مصرف</option>
                 <option value="manufacturer_claims">ادعاهای سازنده</option>
               </select>
-            </div>
-            <div>
-              <label className="pro-label">منطقه بازار</label>
-              <input className="pro-input" value={researchMarketRegion}
-                onChange={(e) => setResearchMarketRegion(e.target.value)} />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">یادداشت / محدودیت‌ها</label>
