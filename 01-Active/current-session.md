@@ -1,3 +1,5 @@
+> **Current Product Owner directive (2026-12-07):** The excluded product attribute is not part of HBI intake. Do not request it, store it, compare it, use it in identity or duplicate checks, or raise it in operator-facing conversations. This directive supersedes all historical notes below that conflict with it.
+
 # HBI Active Session
 
 
