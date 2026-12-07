@@ -32,7 +32,6 @@ IDENTITY_FIELDS = frozenset({
     "size_value",
     "size_unit",
     "barcode_gtin",
-    "market_region",
     "country_of_origin",
     "packaging_version",
 })
