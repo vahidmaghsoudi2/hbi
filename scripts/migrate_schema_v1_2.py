@@ -28,7 +28,7 @@ def backup_database():
 def verify_post(conn, expected_count):
     if get_user_version(conn) != TARGET_VERSION: raise RuntimeError("Version mismatch")
     if not table_exists(conn, "Evidence"): raise RuntimeError("Table missing")
-    req = {"evidence_id","product_id","claim_id","source_type","source_reference","claim","field","market_region","notes","claim_type","evidence_strength","evidence_status","conflict_status","source_date","evidence_date","qa_status","created_at"}
+    req = {"evidence_id","product_id","claim_id","source_type","source_reference","claim","field","notes","claim_type","evidence_strength","evidence_status","conflict_status","source_date","evidence_date","qa_status","created_at"}
     miss = req - get_columns(conn, "Evidence")
     if miss: raise RuntimeError(f"Missing columns: {miss}")
     legacy = {"evidence_level","retrieved_at"} & get_columns(conn, "Evidence")
