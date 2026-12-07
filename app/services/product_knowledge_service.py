@@ -27,18 +27,10 @@ ALLOWED_INGREDIENT_ROLES = frozenset(
 
 
 
-def version_scope_key(
-    *,
-    evidence_market: Optional[str],
-    product_market: Optional[str],
-    packaging_version: Optional[str],
-) -> str:
-    """Build an Evidence-owned scope key; never infer its market from Product."""
-    # product_market remains in the signature for compatibility with existing
-    # callers, but is deliberately not a fallback for missing Evidence scope.
-    market = (evidence_market or "").strip().upper()
+def version_scope_key(*, packaging_version: Optional[str]) -> str:
+    """Build an Evidence scope key using packaging version only."""
     pack = (packaging_version or "").strip()
-    return f"market={market}|pack={pack}"
+    return f"pack={pack}"
 
 
 def _join_claims(claims: Set[str]) -> Optional[str]:
@@ -212,31 +204,18 @@ class ProductKnowledgeService(BaseService[ProductKnowledge, ProductKnowledgeRepo
 
         knowledge = self.get_or_create(product_id)
 
-        product_market = getattr(product, "market_region", None) if product else None
         packaging_version = getattr(product, "packaging_version", None) if product else None
 
         scopes: Dict[str, List[Evidence]] = {}
         for ev in evidences:
-            key = version_scope_key(
-                evidence_market=getattr(ev, "market_region", None),
-                product_market=product_market,
-                packaging_version=packaging_version,
-            )
+            key = version_scope_key(packaging_version=packaging_version)
             scopes.setdefault(key, []).append(ev)
 
-        preferred = version_scope_key(
-            # The Product's own market defines the preferred target scope; an
-            # Evidence row must independently carry that same market to join it.
-            evidence_market=product_market,
-            product_market=None,
-            packaging_version=packaging_version,
-        )
+        preferred = version_scope_key(packaging_version=packaging_version)
         if preferred in scopes:
             primary_list = scopes[preferred]
             other_scopes = {k: v for k, v in scopes.items() if k != preferred}
         else:
-            # A lone evidence scope does not prove that it belongs to this Product.
-            # Never infer the Product market from evidence carrying another market.
             primary_list = []
             other_scopes = scopes
 
