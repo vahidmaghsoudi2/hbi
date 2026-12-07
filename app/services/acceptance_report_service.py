@@ -353,7 +353,7 @@ def _product_report(
         "data_availability": {
             "product_qa_audit_available": audit_tables["product"],
             "evidence_audit_available": audit_tables["evidence"],
-            "evidence_market_scope_available": hasattr(Evidence, "market_region"),
+            "evidence_market_provenance_available": hasattr(Evidence, "market_region"),
             "evidence_formula_version_available": hasattr(Evidence, "formula_version"),
             "product_packaging_version_available": hasattr(Product, "packaging_version"),
             "product_packaging_version_value_present": _nonempty(product.packaging_version),
