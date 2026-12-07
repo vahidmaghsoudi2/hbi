@@ -39,8 +39,10 @@ class ExplainableSuitabilityService:
         self,
         problem_id: str,
         *,
+        market_region: Optional[str] = None,
         variant: Optional[str] = None,
     ) -> Dict[str, Any]:
+        # market_region is accepted for legacy callers but intentionally ignored.
         retrieved = self.candidate_retrieval.retrieve(
             problem_id,
             variant=variant,

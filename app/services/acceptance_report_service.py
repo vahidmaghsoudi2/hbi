@@ -159,7 +159,8 @@ def _eligibility(evidence: Evidence, product: Product) -> Tuple[bool, List[str],
     if not _nonempty(getattr(evidence, "source_reference", None)):
         reasons.append("SOURCE_REFERENCE_MISSING")
 
-    scope_status, _scope_reasons = _scope_status(evidence, product)
+    scope_status, scope_reasons = _scope_status(evidence, product)
+    reasons.extend(scope_reasons)
     return not reasons, sorted(set(reasons)), scope_status
 
 

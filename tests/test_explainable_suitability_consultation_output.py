@@ -72,7 +72,7 @@ def _seed_candidate(db, *, suffix="1", product_state="DRAFT", qa="PENDING",
 def test_explainable_suitability_exposes_blockers_without_approving_candidate(db_session):
     product, evidence, link = _seed_candidate(db_session)
     result = ExplainableSuitabilityService(db_session).evaluate(
-        "P17", market_region="MEXICO", variant="UNKNOWN"
+        "P17", variant="UNKNOWN"
     )
 
     assert result["evaluation_mode"] == "EXPLAINABLE_HUMAN_REVIEW_ONLY"
@@ -99,7 +99,7 @@ def test_candidate_with_clear_gates_still_requires_human_review(db_session):
         variant="NON_COLOR",
     )
     result = ExplainableSuitabilityService(db_session).evaluate(
-        "P17", market_region="MEXICO", variant="NON_COLOR"
+        "P17", variant="NON_COLOR"
     )
 
     candidate = result["candidates"][0]
