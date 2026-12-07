@@ -32,20 +32,13 @@ class ProductProblemCandidateRetrievalService:
             )
         return value
 
-    @staticmethod
-    def _known_scope(value: Optional[str]) -> Optional[str]:
-        normalized = (value or "").strip().upper()
-        return normalized if normalized and normalized != "UNKNOWN" else None
-
     def retrieve(
         self,
         problem_id: str,
         *,
-        market_region: Optional[str] = None,
         variant: Optional[str] = None,
     ) -> Dict[str, Any]:
         problem_id = self._normalize_problem_id(problem_id)
-        market_filter = self._known_scope(market_region)
         variant_filter = self._known_scope(variant)
         if variant_filter and variant_filter not in {"COLOR", "NON_COLOR"}:
             raise ValidationError("variant filter must be COLOR or NON_COLOR.")
@@ -55,22 +48,11 @@ class ProductProblemCandidateRetrievalService:
         excluded_integrity_count = 0
 
         for link, product, evidence in rows:
-            if market_filter and (link.market_region or "").strip().upper() != market_filter:
-                continue
             if variant_filter and (link.variant or "").strip().upper() != variant_filter:
                 continue
 
             # Defend the read path against legacy/manual rows that bypassed service validation.
             if evidence.product_id != link.product_id or not evidence.claim_id or evidence.claim_id != link.claim_id:
-                excluded_integrity_count += 1
-                continue
-            link_market = self._known_scope(link.market_region)
-            product_market = self._known_scope(product.market_region)
-            evidence_market = self._known_scope(evidence.market_region)
-            if (
-                (product_market and link_market and product_market != link_market)
-                or (evidence_market and link_market and evidence_market != link_market)
-            ):
                 excluded_integrity_count += 1
                 continue
 
@@ -105,7 +87,6 @@ class ProductProblemCandidateRetrievalService:
                 "evidence_claim_type": evidence.claim_type,
                 "evidence_source_type": evidence.source_type,
                 "evidence_source_reference": evidence.source_reference,
-                "evidence_market_region": evidence.market_region,
                 "evidence_qa_status": evidence.qa_status,
                 "evidence_conflict_status": evidence.conflict_status,
                 "problem_id": link.problem_id,
@@ -115,7 +96,6 @@ class ProductProblemCandidateRetrievalService:
                 "relationship_role": link.relationship_role,
                 "relationship_status": link.relationship_status,
                 "variant": link.variant,
-                "market_region": link.market_region,
                 "feature_basis": link.feature_basis,
                 "outcome": link.outcome,
                 "semantic_basis": link.semantic_basis,
