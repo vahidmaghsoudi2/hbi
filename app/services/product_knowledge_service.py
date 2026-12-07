@@ -358,7 +358,7 @@ class ProductKnowledgeService(BaseService[ProductKnowledge, ProductKnowledgeRepo
                 qa = (getattr(ev, "qa_status", None) or "").strip().upper()
                 conflict = (getattr(ev, "conflict_status", None) or "NONE").strip().upper()
                 field_l = (ev.field or "general").strip().lower()
-                # Evidence from another market/version must never inject its
+                # Evidence from another packaging version must never inject its
                 # conflict verdict into this ProductKnowledge scope. It can,
                 # however, make an otherwise populated domain PARTIAL because
                 # potentially relevant evidence was deliberately excluded.
