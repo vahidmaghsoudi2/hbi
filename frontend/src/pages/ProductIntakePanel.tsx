@@ -221,7 +221,6 @@ export function buildIdentitySnapshot(d: {
   size_value: number;
   size_unit: string;
   barcode_gtin: string;
-  market_region: string;
   packaging_version: string;
 }): IdentitySnapshot {
   return {

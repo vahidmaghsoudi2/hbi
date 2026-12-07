@@ -107,26 +107,26 @@ def test_pending_qa_evidence_is_not_reported_as_supported():
     assert "QA تأییدشده ندارد" in item["message"]
 
 
-def test_evidence_market_mismatch_is_reported_as_partial():
+def test_evidence_market_mismatch_does_not_change_knowledge_scope():
     evidence = [SimpleNamespace(
         claim_id="claim-1", product_id="synthetic-product",
         market_region="US", conflict_status="NONE", qa_status="APPROVED"
     )]
     report = build_product_knowledge_gap_report(_pk(), evidence)
     item = next(entry for entry in report if entry["field"] == "evidence_refs")
-    assert item["status"] == "PARTIAL"
-    assert "بازار" in item["message"]
+    assert item["status"] == "SUPPORTED"
+    assert "بازار" not in item["message"]
 
 
-def test_unknown_market_scope_is_not_assumed_compatible():
+def test_unknown_market_scope_does_not_block_knowledge_scope():
     evidence = [SimpleNamespace(
         claim_id="claim-1", product_id="synthetic-product",
         market_region=None, conflict_status="NONE", qa_status="APPROVED"
     )]
     report = build_product_knowledge_gap_report(_pk(), evidence)
     item = next(entry for entry in report if entry["field"] == "evidence_refs")
-    assert item["status"] == "PARTIAL"
-    assert "قابل تأیید نیست" in item["message"]
+    assert item["status"] == "SUPPORTED"
+    assert "قابل تأیید نیست" not in item["message"]
 
 
 def test_evidence_reference_report_discloses_packaging_traceability_limit():
@@ -235,15 +235,14 @@ def test_in_scope_conflict_precedes_pending_qa_status():
     assert item["status"] == "CONFLICT"
 
 
-def test_out_of_scope_conflict_does_not_contaminate_product_market():
+def test_conflict_is_not_hidden_by_different_market_metadata():
     evidence = [SimpleNamespace(
         claim_id="claim-1", product_id="synthetic-product",
         market_region="US", conflict_status="CONFLICT", qa_status="PENDING"
     )]
     report = build_product_knowledge_gap_report(_pk(), evidence)
     item = next(entry for entry in report if entry["field"] == "evidence_refs")
-    assert item["status"] == "PARTIAL"
-    assert item["status"] != "CONFLICT"
+    assert item["status"] == "CONFLICT"
 
 
 def test_unreviewed_contraindications_has_one_prioritized_warning():

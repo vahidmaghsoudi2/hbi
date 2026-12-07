@@ -110,10 +110,9 @@ def _decision_record(row: Any, *, product_qa: bool = False) -> Dict[str, Any]:
 
 
 def _scope_status(evidence: Evidence, product: Product) -> Tuple[str, List[str]]:
-    # Market is provenance only. No market label can gate acceptance.
-    # Evidence currently has no formula/version column, so report that limitation
-    # separately without treating market metadata as an acceptance failure.
-    return "NOT_SCOPED", []
+    # Market is provenance only and never gates acceptance.
+    # Formula/version applicability remains independently unproven.
+    return "UNKNOWN", ["EVIDENCE_VERSION_SCOPE_UNAVAILABLE"]
 
 
 def _canonical_field(evidence: Evidence) -> str:
