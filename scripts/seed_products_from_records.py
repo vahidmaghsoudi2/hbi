@@ -42,7 +42,6 @@ def seed_products(db: Session) -> int:
                     size_value=p.get("size_value"),
                     size_unit=p.get("size_unit"),
                     barcode_gtin=p.get("barcode_gtin"),
-                    market_region=p.get("market_region"),
                     packaging_version=p.get("packaging_version"),
                     identity_status=p["identity_status"],
                     qa_verdict=p.get("qa_verdict", "PENDING"),
