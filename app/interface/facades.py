@@ -88,7 +88,6 @@ def _to_recommendation_dto(r, db: Session) -> RecommendationDTO:
     product_evidence = db.query(Evidence).filter(Evidence.product_id == r.product_id).all()
     pk_completeness = evaluate_product_knowledge_completeness(
         knowledge, product_evidence,
-        product_market_region=getattr(product, "market_region", None),
     )
 
     return RecommendationDTO(
@@ -337,7 +336,6 @@ class EvidenceFacade:
     def _to_conflict_dto(self, conflict: Dict) -> ConflictEntryDTO:
         return ConflictEntryDTO(
             field=conflict.get("field"),
-            market_region=conflict.get("market_region"),
             values=conflict.get("values", []),
             evidence_ids=conflict.get("evidence_ids", []),
             severity=conflict.get("severity", "HIGH"),

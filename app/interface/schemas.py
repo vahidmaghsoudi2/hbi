@@ -229,7 +229,6 @@ class ProductCreate(BaseModel):
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
     barcode_gtin: Optional[str] = None
-    market_region: Optional[str] = None
     country_of_origin: Optional[str] = None
     packaging_version: Optional[str] = None
     knowledge_use_cases: Optional[str] = None
@@ -250,7 +249,6 @@ class ProductUpdate(BaseModel):
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
     barcode_gtin: Optional[str] = None
-    market_region: Optional[str] = None
     country_of_origin: Optional[str] = None
     packaging_version: Optional[str] = None
     category_id: Optional[str] = None
@@ -267,7 +265,6 @@ class DuplicateCheckRequest(BaseModel):
     variant: Optional[str] = None
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
-    market_region: Optional[str] = None
     packaging_version: Optional[str] = None
 
 

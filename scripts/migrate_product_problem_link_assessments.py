@@ -1,6 +1,7 @@
 """SQLite migration for append-only ProductProblemLink assessments."""
 from __future__ import annotations
 import argparse
+import re
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -84,6 +85,61 @@ def _restore_database(backup_path: Path, db_path: Path) -> None:
         source.close()
 
 
+def _make_market_region_nullable(conn: sqlite3.Connection) -> bool:
+    """Rebuild an already-migrated SQLite table without dropping historical market values."""
+    info = list(conn.execute('PRAGMA table_info("ProductProblemLink")'))
+    market = next((row for row in info if row[1] == "market_region"), None)
+    if market is None or market[3] == 0:
+        return False
+
+    schema = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='ProductProblemLink'"
+    ).fetchone()
+    if not schema or not schema[0]:
+        raise RuntimeError("Cannot read ProductProblemLink table definition for nullable-market migration.")
+    create_sql = re.sub(
+        r'^(CREATE TABLE\s+(?:IF NOT EXISTS\s+)?["]?ProductProblemLink["]? )',
+        r'\1ProductProblemLink__market_nullable ',
+        schema[0],
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    create_sql = re.sub(
+        r'(\bmarket_region\b\s+[A-Z0-9_()]+)\s+NOT\s+NULL',
+        r'\1 NULL',
+        create_sql,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    if create_sql == schema[0]:
+        raise RuntimeError("Could not safely rewrite ProductProblemLink.market_region nullability.")
+
+    indexes = [
+        row[0] for row in conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='index' AND tbl_name='ProductProblemLink' AND sql IS NOT NULL"
+        )
+    ]
+    triggers = [
+        row[0] for row in conn.execute(
+            "SELECT sql FROM sqlite_master WHERE type='trigger' AND tbl_name='ProductProblemLink' AND sql IS NOT NULL"
+        )
+    ]
+    columns = [row[1] for row in info]
+    quoted = ", ".join('"' + name.replace('"', '""') + '"' for name in columns)
+    conn.execute("BEGIN IMMEDIATE")
+    conn.execute(create_sql)
+    conn.execute(
+        f'INSERT INTO ProductProblemLink__market_nullable ({quoted}) SELECT {quoted} FROM ProductProblemLink'
+    )
+    conn.execute("DROP TABLE ProductProblemLink")
+    conn.execute(
+        "ALTER TABLE ProductProblemLink__market_nullable RENAME TO ProductProblemLink"
+    )
+    for statement in indexes + triggers:
+        conn.execute(statement)
+    return True
+
+
 def migrate(db_path: str | Path) -> str:
     db_path = Path(db_path)
     if not db_path.is_file():
@@ -104,10 +160,21 @@ def migrate(db_path: str | Path) -> str:
             return "SKIPPED: ProductProblemLink does not exist; fresh create_all will create the new schema."
         columns = {r[1] for r in conn.execute('PRAGMA table_info("ProductProblemLink")')}
         if NEW_COLUMNS.issubset(columns):
+            changed = _make_market_region_nullable(conn)
             _ensure_history_schema(conn)
             conn.commit()
             conn.execute("PRAGMA foreign_keys=ON")
-            return "ALREADY MIGRATED: assessment columns and history table are present."
+            if conn.execute("PRAGMA foreign_keys").fetchone()[0] != 1:
+                raise RuntimeError("SQLite foreign-key enforcement could not be restored.")
+            violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+            if violations:
+                raise RuntimeError(f"Foreign-key violations after migration: {violations[:10]}")
+            return (
+                "MIGRATED: market_region is now nullable; historical values preserved. "
+                f"Backup: {backup_path}"
+                if changed else
+                "ALREADY MIGRATED: assessment columns, nullable market_region, and history table are present."
+            )
         if not set(LEGACY_COLUMNS).issubset(columns) or columns.intersection(NEW_COLUMNS):
             raise RuntimeError("Unexpected or partially migrated ProductProblemLink schema; manual inspection required.")
 
@@ -115,7 +182,7 @@ def migrate(db_path: str | Path) -> str:
         conn.execute("""
             CREATE TABLE ProductProblemLink__assessment_new (
                 link_id VARCHAR PRIMARY KEY, product_id VARCHAR NOT NULL,
-                variant VARCHAR NOT NULL DEFAULT 'UNKNOWN', market_region VARCHAR NOT NULL,
+                variant VARCHAR NOT NULL DEFAULT 'UNKNOWN', market_region VARCHAR NULL,
                 claim_id VARCHAR NOT NULL, evidence_id VARCHAR NOT NULL,
                 problem_id VARCHAR NOT NULL, problem_type VARCHAR NOT NULL,
                 problem_definition_ref VARCHAR NOT NULL, relationship_role VARCHAR NOT NULL,

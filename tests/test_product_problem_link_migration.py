@@ -66,10 +66,12 @@ def test_legacy_migration_preserves_rows_and_does_not_invent_revision_metadata(t
     backup_conn.close()
     conn = sqlite3.connect(db)
     columns = {r[1] for r in conn.execute('PRAGMA table_info("ProductProblemLink")')}
+    market_column = next(r for r in conn.execute('PRAGMA table_info("ProductProblemLink")') if r[1] == "market_region")
     row = conn.execute(
         "SELECT link_id, relationship_status, feature_basis, outcome, assertion_key, revision_no FROM ProductProblemLink"
     ).fetchone()
     assert {"feature_basis", "outcome", "assertion_key", "revision_no"}.issubset(columns)
+    assert market_column[3] == 0  # market_region is nullable after migration
     assert row == ("L1", "NOT_LINKED", None, None, None, None)
     assert conn.execute("SELECT COUNT(*) FROM ProductProblemLinkAssessmentEvent").fetchone()[0] == 0
     # The old scope-only unique constraint is gone; a governed successor may reuse that scope.

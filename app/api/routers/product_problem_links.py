@@ -127,7 +127,6 @@ async def reassess_product_problem_link(
 )
 async def retrieve_product_problem_candidates(
     problem_id: str = Query(..., min_length=3, max_length=3, pattern=r"^P\d{2}$"),
-    market_region: Optional[str] = Query(default=None, min_length=2, max_length=64),
     variant: Optional[str] = Query(default=None, min_length=1, max_length=16, pattern=r"^(COLOR|NON_COLOR)$"),
     db: Session = Depends(get_db),
     auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
@@ -136,7 +135,6 @@ async def retrieve_product_problem_candidates(
     try:
         result = ProductProblemCandidateRetrievalService(db).retrieve(
             problem_id,
-            market_region=market_region,
             variant=variant,
         )
     except (NotFoundError, ValidationError, ConflictError) as exc:

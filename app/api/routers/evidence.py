@@ -79,7 +79,7 @@ async def get_product_knowledge_completeness(
     knowledge = db.query(ProductKnowledge).filter(ProductKnowledge.product_id == product_id).first()
     evidences = db.query(Evidence).filter(Evidence.product_id == product_id).all()
     return evaluate_product_knowledge_completeness(
-        knowledge, evidences, product_market_region=getattr(product, "market_region", None)
+        knowledge, evidences
     )
 
 

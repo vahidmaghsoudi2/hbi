@@ -15,7 +15,7 @@ class ProductProblemLink(Base):
     link_id = Column(String, primary_key=True)
     product_id = Column(String, ForeignKey("Product.product_id", ondelete="RESTRICT"), nullable=False)
     variant = Column(String, nullable=False, server_default="UNKNOWN")
-    market_region = Column(String, nullable=False)
+    market_region = Column(String, nullable=True)
     claim_id = Column(String, ForeignKey("Evidence.claim_id", ondelete="RESTRICT"), nullable=False)
     evidence_id = Column(String, ForeignKey("Evidence.evidence_id", ondelete="RESTRICT"), nullable=False)
     problem_id = Column(String, nullable=False)

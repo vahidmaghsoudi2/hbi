@@ -56,7 +56,7 @@ class ProductProblemLinkService:
     def _family_key(data):
         stable = {key: data[key] for key in (
             "product_id", "evidence_id", "claim_id", "problem_id",
-            "relationship_role", "variant", "market_region", "problem_map_version",
+            "relationship_role", "variant", "problem_map_version",
             "feature_basis", "outcome",
         )}
         raw = json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
@@ -64,7 +64,7 @@ class ProductProblemLinkService:
 
     @staticmethod
     def _fingerprint(data):
-        stable = {k: v for k, v in data.items() if k != "idempotency_key"}
+        stable = {k: v for k, v in data.items() if k not in {"idempotency_key", "market_region"}}
         raw = json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
@@ -73,13 +73,12 @@ class ProductProblemLinkService:
             "product_id", "evidence_id", "claim_id", "problem_id", "problem_type",
             "problem_definition_ref", "feature_basis", "outcome", "semantic_basis",
             "limitations", "decision_basis", "reason", "problem_map_version",
-            "market_region", "variant", "relationship_role", "relationship_status",
+            "variant", "relationship_role", "relationship_status",
             "idempotency_key",
         )
         for field in text_fields:
             data[field] = self._required_text(data.get(field), field)
         data["problem_id"] = data["problem_id"].upper()
-        data["market_region"] = data["market_region"].upper()
         data["variant"] = data["variant"].upper()
         data["relationship_role"] = data["relationship_role"].lower()
         data["relationship_status"] = data["relationship_status"].upper()
@@ -112,12 +111,6 @@ class ProductProblemLinkService:
             raise ValidationError("Conflicted Evidence cannot anchor a ProductProblemLink.")
         if (evidence.qa_status or "PENDING").strip().upper() == "REJECTED":
             raise ValidationError("Rejected Evidence cannot anchor a ProductProblemLink.")
-        product_market = (product.market_region or "").strip().upper()
-        evidence_market = (evidence.market_region or "").strip().upper()
-        if product_market and product_market != "UNKNOWN" and product_market != data["market_region"]:
-            raise ValidationError("Link market_region does not match the Product market.")
-        if evidence_market and evidence_market != "UNKNOWN" and evidence_market != data["market_region"]:
-            raise ValidationError("Link market_region does not match the Evidence market.")
 
     def _existing_idempotent(self, key, fingerprint):
         existing = self.repository.find_by_idempotency_key(key)
@@ -142,7 +135,7 @@ class ProductProblemLinkService:
         row = self.repository.create(
             link_id=f"PPL-{uuid.uuid4().hex}",
             product_id=data["product_id"], variant=data["variant"],
-            market_region=data["market_region"], claim_id=data["claim_id"],
+            market_region=(data.get("market_region") or None), claim_id=data["claim_id"],
             evidence_id=data["evidence_id"], problem_id=data["problem_id"],
             problem_type=data["problem_type"],
             problem_definition_ref=data["problem_definition_ref"],
@@ -178,7 +171,7 @@ class ProductProblemLinkService:
         legacy = self.repository.find_legacy_duplicate_scope(
             product_id=data["product_id"], evidence_id=data["evidence_id"],
             problem_id=data["problem_id"], relationship_role=data["relationship_role"],
-            variant=data["variant"], market_region=data["market_region"],
+            variant=data["variant"],
         )
         if legacy is not None:
             raise ConflictError("A legacy assessment exists for this scope; use its reassessment endpoint.")
@@ -205,9 +198,9 @@ class ProductProblemLinkService:
             raise ConflictError("Stale assessment revision; reload the latest revision before reassessing.")
         if self.repository.find_successor(predecessor.link_id) is not None:
             raise ConflictError("Stale assessment revision: this assessment already has a successor; reassess the latest assessment.")
-        immutable_scope = ("product_id", "problem_id", "relationship_role", "variant", "market_region")
+        immutable_scope = ("product_id", "problem_id", "relationship_role", "variant")
         if any(getattr(predecessor, field) != data[field] for field in immutable_scope):
-            raise ValidationError("Reassessment must keep the same product/problem/role/variant/market scope.")
+            raise ValidationError("Reassessment must keep the same product/problem/role/variant scope.")
         if predecessor.assertion_key:
             latest_old = self.repository.latest_for_assertion(predecessor.assertion_key)
             if latest_old is not None and latest_old.link_id != predecessor.link_id:

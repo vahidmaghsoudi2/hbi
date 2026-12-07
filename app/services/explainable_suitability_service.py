@@ -42,9 +42,9 @@ class ExplainableSuitabilityService:
         market_region: Optional[str] = None,
         variant: Optional[str] = None,
     ) -> Dict[str, Any]:
+        # market_region is accepted for legacy callers but intentionally ignored.
         retrieved = self.candidate_retrieval.retrieve(
             problem_id,
-            market_region=market_region,
             variant=variant,
         )
         explained = []

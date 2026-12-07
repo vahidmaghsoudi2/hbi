@@ -266,7 +266,6 @@ class ProductService(BaseService[Product, ProductRepository]):
             "product_name",
             "variant",
             "size_unit",
-            "market_region",
             "packaging_version",
         )
         for key in keys:

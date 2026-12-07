@@ -244,7 +244,6 @@ The intended research output should be capable of covering:
 - product form;
 - size;
 - color;
-- market/region;
 - manufacturer;
 - barcode/GTIN when available;
 - packaging/version information when relevant.
