@@ -39,12 +39,10 @@ class ExplainableSuitabilityService:
         self,
         problem_id: str,
         *,
-        market_region: Optional[str] = None,
         variant: Optional[str] = None,
     ) -> Dict[str, Any]:
         retrieved = self.candidate_retrieval.retrieve(
             problem_id,
-            market_region=market_region,
             variant=variant,
         )
         explained = []

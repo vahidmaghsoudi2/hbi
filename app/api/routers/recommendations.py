@@ -208,7 +208,6 @@ async def get_consultation_output(
 async def get_explainable_suitability(
     case_id: str,
     problem_id: str,
-    market_region: Union[str, None] = Query(default=None, min_length=2, max_length=64),
     variant: Union[str, None] = Query(default=None, pattern=r"^(COLOR|NON_COLOR|UNKNOWN)$"),
     db: Session = Depends(get_db),
     customer_id: str = Depends(get_current_customer_id),
@@ -219,7 +218,6 @@ async def get_explainable_suitability(
     try:
         return ExplainableSuitabilityService(db).evaluate(
             problem_id,
-            market_region=market_region,
             variant=variant,
         )
     except ValidationError as exc:

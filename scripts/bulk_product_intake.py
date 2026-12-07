@@ -28,11 +28,11 @@ PRODUCT_LINES = {"SKIN"}  # Mission #283 is explicitly Skin-only; never infer th
 REQUIRED_COLUMNS = {"brand", "product_name", "product_line"}
 OPTIONAL_COLUMNS = {
     "source_key", "variant", "size_value", "size_unit", "barcode_gtin",
-    "market_region", "country_of_origin", "packaging_version",
+    "country_of_origin", "packaging_version",
 }
 DUPLICATE_IDENTITY_COLUMNS = (
     "brand", "product_name", "variant", "size_value", "size_unit",
-    "barcode_gtin", "market_region", "packaging_version",
+    "barcode_gtin", "packaging_version",
 )
 FINAL_STATES = {
     "CREATED", "EXISTING", "HUMAN_RESOLVED_SKIP", "PREFLIGHT_FAILED",
@@ -147,7 +147,6 @@ def load_source(path: Path) -> tuple[list[dict[str, Any]], str]:
         identity["variant"] = _norm(identity.get("variant"))
         identity["size_unit"] = _norm(identity.get("size_unit"))
         identity["barcode_gtin"] = _norm(identity.get("barcode_gtin"))
-        identity["market_region"] = _norm(identity.get("market_region"))
         identity["packaging_version"] = _norm(identity.get("packaging_version"))
         identity_hash = _canonical_hash(identity)
         if identity_hash in seen_identities:
@@ -595,7 +594,7 @@ def _same_identity(left: dict[str, Any], right: dict[str, Any]) -> bool:
     """Compare only the existing duplicate-check identity fields."""
     string_fields = (
         "product_id", "barcode_gtin", "brand", "product_name", "variant",
-        "size_unit", "market_region", "packaging_version",
+        "size_unit", "packaging_version",
     )
     for field in string_fields:
         if field == "product_id" and left.get(field) is None:

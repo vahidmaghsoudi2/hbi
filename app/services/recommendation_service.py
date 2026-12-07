@@ -239,18 +239,6 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
         product_ids = set(product_compatibility_ids(known_use_cases))
         return round(len(generated_ids & product_ids) / max(len(generated_ids), 1), 4)
 
-    @staticmethod
-    def _evidence_matches_product_market(evidence: Evidence, product_market: Optional[str]) -> bool:
-        """Keep Evidence and Product in the same explicit market scope.
-
-        Two genuinely unscoped records retain the legacy unscoped path. A known
-        Product market never inherits an Evidence row with an unknown market.
-        """
-        product_scope = product_market.strip().upper() if isinstance(product_market, str) else ""
-        evidence_market = getattr(evidence, "market_region", None)
-        evidence_scope = evidence_market.strip().upper() if isinstance(evidence_market, str) else ""
-        return product_scope == evidence_scope
-
     def _compute_evidence_score(self, evidences: List[Evidence]) -> float:
         """Score only Evidence explicitly approved by QA for decision use."""
         approved_evidences = [
@@ -446,11 +434,7 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             pk = self.pk_repo.find_by_product(product.product_id)
             known_use_cases = pk.known_use_cases if pk else None
             evidences = self.evidence_repo.find_by_product(product.product_id)
-            product_market = getattr(product, "market_region", None)
-            decision_evidences = [
-                ev for ev in evidences
-                if self._evidence_matches_product_market(ev, product_market)
-            ]
+            decision_evidences = evidences
             inv = self.inventory_repo.find_by_product(product.product_id)
             # Inventory is a V1 entry gate. Keep the service-level check as a
             # defense-in-depth invariant for alternate/test candidate providers.
@@ -509,7 +493,7 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             # PK incompleteness is disclosed and retained for later completion;
             # it never changes eligibility or bypasses existing independent gates.
             pk_completeness = evaluate_product_knowledge_completeness(
-                pk, evidences, product_market_region=getattr(product, "market_region", None)
+                pk, evidences
             )
             pk_gap_report = pk_completeness["domain_report"]
             trace_warnings.extend(consultation_gap_warnings(
