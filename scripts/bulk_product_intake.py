@@ -147,7 +147,6 @@ def load_source(path: Path) -> tuple[list[dict[str, Any]], str]:
         identity["variant"] = _norm(identity.get("variant"))
         identity["size_unit"] = _norm(identity.get("size_unit"))
         identity["barcode_gtin"] = _norm(identity.get("barcode_gtin"))
-        identity["market_region"] = _norm(identity.get("market_region"))
         identity["packaging_version"] = _norm(identity.get("packaging_version"))
         identity_hash = _canonical_hash(identity)
         if identity_hash in seen_identities:
