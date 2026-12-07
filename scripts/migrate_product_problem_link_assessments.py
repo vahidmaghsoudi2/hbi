@@ -12,7 +12,7 @@ HISTORY_COLUMNS = {
     "correlation_id", "timestamp",
 }
 LEGACY_COLUMNS = [
-    "link_id", "product_id", "variant", "market_region", "claim_id", "evidence_id",
+    "link_id", "product_id", "variant", "claim_id", "evidence_id",
     "problem_id", "problem_type", "problem_definition_ref", "relationship_role",
     "relationship_status", "semantic_basis", "limitations", "decision_basis",
     "problem_map_version", "created_at", "updated_at",
@@ -115,7 +115,7 @@ def migrate(db_path: str | Path) -> str:
         conn.execute("""
             CREATE TABLE ProductProblemLink__assessment_new (
                 link_id VARCHAR PRIMARY KEY, product_id VARCHAR NOT NULL,
-                variant VARCHAR NOT NULL DEFAULT 'UNKNOWN', market_region VARCHAR NOT NULL,
+                variant VARCHAR NOT NULL DEFAULT 'UNKNOWN',
                 claim_id VARCHAR NOT NULL, evidence_id VARCHAR NOT NULL,
                 problem_id VARCHAR NOT NULL, problem_type VARCHAR NOT NULL,
                 problem_definition_ref VARCHAR NOT NULL, relationship_role VARCHAR NOT NULL,
