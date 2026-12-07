@@ -77,7 +77,6 @@ def _domain_statuses(pk: Any) -> Dict[str, str]:
 def build_product_knowledge_gap_report(
     pk: Any,
     evidences: Optional[List[Any]] = None,
-    product_market_region: Optional[str] = None,
 ) -> List[Dict[str, str]]:
     """Return field-level status records without mutating any model or data."""
     evidences = evidences or []
@@ -117,50 +116,20 @@ def build_product_knowledge_gap_report(
                 })
                 continue
 
-            product_market = (
-                product_market_region or getattr(pk, "market_region", None) or ""
-            ).strip().casefold()
-            in_scope_refs = []
-            scope_unknown = False
-            scope_mismatch = False
-            for ref in refs:
-                evidence_market = (
-                    getattr(by_claim[ref], "market_region", None) or ""
-                ).strip().casefold()
-                if not product_market or not evidence_market:
-                    scope_unknown = True
-                elif product_market != evidence_market:
-                    scope_mismatch = True
-                else:
-                    in_scope_refs.append(ref)
-
-            # An explicit in-scope conflict is more important than QA status.
-            # Unknown or foreign-market conflicts must not leak into this scope.
+            # Product and Evidence are joined by product/claim identity only.
             if any(
                 (getattr(by_claim[ref], "conflict_status", None) or "").strip().upper()
                 == "CONFLICT"
-                for ref in in_scope_refs
+                for ref in refs
             ):
                 report.append({
                     "field": field, "label": label, "status": "CONFLICT",
-                    "message": "در مراجع شواهد همین محصول و بازار تعارض ثبت شده است.",
-                })
-                continue
-
-            if scope_mismatch or scope_unknown:
-                detail = (
-                    "بازار شاهد با بازار محصول هم‌خوان نیست."
-                    if scope_mismatch
-                    else "دامنه بازار محصول یا شاهد مشخص نیست؛ هم‌خوانی قابل تأیید نیست."
-                )
-                report.append({
-                    "field": field, "label": label, "status": "PARTIAL",
-                    "message": f"{detail} ردیابی نسخه بسته‌بندی نیز در مدل فعلی Evidence قابل اثبات نیست.",
+                    "message": "در مراجع شواهد همین محصول تعارض ثبت شده است.",
                 })
                 continue
 
             unreviewed_refs = [
-                ref for ref in in_scope_refs
+                ref for ref in refs
                 if (getattr(by_claim[ref], "qa_status", None) or "").strip().upper()
                 not in {"APPROVED", "VERIFIED"}
             ]
@@ -173,7 +142,7 @@ def build_product_knowledge_gap_report(
 
             report.append({
                 "field": field, "label": label, "status": "SUPPORTED",
-                "message": "مراجع به شواهد تأییدشده همین محصول و بازار متصل شدند؛ ردیابی نسخه بسته‌بندی در مدل فعلی قابل اثبات نیست.",
+                "message": مراجع به شواهد تأییدشده همین محصول متصل شدند.,
             })
             continue
 
@@ -201,11 +170,10 @@ def build_product_knowledge_gap_report(
 def evaluate_product_knowledge_completeness(
     pk: Any,
     evidences: Optional[List[Any]] = None,
-    product_market_region: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Return completeness and field-level gaps; never decide candidate eligibility."""
     report = build_product_knowledge_gap_report(
-        pk, evidences, product_market_region=product_market_region
+        pk, evidences
     )
     incomplete = [item for item in report if item["status"] != "SUPPORTED"]
     missing_domains = [
