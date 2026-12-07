@@ -1,4 +1,4 @@
-﻿from sqlalchemy import Column, DateTime, ForeignKey, String, text
+from sqlalchemy import Column, DateTime, ForeignKey, String, text
 from sqlalchemy.orm import relationship
 from app.models.base import Base
 
@@ -11,7 +11,6 @@ class Evidence(Base):
     source_reference = Column(String, nullable=False)
     claim = Column(String, nullable=False)
     field = Column(String, nullable=True)
-    market_region = Column(String, nullable=True)
     notes = Column(String, nullable=True)
     claim_type = Column(String, nullable=True)
     evidence_strength = Column(String, nullable=True)

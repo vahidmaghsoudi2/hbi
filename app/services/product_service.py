@@ -166,7 +166,6 @@ class ProductService(BaseService[Product, ProductRepository]):
                 "claim": knowledge_evidence_claim or knowledge_use_cases,
                 "claim_type": "UNKNOWN",
                 "field": "known_use_cases",
-                "market_region": product.market_region,
                 "evidence_strength": "UNVERIFIED",
                 "evidence_status": "UNKNOWN",
                 "qa_status": "PENDING",
@@ -266,7 +265,6 @@ class ProductService(BaseService[Product, ProductRepository]):
             "product_name",
             "variant",
             "size_unit",
-            "market_region",
             "packaging_version",
         )
         for key in keys:

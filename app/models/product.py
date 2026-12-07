@@ -13,7 +13,6 @@ class Product(Base):
     size_value = Column(Float, nullable=True)
     size_unit = Column(String, nullable=True)
     barcode_gtin = Column(String, unique=True, nullable=True)
-    market_region = Column(String, nullable=True)
     country_of_origin = Column(String, nullable=True)
     packaging_version = Column(String, nullable=True)
     identity_status = Column(String, nullable=False)

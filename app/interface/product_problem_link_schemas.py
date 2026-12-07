@@ -27,7 +27,6 @@ class ProductProblemLinkCreate(BaseModel):
     idempotency_key: str = Field(min_length=8, max_length=128)
     problem_map_version: str = Field(default="SKIN_PROBLEM_SPACE_MAP_V0.1", min_length=1, max_length=128)
     variant: Variant = "UNKNOWN"
-    market_region: str = Field(min_length=1, max_length=64)
 
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
@@ -40,7 +39,6 @@ class ProductProblemLinkResponse(BaseModel):
     link_id: str
     product_id: str
     variant: str
-    market_region: str
     claim_id: str
     evidence_id: str
     problem_id: str
@@ -76,7 +74,6 @@ class ProductProblemCandidateItem(BaseModel):
     evidence_claim_type: Optional[str] = None
     evidence_source_type: str
     evidence_source_reference: str
-    evidence_market_region: Optional[str] = None
     evidence_qa_status: Optional[str] = None
     evidence_conflict_status: Optional[str] = None
     problem_id: str
@@ -86,7 +83,6 @@ class ProductProblemCandidateItem(BaseModel):
     relationship_role: str
     relationship_status: str
     variant: str
-    market_region: str
     feature_basis: Optional[str] = None
     outcome: Optional[str] = None
     semantic_basis: str
