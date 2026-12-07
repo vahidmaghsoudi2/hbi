@@ -155,7 +155,6 @@ type Draft = {
   spf: string;
   category: string;
   barcode_gtin: string;
-  market_region: string;
   packaging_version: string;
   identity_status: string;
   qa_verdict: string;
@@ -173,7 +172,6 @@ const EMPTY: Draft = {
   spf: "",
   category: "",
   barcode_gtin: "",
-  market_region: "",
   packaging_version: "",
   identity_status: "NEEDS_REVIEW",
   qa_verdict: "PENDING",
@@ -209,7 +207,6 @@ export type IdentitySnapshot = {
   size_value: number | null;
   size_unit: string;
   barcode_gtin: string;
-  market_region: string;
   packaging_version: string;
 };
 
@@ -231,7 +228,6 @@ export function buildIdentitySnapshot(d: {
     size_value: Number.isFinite(d.size_value) ? d.size_value : null,
     size_unit: (d.size_unit || "").trim(),
     barcode_gtin: (d.barcode_gtin || "").trim(),
-    market_region: (d.market_region || "").trim(),
     packaging_version: (d.packaging_version || "").trim(),
   };
 }
@@ -246,7 +242,6 @@ export function identityFingerprint(s: IdentitySnapshot): string {
     size_value: s.size_value,
     size_unit: s.size_unit.toLowerCase(),
     barcode_gtin: s.barcode_gtin.toLowerCase(),
-    market_region: s.market_region.toLowerCase(),
     packaging_version: s.packaging_version.toLowerCase(),
   });
 }
@@ -335,7 +330,6 @@ export function completeFromIntro(raw: string): Draft {
   d.identity_status = "NEEDS_REVIEW";
   d.qa_verdict = "PENDING";
   d.status = "DRAFT";
-  d.market_region = "";
   // product_line intentionally left empty — operator must select explicitly
   d.product_line = "";
   return d;
@@ -354,7 +348,6 @@ function fromProduct(p: ProductDTO): Draft {
     spf: "",
     category: "",
     barcode_gtin: String((p as { barcode_gtin?: string }).barcode_gtin ?? ""),
-    market_region: String((p as { market_region?: string }).market_region ?? ""),
     packaging_version: String((p as { packaging_version?: string }).packaging_version ?? ""),
     identity_status: p.identity_status || "VERIFIED",
     qa_verdict: p.qa_verdict || "PENDING",
@@ -606,7 +599,6 @@ export default function ProductIntakePanel({
       "size_value",
       "size_unit",
       "barcode_gtin",
-      "market_region",
       "packaging_version",
     ];
     setDraft((prev) => ({ ...prev, [key]: value }));
@@ -627,7 +619,6 @@ export default function ProductIntakePanel({
       spf: "",
       category: "",
       barcode_gtin: "",
-      market_region: "",
       packaging_version: "",
       identity_status: "NEEDS_REVIEW",
       qa_verdict: "PENDING",
@@ -637,7 +628,7 @@ export default function ProductIntakePanel({
     setDraft(next);
     clearDuplicateState();
     setErr(null);
-    setMsg("پیش‌نویس پژوهشی P4 بارگذاری شد. بازار، نسخه بسته‌بندی، GTIN، variant و SPF از روی نام حدس زده نشده‌اند. هویت محصول همچنان نیازمند بررسی است؛ این کار هنوز هیچ رکوردی ایجاد نکرده است.");
+    setMsg("پیش‌نویس پژوهشی P4 بارگذاری شد. نسخه بسته‌بندی، GTIN، variant و SPF از روی نام حدس زده نشده‌اند. هویت محصول همچنان نیازمند بررسی است؛ این کار هنوز هیچ رکوردی ایجاد نکرده است.");
   }
 
   function runComplete() {
@@ -679,7 +670,6 @@ export default function ProductIntakePanel({
         size_value: snap.size_value,
         size_unit: snap.size_unit || null,
         barcode_gtin: snap.barcode_gtin || null,
-        market_region: snap.market_region || null,
         packaging_version: snap.packaging_version || null,
       };
       const result = await checkDuplicate(body, activeToken);
@@ -802,7 +792,6 @@ export default function ProductIntakePanel({
           size_value: draft.size_value,
           size_unit: draft.size_unit || "ml",
           barcode_gtin: draft.barcode_gtin || null,
-          market_region: draft.market_region || null,
           packaging_version: draft.packaging_version || null,
         };
         const lineDelta = productLineForPatch(initialProductLine, draft.product_line);
@@ -843,7 +832,6 @@ export default function ProductIntakePanel({
           size_value: draft.size_value,
           size_unit: draft.size_unit || "ml",
           barcode_gtin: draft.barcode_gtin || null,
-          market_region: draft.market_region || null,
           packaging_version: draft.packaging_version || null,
         };
         // New intake never submits a client-invented product_id. Backend allocates after DuplicateCheck.
@@ -1003,14 +991,6 @@ export default function ProductIntakePanel({
               value={draft.barcode_gtin}
               onChange={(e) => setField("barcode_gtin", e.target.value)}
               placeholder="اختیاری"
-            />
-          </div>
-          <div>
-            <label className="pro-label">منطقه بازار</label>
-            <input
-              className="pro-input"
-              value={draft.market_region}
-              onChange={(e) => setField("market_region", e.target.value)}
             />
           </div>
           <div>
