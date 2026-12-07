@@ -394,7 +394,6 @@ export default function ProductIntakePanel({
   const [researchNotes, setResearchNotes] = useState("");
   const [roleSourceType, setRoleSourceType] = useState("PEER_REVIEWED");
   const [roleSourceReference, setRoleSourceReference] = useState("");
-  const [roleMarketRegion, setRoleMarketRegion] = useState("");
   const [roleNotes, setRoleNotes] = useState("");
   const [researchReviewReason, setResearchReviewReason] = useState("");
   const [researchBusy, setResearchBusy] = useState(false);
