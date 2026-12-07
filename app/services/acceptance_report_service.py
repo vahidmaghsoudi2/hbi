@@ -110,19 +110,9 @@ def _decision_record(row: Any, *, product_qa: bool = False) -> Dict[str, Any]:
 
 
 def _scope_status(evidence: Evidence, product: Product) -> Tuple[str, List[str]]:
-    reasons: List[str] = []
-    evidence_market = _text(getattr(evidence, "market_region", None)).upper()
-    product_market = _text(getattr(product, "market_region", None)).upper()
-    if not evidence_market or not product_market:
-        reasons.append("MARKET_SCOPE_UNKNOWN")
-    elif evidence_market != product_market:
-        reasons.append("MARKET_SCOPE_MISMATCH")
-        return "MIXED", reasons
-
-    # Evidence currently has no formula/version column. Product.packaging_version
-    # is not proof that a claim applies to that exact formula or package version.
-    reasons.append("EVIDENCE_VERSION_SCOPE_UNAVAILABLE")
-    return "UNKNOWN", reasons
+    # Geographic market is not a Product or Evidence eligibility dimension.
+    # Formula/version applicability remains independently unverified.
+    return "UNKNOWN", ["EVIDENCE_VERSION_SCOPE_UNAVAILABLE"]
 
 
 def _canonical_field(evidence: Evidence) -> str:
@@ -278,7 +268,6 @@ def _product_report(
             "source_reference": ev.source_reference,
             "qa_status": qa,
             "conflict_status": conflict,
-            "market_region": ev.market_region,
             "scope_status": scope_status,
             "eligible": bool(eligible),
             "eligibility_reasons": reasons,
@@ -339,7 +328,6 @@ def _product_report(
             "identity_status": product.identity_status,
             "qa_verdict": product.qa_verdict,
             "lifecycle_status": product.status,
-            "market_region": product.market_region,
             "packaging_version": product.packaging_version,
             "product_qa": {
                 "qa_reviewed_at": _iso(product.qa_reviewed_at),
@@ -363,7 +351,6 @@ def _product_report(
         "data_availability": {
             "product_qa_audit_available": audit_tables["product"],
             "evidence_audit_available": audit_tables["evidence"],
-            "evidence_market_scope_available": hasattr(Evidence, "market_region"),
             "evidence_formula_version_available": hasattr(Evidence, "formula_version"),
             "product_packaging_version_available": hasattr(Product, "packaging_version"),
             "product_packaging_version_value_present": _nonempty(product.packaging_version),
