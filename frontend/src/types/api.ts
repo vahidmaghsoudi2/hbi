@@ -150,7 +150,6 @@ export interface ProductCreateRequest {
   size_value?: number | null;
   size_unit?: string | null;
   barcode_gtin?: string | null;
-  market_region?: string | null;
   country_of_origin?: string | null;
   packaging_version?: string | null;
   knowledge_use_cases?: string | null;
@@ -168,7 +167,6 @@ export interface ProductUpdateRequest {
   size_value?: number | null;
   size_unit?: string | null;
   barcode_gtin?: string | null;
-  market_region?: string | null;
   country_of_origin?: string | null;
   packaging_version?: string | null;
   product_line?: string | null;
@@ -183,7 +181,6 @@ export interface DuplicateCheckRequest {
   variant?: string | null;
   size_value?: number | null;
   size_unit?: string | null;
-  market_region?: string | null;
   packaging_version?: string | null;
 }
 
@@ -329,7 +326,6 @@ export interface ResearchAssertionRequest {
   field?: string;
   source_date?: string;
   evidence_strength?: string;
-  market_region?: string;
   notes?: string;
 }
 
