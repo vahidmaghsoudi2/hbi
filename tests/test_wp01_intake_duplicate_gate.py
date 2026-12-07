@@ -303,3 +303,35 @@ def test_possible_match_rejects_mismatched_snapshot(client, db_session):
     )
     assert r.status_code == 422, r.text
     assert "input_snapshot" in r.text or "does not match" in r.text
+
+
+def test_market_region_does_not_change_duplicate_identity(client, db_session):
+    from app.models.product import Product
+    from app.services.duplicate_check_service import DuplicateCheckService
+
+    product = Product(
+        product_id="WP01-MARKET-NEUTRAL",
+        brand="MarketNeutralCo",
+        product_name="Same Identity Serum",
+        product_line="SKIN",
+        variant="clear",
+        size_value=30,
+        size_unit="ml",
+        identity_status="NEEDS_REVIEW",
+        qa_verdict="PENDING",
+        status="DRAFT",
+    )
+    db_session.add(product)
+    db_session.commit()
+    base = {
+        "brand": "MarketNeutralCo",
+        "product_name": "Same Identity Serum",
+        "variant": "clear",
+        "size_value": 30,
+        "size_unit": "ml",
+    }
+    service = DuplicateCheckService(db_session)
+    first = service.check(dict(base, market_region="EU"), actor_id="market-test", roles={ROLE_PO})
+    second = service.check(dict(base, market_region="US"), actor_id="market-test", roles={ROLE_PO})
+    assert first["result"] == second["result"] == "POSSIBLE_MATCH"
+    assert first["reason"] == second["reason"]

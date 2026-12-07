@@ -135,7 +135,7 @@ class ProductProblemLinkService:
         row = self.repository.create(
             link_id=f"PPL-{uuid.uuid4().hex}",
             product_id=data["product_id"], variant=data["variant"],
-            market_region=data.get("market_region"), claim_id=data["claim_id"],
+            market_region=(data.get("market_region") or None), claim_id=data["claim_id"],
             evidence_id=data["evidence_id"], problem_id=data["problem_id"],
             problem_type=data["problem_type"],
             problem_definition_ref=data["problem_definition_ref"],
