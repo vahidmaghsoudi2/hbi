@@ -386,7 +386,8 @@ def test_recommendation_service_uses_all_evidence_regardless_of_market_metadata(
     kwargs = svc.reasoning_engine.run.call_args.kwargs
     assert kwargs["evidence_score"] == 0.6
     assert [item["evidence_id"] for item in kwargs["evidence_list"]] == [
-        "EV-EU-APPROVED", "EV-US-APPROVED", "EV-UNKNOWN-APPROVED"
+        "EV-EU-APPROVED", "EV-US-APPROVED", "EV-UNKNOWN-APPROVED",
+        "EV-US-CONFLICT", "EV-EU-CONFLICT",
     ]
     assert [item["evidence_refs"][0] for item in kwargs["existing_conflicts"]] == [
         "EV-US-CONFLICT", "EV-EU-CONFLICT"
