@@ -6,7 +6,6 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from app.models.evidence import Evidence
-from app.models.product import Product
 from app.repositories.evidence_repository import EvidenceRepository
 from app.services.base import BaseService
 from app.core.exceptions import ValidationError, ConflictError, NotFoundError
