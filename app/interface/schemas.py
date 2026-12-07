@@ -105,7 +105,6 @@ class EvidenceCreate(BaseModel):
     field: Optional[str] = None
     source_date: Optional[str] = None
     evidence_strength: Optional[str] = None
-    market_region: Optional[str] = None
     notes: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
 
@@ -122,7 +121,6 @@ class EvidenceUpdate(BaseModel):
     source_reference: Optional[str] = None
     source_date: Optional[str] = None
     evidence_strength: Optional[str] = None
-    market_region: Optional[str] = None
     notes: Optional[str] = None
     qa_status: Optional[str] = None
     conflict_status: Optional[str] = None
@@ -148,7 +146,6 @@ class EvidenceResponse(BaseModel):
     evidence_strength: Optional[str] = None
     evidence_status: Optional[str] = None
     conflict_status: Optional[str] = None
-    market_region: Optional[str] = None
     notes: Optional[str] = None
     qa_status: Optional[str] = None
     created_at: Optional[datetime] = None
@@ -177,7 +174,6 @@ class ResearchAssertion(BaseModel):
     field: Optional[str] = None
     source_date: Optional[str] = None
     evidence_strength: Optional[str] = None
-    market_region: Optional[str] = None
     notes: Optional[str] = None
 
     @field_validator("claim_type", mode="before")
@@ -212,7 +208,6 @@ class ProductKnowledgeResponse(BaseModel):
 
 class ConflictEntryResponse(BaseModel):
     field: Optional[str] = None
-    market_region: Optional[str] = None
     values: List[str] = []
     evidence_ids: List[str] = []
     severity: str = "HIGH"
@@ -229,7 +224,6 @@ class ProductCreate(BaseModel):
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
     barcode_gtin: Optional[str] = None
-    market_region: Optional[str] = None
     country_of_origin: Optional[str] = None
     packaging_version: Optional[str] = None
     knowledge_use_cases: Optional[str] = None
@@ -250,7 +244,6 @@ class ProductUpdate(BaseModel):
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
     barcode_gtin: Optional[str] = None
-    market_region: Optional[str] = None
     country_of_origin: Optional[str] = None
     packaging_version: Optional[str] = None
     category_id: Optional[str] = None
@@ -267,7 +260,6 @@ class DuplicateCheckRequest(BaseModel):
     variant: Optional[str] = None
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
-    market_region: Optional[str] = None
     packaging_version: Optional[str] = None
 
 
