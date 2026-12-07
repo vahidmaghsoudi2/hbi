@@ -198,7 +198,7 @@ claim_id=data["claim_id"],
             raise ConflictError("Stale assessment revision: this assessment already has a successor; reassess the latest assessment.")
         immutable_scope = ("product_id", "problem_id", "relationship_role", "variant")
         if any(getattr(predecessor, field) != data[field] for field in immutable_scope):
-            raise ValidationError("Reassessment must keep the same product/problem/role/variant/market scope.")
+            raise ValidationError("Reassessment must keep the same product/problem/role/variant scope.")
         if predecessor.assertion_key:
             latest_old = self.repository.latest_for_assertion(predecessor.assertion_key)
             if latest_old is not None and latest_old.link_id != predecessor.link_id:
