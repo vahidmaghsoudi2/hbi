@@ -48,7 +48,7 @@ export default function SkinProductEncyclopedia({ onBack }: Props) {
     }
     listManageableProducts(token).then((rows) => {
       if (!alive) return;
-      const available = Array.isArray(rows) ? rows : [];
+      const available = Array.isArray(rows) ? rows.filter((item) => item.status !== "ARCHIVED") : [];
       setProducts(available);
       if (available.length) setSelectedId(available[0].product_id);
     }).catch((e) => {
@@ -90,10 +90,10 @@ export default function SkinProductEncyclopedia({ onBack }: Props) {
         <button type="button" className="pro-btn-secondary" onClick={onBack}>بازگشت</button>
       </div>
       <p className="pro-lead">این صفحه فقط داده‌های موجود در مسیر رسمی محصول، شواهد و ProductKnowledge را می‌خواند. مقدار ثبت‌نشده به‌صورت نامشخص نمایش داده می‌شود؛ این صفحه محصول یا تأیید QA ایجاد نمی‌کند.</p>
-      <p><a href="https://github.com/vahidmaghsoudi2/hbi/blob/master/docs/homepage/encyclopedia/skin/PRODUCTS.md" target="_blank" rel="noreferrer">دفتر پژوهش هفت محصول P1–P7 (جدا از ثبت عملیاتی)</a></p>
+      <p><a href="https://github.com/vahidmaghsoudi2/hbi/blob/master/docs/homepage/encyclopedia/skin/PRODUCTS.md" target="_blank" rel="noreferrer">دفتر پژوهش شش محصول فعال و سابقهٔ بازنشستگی P6 (جدا از ثبت عملیاتی)</a></p>
       {loadingList ? <p role="status">در حال دریافت فهرست محصولات…</p> : null}
       {error ? <p className="pro-error" role="alert">دریافت اطلاعات کامل نشد: {error}</p> : null}
-      {!loadingList && products.length === 0 && !error ? <p className="pro-muted">محصولی در فهرست رسمی قابل نمایش نیست. پرونده‌های پژوهشی P1–P7 به معنی ثبت عملیاتی نیستند.</p> : null}
+      {!loadingList && products.length === 0 && !error ? <p className="pro-muted">محصول فعالی برای نمایش وجود ندارد. پرونده‌های پژوهشی به‌تنهایی به معنی ثبت عملیاتی نیستند؛ محصولات ARCHIVED در این فهرست نمایش داده نمی‌شوند.</p> : null}
       {products.length > 0 ? (
         <div className="pro-product-card">
           <label htmlFor="skin-product-select">انتخاب محصول</label>
