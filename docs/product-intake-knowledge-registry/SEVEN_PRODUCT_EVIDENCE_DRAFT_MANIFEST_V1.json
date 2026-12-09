@@ -18,10 +18,10 @@
     {
       "dossier": "P1",
       "product_id": "HBI-PROD-FE320FA135B843B6",
-      "identity": "COSRX The 6 Peptide Skin Booster Serum; 200 ml PO-confirmed reference size. Approximately 40–50 ml variants are packaging metadata only and share the same consultation feature profile.",
+      "identity": "COSRX The 6 Peptide Skin Booster Serum; 150 ml PO-confirmed reference size. Approximately 40–50 ml variants are packaging metadata only and share the same consultation feature profile.",
       "market_region": null,
       "identity_limits": [
-        "The current official source page displays 150 ml and 50 ml options; the PO-confirmed reference size is 200 ml. Size variants share one consultation feature profile.",
+        "The official source page displays the 150 ml reference size and a 50 ml smaller package option. The PO-confirmed reference size is 150 ml; the smaller package is packaging metadata only and shares the same consultation feature profile.",
         "Physical package/GTIN/market-to-source formula match UNKNOWN",
         "Individual peptide concentrations UNKNOWN"
       ],
@@ -40,7 +40,7 @@
           "source_type": "MANUFACTURER",
           "source_reference": "https://www.cosrx.com/collections/all/products/the-6-peptide-skin-booster-serum",
           "evidence_strength": "UNVERIFIED",
-          "claim": "The official manufacturer page lists the peptide ingredients Acetyl Hexapeptide-8, Copper Tripeptide-1, sh-Polypeptide-121, Dipeptide Diaminobutyroyl Benzylamide Diacetate, Oligopeptide-68 and Palmitoyl Tripeptide-8, and also highlights niacinamide, hyaluronic acid, N-acetylglucosamine and allantoin. This is a source-page ingredient snapshot, not verification of the physical 200 ml reference package or a complete current INCI."
+          "claim": "The official manufacturer page lists the peptide ingredients Acetyl Hexapeptide-8, Copper Tripeptide-1, sh-Polypeptide-121, Dipeptide Diaminobutyroyl Benzylamide Diacetate, Oligopeptide-68 and Palmitoyl Tripeptide-8, and also highlights niacinamide, hyaluronic acid, N-acetylglucosamine and allantoin. This is a source-page ingredient snapshot, not verification of the physical 150 ml reference package or a complete current INCI."
         },
         {
           "field": "known_use_cases",
