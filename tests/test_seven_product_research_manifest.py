@@ -37,6 +37,9 @@ def test_seven_product_manifest_has_exact_canonical_scope_and_25_manufacturer_as
     ]
 
     assert len(products) == 7
+    p1 = next(product for product in products if product["dossier"] == "P1")
+    assert "200 ml PO-confirmed reference size" in p1["identity"]
+    assert "40–50 ml" in p1["identity"]
     assert {product["product_id"] for product in products} == CANONICAL_IDS
     assert len(assertions) == 25
     assert {
@@ -49,7 +52,7 @@ def test_seven_product_manifest_has_exact_canonical_scope_and_25_manufacturer_as
     assert all(item.get("source_reference") for item in assertions)
 
 
-def test_manifest_preserves_p7_ingredient_assertion_and_existing_conflict_review_boundary():
+def test_manifest_preserves_p7_ingredient_assertion_without_reopening_prior_representation_issue():
     manifest = _manifest()
     p7 = next(product for product in manifest["products"] if product["dossier"] == "P7")
     ingredient_assertions = [
@@ -75,13 +78,13 @@ def test_manifest_preserves_p7_ingredient_assertion_and_existing_conflict_review
     )
 
 
-def test_historical_clinique_claims_stay_unverified_when_official_url_redirects_to_replacement():
+def test_clinique_is_retired_and_excluded_from_active_scope():
     manifest = _manifest()
     p6 = next(product for product in manifest["products"] if product["dossier"] == "P6")
     assert p6["assertions"] == []
     assert "RETIRED" in p6["identity"].upper()
     assert any("no further historical dossier completion" in item for item in p6["identity_limits"])
-    assert any("Keep historical claims and formula UNKNOWN" in item for item in manifest["acceptance_boundary"]["explicit_review_queue"])
+    assert any("P6 Clinique is retired" in item for item in manifest["acceptance_boundary"]["explicit_review_queue"])
 
 
 def test_anua_redness_survey_claim_uses_the_exact_product_page():
