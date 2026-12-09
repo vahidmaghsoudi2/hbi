@@ -38,6 +38,13 @@ class ProductRepository(BaseRepository[Product]):
     def find_by_identity_status(self, status: str) -> List[Product]:
         return self.db.query(Product).filter(Product.identity_status == status).all()
 
+    def find_verified_catalog_products(self) -> List[Product]:
+        """Verified-identity catalog rows, excluding products retired from active use."""
+        return self.db.query(Product).filter(
+            Product.identity_status == "VERIFIED",
+            Product.status != "ARCHIVED",
+        ).order_by(Product.product_id.asc()).all()
+
     def find_by_qa_verdict(self, verdict: str) -> List[Product]:
         return self.db.query(Product).filter(Product.qa_verdict == verdict).all()
 
