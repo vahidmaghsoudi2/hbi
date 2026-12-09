@@ -40,6 +40,8 @@ def test_seven_product_manifest_has_exact_canonical_scope_and_25_manufacturer_as
     p1 = next(product for product in products if product["dossier"] == "P1")
     assert "200 ml PO-confirmed reference size" in p1["identity"]
     assert "40–50 ml" in p1["identity"]
+    assert "200 ml" in " ".join(p1["identity_limits"])
+    assert "checked_at" in _manifest()["source_review"]
     assert {product["product_id"] for product in products} == CANONICAL_IDS
     assert len(assertions) == 25
     assert {
