@@ -37,7 +37,8 @@ class ProductService(BaseService[Product, ProductRepository]):
         return self.repository.get_with_inventory(product_id)
 
     def get_verified_products(self) -> List[Product]:
-        return self.repository.find_by_identity_status("VERIFIED")
+        """Return verified catalog products except those explicitly archived."""
+        return self.repository.find_verified_catalog_products()
 
     def get_products_with_valid_qa(self) -> List[Product]:
         return self.repository.find_by_qa_verdict("VALID")
