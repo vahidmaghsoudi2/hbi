@@ -21,6 +21,7 @@
       "identity": "COSRX The 6 Peptide Skin Booster Serum; 200 ml PO-confirmed reference size. Approximately 40–50 ml variants are packaging metadata only and share the same consultation feature profile.",
       "market_region": null,
       "identity_limits": [
+        "The current official source page displays 150 ml and 50 ml options; the PO-confirmed reference size is 200 ml. Size variants share one consultation feature profile.",
         "Physical package/GTIN/market-to-source formula match UNKNOWN",
         "Individual peptide concentrations UNKNOWN"
       ],
@@ -341,5 +342,14 @@
       "After any separately authorized QA action, read back the six active ProductKnowledge rows (P1–P5 and P7) and confirm field-level provenance and warnings.",
       "COSRX reference size is 200 ml; approximately 40–50 ml size variants are packaging metadata only and must not create a separate consultation feature profile."
     ]
+  },
+  "source_review": {
+    "checked_at": "2026-12-09",
+    "allowed_source_scope": [
+      "official manufacturer disclosures",
+      "physical product packaging"
+    ],
+    "source_date_policy": "Populate Evidence.source_date only when the manufacturer/package explicitly discloses a source or study date. Do not substitute checked_at for source_date; use Evidence.evidence_date for the capture/ingestion timestamp.",
+    "claim_policy": "Manufacturer statements and manufacturer-reported test outcomes remain MANUFACTURER_CLAIM and are not independent efficacy evidence."
   }
 }
