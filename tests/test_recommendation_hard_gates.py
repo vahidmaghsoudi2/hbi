@@ -27,6 +27,7 @@ def test_product_candidates_require_active_and_valid_qa():
         ("P-ACTIVE-ZERO-STOCK", "ACTIVE", "VALID"),
         ("P-ACTIVE-FULLY-RESERVED", "ACTIVE", "VALID"),
         ("P-ACTIVE", "ACTIVE", "VALID"),
+        ("P-ARCHIVED", "ARCHIVED", "VALID"),
     ]:
         db.add(Product(
             product_id=pid,
@@ -44,6 +45,7 @@ def test_product_candidates_require_active_and_valid_qa():
         "P-ACTIVE-ZERO-STOCK": (0, 0),
         "P-ACTIVE-FULLY-RESERVED": (5, 5),
         "P-ACTIVE": (10, 0),
+        "P-ARCHIVED": (10, 0),
     }
     for pid, (available, reserved) in stock_rows.items():
         db.add(Inventory(
