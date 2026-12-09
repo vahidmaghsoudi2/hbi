@@ -832,6 +832,14 @@ export default function ProductIntakePanel({
           }
           return;
         }
+        if (!editing) {
+          const tpls = getTemplatesForLine(draft.product_line);
+          if (tpls.length > 0 && !(skinTemplate || "").trim()) {
+            setErr("قالب / زیرگروه محصول برای این لاین الزامی است.");
+            setBusy(false);
+            return;
+          }
+        }
         const body: ProductCreateRequest = {
           brand: draft.brand.trim(),
           product_name: draft.product_name.trim(),
@@ -878,9 +886,16 @@ export default function ProductIntakePanel({
     <section className="pro-panel">
       <h1>{editing ? "ویرایش محصول" : "ورود محصول (تکمیل هوشمند + ثبت اولیه)"}</h1>
       <p className="pro-lead">
-        خلاصه را بنویسید → تکمیل خودکار فیلدهای اطلاعاتی → بررسی شما → بررسی تکراری → ثبت اولیه به‌صورت Draft.
-        وضعیت هویتی، QA و چرخه انتشار توسط سرور و نقش‌های مربوط کنترل می‌شود.
+        مسیر فعال ورود: ۱) لاین محصول (اجباری) → ۲) قالب/زیرگروه (اجباری) → ۳) خلاصه + تکمیل هوشمند →
+        ۴) اصلاح فیلدها توسط شما → ۵) بررسی تکراری → ۶) ثبت اولیه Draft.
+        موجودی اینجا ثبت نمی‌شود. تأیید نهایی هویت و QA جداست.
       </p>
+      <div className="pro-product-card" style={{ marginBottom: "1rem" }}>
+        <strong>فعال برای گالری</strong>
+        <p className="pro-muted" style={{ marginBottom: 0 }}>
+          لاین و قالب را اول انتخاب کنید تا ویژگی‌های همان گروه جمع شود. تکمیل هوشمند فقط پیشنهاد است.
+        </p>
+      </div>
       {err && <div className="pro-alert">{err}</div>}
       {msg && (
         <div className="pro-status-msg" role="status" aria-live="polite">
@@ -1028,7 +1043,7 @@ export default function ProductIntakePanel({
         <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
           <legend>۳) قالب / زیرگروه محصول</legend>
           <p className="pro-lead">
-            این مسیر فقط برای هفت محصول موجودِ ماتریس فعال است. هر باکسِ پرشده با منبع به‌صورت پیش‌نویس پژوهشی ثبت می‌شود؛
+            قالب را برای طبقه‌بندی محصول انتخاب کنید. برای شناسه‌های مصوب، باکس‌های Evidence با منبع به‌صورت پیش‌نویس پژوهشی ثبت می‌شود؛
             فقط باکس‌هایی که نگاشت معنایی معتبر دارند field می‌گیرند. «سایر ویژگی‌ها» با field خالی و claim_type=UNKNOWN ذخیره می‌شود.
             این مسیر محصول نمی‌سازد و QA را تأیید نمی‌کند.
           </p>
@@ -1043,8 +1058,49 @@ export default function ProductIntakePanel({
             <p className="pro-lead">قالب این محصول از ماتریس مصوب هفت محصول تعیین شده و قفل است.</p>
           )}
           {draft.product_line === "SKIN" && !isApprovedSevenProduct && (
-            <p className="pro-lead">ثبت باکس‌های Evidence پوست فعلاً فقط برای هفت شناسهٔ مصوب فعال است.</p>
+            <p className="pro-lead">طبقه‌بندی با قالب برای همه محصولات پوست فعال است. باکس‌های Evidence تخصصی برای شناسه‌های مصوب کامل‌تر است؛ برای محصول جدید پس از ثبت می‌توان دانش را تکمیل کرد.</p>
           )}
+
+          {(skinTemplate || draft.product_line) ? (
+            <div className="pro-product-card" style={{ marginTop: "0.75rem" }}>
+              <h3>ویژگی‌های مهم این لاین / قالب (جمع‌آوری کنید)</h3>
+              <ul className="pro-ol">
+                {draft.product_line === "SKIN" ? (
+                  <>
+                    <li>کاربرد اصلی و نوع پوست هدف (اگر روی بسته هست)</li>
+                    <li>ترکیبات شاخص / INCI در صورت دسترسی — بدون حدس درصد</li>
+                    <li>روش مصرف و هشدارها</li>
+                    <li>ادعای سازنده را جدا از واقعیت مستند بنویسید</li>
+                  </>
+                ) : null}
+                {draft.product_line === "HAIR" ? (
+                  <>
+                    <li>نوع مو / هدف (رنگ، ترمیم، شوینده، حالت‌دهنده)</li>
+                    <li>روش مصرف داخل/خارج حمام</li>
+                    <li>هشدارهای رنگ مو یا مواد حساس در صورت درج روی بسته</li>
+                  </>
+                ) : null}
+                {draft.product_line === "BEAUTY" ? (
+                  <>
+                    <li>فرم (جامد، مایع، مدادی…) و پوشش در صورت درج</li>
+                    <li>ناحیه مصرف (لب، چشم، صورت)</li>
+                    <li>شید/رنگ فقط اگر روی بسته مشخص است</li>
+                  </>
+                ) : null}
+                {draft.product_line === "FRAGRANCE" ? (
+                  <>
+                    <li>نوع (ادکلن، بادی اسپلش، اسانس)</li>
+                    <li>حجم و غلظت در صورت درج</li>
+                  </>
+                ) : null}
+                {!["SKIN","HAIR","BEAUTY","FRAGRANCE"].includes(draft.product_line) ? (
+                  <li>نام، برند، حجم و کاربرد اصلی را از بسته یا اعلام اپراتور کامل کنید</li>
+                ) : null}
+              </ul>
+              <p className="pro-muted">هدف: ویژگی‌هایی که بعداً به نیاز پوستی / مشاوره وصل شوند — نه پر کردن حدسی.</p>
+            </div>
+          ) : null}
+
           {draft.product_line !== "SKIN" && (
             <p className="pro-lead">با انتخاب قالب، زیرگروه این لاین مشخص می‌شود. باکس‌های تخصصی لاین‌های غیرپوست به‌تدریج اضافه می‌شوند.</p>
           )}

@@ -51,7 +51,7 @@ export const PRODUCT_TAXONOMY: readonly ProductLineDef[] = [
       { code: "EXFOLIANT", labelFa: "ماسک و اسکراب / لایه‌بردار" },
       { code: "OTHER_SKIN", labelFa: "سایر (پوست)" },
       // Extended labels from Taxonomy V1 (can be activated when box sets exist)
-      { code: "SERUM_TREATMENT", labelFa: "سرم و تقویت‌کننده", active: false },
+      { code: "SERUM_TREATMENT", labelFa: "سرم و تقویت‌کننده", active: true },
       { code: "REPAIR_SPECIALTY", labelFa: "ترمیم و مراقبت تخصصی", active: false },
       { code: "CLEANSING", labelFa: "شست‌وشو و پاک‌کننده (تجمیعی)", active: false },
     ],
