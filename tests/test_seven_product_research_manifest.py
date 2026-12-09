@@ -41,7 +41,8 @@ def test_seven_product_manifest_has_exact_canonical_scope_and_25_manufacturer_as
     assert "200 ml PO-confirmed reference size" in p1["identity"]
     assert "40–50 ml" in p1["identity"]
     assert "200 ml" in " ".join(p1["identity_limits"])
-    assert "checked_at" in _manifest()["source_review"]
+    assert _manifest()["source_review"]["checked_at"] == "2026-12-09"
+    assert "Do not substitute checked_at for source_date" in _manifest()["source_review"]["source_date_policy"]
     assert {product["product_id"] for product in products} == CANONICAL_IDS
     assert len(assertions) == 25
     assert {
