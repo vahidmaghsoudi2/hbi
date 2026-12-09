@@ -58,15 +58,17 @@ def test_manifest_preserves_p7_ingredient_assertion_and_existing_conflict_review
     ]
 
     assert len(ingredient_assertions) == 1
+    assert "active consultation scope" in " ".join(p7["identity_limits"])
     boundary = manifest["acceptance_boundary"]
     assert boundary["draft_manifest_status"] == "MANUFACTURER_PACKAGE_SOURCE_DRAFT_ONLY"
     assert boundary["product_qa"] == "UNCHANGED"
     assert boundary["product_identity"] == "UNCHANGED"
     assert boundary["inventory"] == "UNCHANGED"
     assert any(
-        "Keep the two existing Anua conflict rows" in item
+        "Preserve all existing Anua Evidence rows" in item
         for item in boundary["explicit_review_queue"]
     )
+    assert not any("conflict rows" in item.lower() for item in boundary["explicit_review_queue"])
     assert any(
         "do not infer a one-to-one match from counts" in item
         for item in boundary["explicit_review_queue"]
@@ -77,7 +79,8 @@ def test_historical_clinique_claims_stay_unverified_when_official_url_redirects_
     manifest = _manifest()
     p6 = next(product for product in manifest["products"] if product["dossier"] == "P6")
     assert p6["assertions"] == []
-    assert any("currently redirects to the current/replacement Dark Spot Clearing Serum" in item for item in p6["identity_limits"])
+    assert "RETIRED" in p6["identity"].upper()
+    assert any("no further historical dossier completion" in item for item in p6["identity_limits"])
     assert any("Keep historical claims and formula UNKNOWN" in item for item in manifest["acceptance_boundary"]["explicit_review_queue"])
 
 
