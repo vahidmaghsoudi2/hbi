@@ -18,7 +18,7 @@
     {
       "dossier": "P1",
       "product_id": "HBI-PROD-FE320FA135B843B6",
-      "identity": "COSRX The 6 Peptide Skin Booster Serum; 150 ml research target",
+      "identity": "COSRX The 6 Peptide Skin Booster Serum; 200 ml PO-confirmed reference size. Approximately 40–50 ml variants are packaging metadata only and share the same consultation feature profile.",
       "market_region": null,
       "identity_limits": [
         "Physical package/GTIN/market-to-source formula match UNKNOWN",
@@ -39,7 +39,7 @@
           "source_type": "MANUFACTURER",
           "source_reference": "https://www.cosrx.com/collections/all/products/the-6-peptide-skin-booster-serum",
           "evidence_strength": "UNVERIFIED",
-          "claim": "The official manufacturer page lists the peptide ingredients Acetyl Hexapeptide-8, Copper Tripeptide-1, sh-Polypeptide-121, Dipeptide Diaminobutyroyl Benzylamide Diacetate, Oligopeptide-68 and Palmitoyl Tripeptide-8, and also highlights niacinamide, hyaluronic acid, N-acetylglucosamine and allantoin. This is a source-page ingredient snapshot, not verification of the physical 150 ml package or a complete current INCI."
+          "claim": "The official manufacturer page lists the peptide ingredients Acetyl Hexapeptide-8, Copper Tripeptide-1, sh-Polypeptide-121, Dipeptide Diaminobutyroyl Benzylamide Diacetate, Oligopeptide-68 and Palmitoyl Tripeptide-8, and also highlights niacinamide, hyaluronic acid, N-acetylglucosamine and allantoin. This is a source-page ingredient snapshot, not verification of the physical 200 ml reference package or a complete current INCI."
         },
         {
           "field": "known_use_cases",
@@ -263,12 +263,12 @@
     {
       "dossier": "P6",
       "product_id": "HBI-PROD-70EEE418BE0F4DAB",
-      "identity": "Clinique Even Better Clinical Radical Dark Spot Corrector + Interrupter; historical 100 ml dossier",
+      "identity": "Clinique Even Better Clinical Radical Dark Spot Corrector + Interrupter; historical 100 ml record — RETIRED, excluded from active gallery/catalog and consultation.",
       "market_region": "UK",
       "identity_limits": [
-        "Historical product is distinct from the replacement/current Dark Spot Clearing Serum",
-        "Retailer INCI snapshot does not verify physical package, lot or exact formula",
-        "The cited historical Clinique product URL currently redirects to the current/replacement Dark Spot Clearing Serum; it does not verify the historical 100 ml formula or its historical performance claims."
+        "Product Owner disposition: retired/sold and will not return to the gallery.",
+        "Preserve only the minimum historical/audit trace; no further historical dossier completion.",
+        "Do not transfer claims or formula details from the replacement product."
       ],
       "assertions": []
     },
@@ -280,7 +280,7 @@
       "identity_limits": [
         "US official source is a source scope only; physical package market/formula match UNKNOWN",
         "Keep separate from Anua Azelaic 10 Hyaluron pads",
-        "Existing two Evidence rows conflict on field=ingredients; do not add another conflicting ingredients assertion before human reclassification"
+        "Product Owner disposition (2026-12-09): P7 is in active consultation scope under current conditions; do not reopen the prior representation discussion or perform unnecessary Evidence cleanup."
       ],
       "assertions": [
         {
@@ -333,12 +333,12 @@
     "knowledge_rebuild": "Not performed. Existing ProductKnowledge rebuild remains subject to the current QA-approved Evidence contract.",
     "explicit_review_queue": [
       "Compare this filtered source draft against the exact current Evidence rows by Product ID, field, source type, source reference and claim text; do not infer a one-to-one match from counts.",
-      "Keep the two existing Anua conflict rows and all other existing Evidence statuses unchanged; this manifest does not authorize Anua cleanup or any Evidence mutation.",
-      "Keep the Clinique historical product distinct from its replacement; do not use retailer-sourced INCI as manufacturer/package evidence.",
+      "Preserve all existing Anua Evidence rows and QA states unchanged; do not reopen the prior representation discussion or perform cleanup as part of this workstream.",
+      "P6 Clinique is retired and excluded from active gallery/catalog/consultation; preserve only the minimum historical/audit trace and do not transfer replacement-product claims or formula.",
       "Keep SKIN1004 international/European formula distinct from the US UV version.",
       "Do not populate contraindications unless an explicit package warning is available; otherwise preserve the unreviewed/unknown state.",
-      "After any separately authorized QA action, read back all seven ProductKnowledge rows and confirm field-level provenance and warnings.",
-      "P6 Clinique historical 100 ml product: the previously cited official URL now redirects to the current/replacement serum. Keep historical claims and formula UNKNOWN; add no ProductKnowledge claim until an official historical manufacturer record or the confirmed physical package supplies traceable support."
+      "After any separately authorized QA action, read back the six active ProductKnowledge rows (P1–P5 and P7) and confirm field-level provenance and warnings.",
+      "COSRX reference size is 200 ml; approximately 40–50 ml size variants are packaging metadata only and must not create a separate consultation feature profile."
     ]
   }
 }
