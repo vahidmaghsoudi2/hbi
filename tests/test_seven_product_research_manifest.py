@@ -93,3 +93,13 @@ def test_anua_redness_survey_claim_uses_the_exact_product_page():
     claim = next(item for item in p7["assertions"] if item["field"] == "claimed_benefits")
     assert claim["source_reference"] == "https://anua.com/products/azelaic-acid-10-hyaluron-redness-soothing-serum"
     assert claim["claim_type"] == "MANUFACTURER_CLAIM"
+
+
+def test_isdin_manufacturer_claim_matches_current_mexico_page_capture():
+    manifest = _manifest()
+    p5 = next(product for product in manifest["products"] if product["dossier"] == "P5")
+    claim = next(item for item in p5["assertions"] if item["field"] == "manufacturer_claims")
+    assert "22% reduction in visible spot intensity" in claim["claim"]
+    assert "30 subjects" in claim["claim"]
+    assert "Source checked 2026-12-09" in claim["claim"]
+    assert "31-subject" in claim["notes"]
