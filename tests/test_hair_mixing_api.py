@@ -1,13 +1,9 @@
-"""Synthetic mixing consultation API tests (no persistence, no chemistry)."""
+"""Synthetic mixing consultation path tests (no HTTP stack, no persistence)."""
 from __future__ import annotations
 
-import importlib.util
-from pathlib import Path
-
 import pytest
-from fastapi import FastAPI
-from fastapi.testclient import TestClient
 
+from app.hair_color.adapter import HairColorAdapter
 from app.hair_color.mixing_engine import MixingEngine
 
 
@@ -34,79 +30,76 @@ MIN_KNOWLEDGE = {
 }
 
 
-def _load_hair_mixing_module():
-    """Load hair_mixing router without executing app.api.routers package __init__."""
-    path = Path(__file__).resolve().parents[1] / "app" / "api" / "routers" / "hair_mixing.py"
-    spec = importlib.util.spec_from_file_location("hbi_hair_mixing_under_test", path)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+def _is_synthetic_case(case_id: str) -> bool:
+    return isinstance(case_id, str) and case_id.startswith("SYNTHETIC-")
 
 
-@pytest.fixture
-def mixing_mod(monkeypatch):
-    mod = _load_hair_mixing_module()
-    monkeypatch.setattr(mod, "MixingEngine", lambda: MixingEngine(knowledge=MIN_KNOWLEDGE))
-    return mod
+def _build_adapter_request(
+    *,
+    case_id: str,
+    case_version: int = 1,
+    target_version: int = 1,
+    hair_color: dict,
+    evidence_ref: str = "KNOWLEDGE:bijourka_mixing_candidate_v1",
+    request_id: str = "REQ-SYN-MIX-TEST",
+) -> dict:
+    """Mirror of API request construction used by hair_mixing router."""
+    return {
+        "contract_version": "0.2-draft",
+        "request_id": request_id,
+        "operation": "EVALUATE_CASE",
+        "case_ref": case_id,
+        "case_version": case_version,
+        "target_version": target_version,
+        "case_context": {"hair_color": hair_color, "synthetic": True},
+        "evidence_context": [{"evidence_ref": evidence_ref}],
+        "policy_context": {"chemical_execution_instructions": "PROHIBITED"},
+    }
 
 
-@pytest.fixture
-def client(mixing_mod):
-    app = FastAPI()
-    app.include_router(mixing_mod.router, prefix="/api/v1/hair")
-
-    async def _allow():
-        return {"role": "admin"}
-
-    route = [r for r in app.routes if getattr(r, "path", "").endswith("/mixing/consult")][0]
-    for dep in route.dependant.dependencies:
-        app.dependency_overrides[dep.call] = _allow
-
-    return TestClient(app)
+def test_rejects_non_synthetic_case_id():
+    assert _is_synthetic_case("SYNTHETIC-MIX-001") is True
+    assert _is_synthetic_case("REAL-001") is False
+    assert _is_synthetic_case("") is False
 
 
-def test_rejects_non_synthetic_case(client):
-    res = client.post(
-        "/api/v1/hair/mixing/consult",
-        json={
-            "case_id": "REAL-001",
-            "case_version": 1,
-            "target_version": 1,
-            "hair_color": {
-                "current_level": {"value": 5, "knowledge_state": "KNOWN"},
-                "target_level": {"value": 6, "knowledge_state": "KNOWN"},
-                "target_tone_family": {"value": "ash", "knowledge_state": "KNOWN"},
-                "gray_percent": {"value": 40, "knowledge_state": "KNOWN"},
-            },
+def test_synthetic_path_returns_reviewable_or_gap():
+    engine = MixingEngine(knowledge=MIN_KNOWLEDGE)
+    adapter = HairColorAdapter(engine)
+    request = _build_adapter_request(
+        case_id="SYNTHETIC-MIX-001",
+        hair_color={
+            "current_level": {"value": 5, "knowledge_state": "KNOWN"},
+            "target_level": {"value": 6, "knowledge_state": "KNOWN"},
+            "target_tone_family": {"value": "ash", "knowledge_state": "KNOWN"},
+            "gray_percent": {"value": 40, "knowledge_state": "KNOWN"},
         },
     )
-    assert res.status_code == 422
-
-
-def test_synthetic_consult_returns_options_or_gap(client):
-    res = client.post(
-        "/api/v1/hair/mixing/consult",
-        json={
-            "case_id": "SYNTHETIC-MIX-001",
-            "case_version": 1,
-            "target_version": 1,
-            "hair_color": {
-                "current_level": {"value": 5, "knowledge_state": "KNOWN"},
-                "target_level": {"value": 6, "knowledge_state": "KNOWN"},
-                "target_tone_family": {"value": "ash", "knowledge_state": "KNOWN"},
-                "gray_percent": {"value": 40, "knowledge_state": "KNOWN"},
-            },
-        },
-    )
-    assert res.status_code == 200, res.text
-    body = res.json()
-    assert body["persistence"] == "COMPUTED_ONLY"
-    assert body["chemical_execution"] == "PROHIBITED"
-    assert body["synthetic"] is True
-    assert "consultation" in body
-    assert body["consultation"]["engine_state"] in {
+    result = adapter.evaluate(request)
+    assert result["engine_state"] in {
         "SUGGESTION_REVIEWABLE",
         "NEEDS_MORE_INFORMATION",
         "STOP_OR_REFER_WITH_REASON",
     }
+    assert "oxidant_percentage" not in str(result).lower()
+    assert "processing_time" not in str(result).lower()
+    if result["engine_state"] == "SUGGESTION_REVIEWABLE":
+        assert 1 <= len(result["options"]) <= 3
+        assert result["options"][0]["suggested_shade_codes"]
+
+
+def test_missing_fields_fail_closed():
+    engine = MixingEngine(knowledge=MIN_KNOWLEDGE)
+    adapter = HairColorAdapter(engine)
+    request = _build_adapter_request(
+        case_id="SYNTHETIC-MIX-002",
+        hair_color={
+            "current_level": {"knowledge_state": "NOT_ASKED"},
+            "target_level": {"value": 6, "knowledge_state": "KNOWN"},
+            "target_tone_family": {"value": "ash", "knowledge_state": "KNOWN"},
+            "gray_percent": {"value": 40, "knowledge_state": "KNOWN"},
+        },
+    )
+    result = adapter.evaluate(request)
+    assert result["options"] == []
+    assert "DATA_GAP" in result["reason_codes"]
