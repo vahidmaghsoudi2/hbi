@@ -4,8 +4,8 @@
 **Repository:** `vahidmaghsoudi2/hbi`  
 **PR مرکزی:** [#677 — ورود هوشمند محصولات](https://github.com/vahidmaghsoudi2/hbi/pull/677) — Draft و ادغام‌نشده. **Branch:** `docs/smart-product-intake-central-guide`. مراحل بعدی با به‌روزرسانی همین سند و همین PR انجام می‌شود؛ PR/Issue جدا برای هر مرحله ساخته نمی‌شود.  
 **وضعیت:** WORKING DOCUMENT — REVIEWABLE / NOT MERGED  
-**Baseline audit:** `master` در SHA `b2f6964bb76155eed0ac7aa9268f5948dc1b14bc`  
-**آخرین بررسی ساختار:** 2026-11-30
+**Baseline audit:** `master` در SHA `73c31587dd9fd6559b8180a0b7832330f494513a`  
+**آخرین بررسی ساختار:** 2026-12-11
 
 > این سند دفتر مرکزی یافته‌ها، وضعیت، تصمیم‌های در انتظار بازبینی و مسیر کار است. فایل‌های canonical موجود که از قبل جزئیات تخصصی دارند حذف یا کپی نمی‌شوند؛ در اینجا وضعیت و لینک دقیق آن‌ها نگهداری می‌شود. تمام یافته‌های جدید این کار باید ابتدا در همین سند ثبت و سپس در صورت نیاز در سند تخصصی موجود، با همان PR و بدون ایجاد مرجع موازی، تکمیل شوند.
 
@@ -210,7 +210,7 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 
 | Workstream | Status | Next action |
 |---|---|---|
-| Central reference & one-PR rule | IN PROGRESS | Open/maintain single Draft PR; keep unmerged |
+| Central reference & one-PR rule | IN PROGRESS | PR #677 remains the sole Draft workspace; branch synced to current master; continue in this PR only |
 | Actual Gallery taxonomy inventory | IN PROGRESS | Category model constrained to six IDs; no Category router/service/repository or Category endpoint found in inspected paths and app router registration; seed/admin path and actual Gallery rows remain unverified |
 | Shared intake field schema | DRAFT | ProductCreate has identity fields plus optional knowledge seed fields; Skin evidence drafts use separate Evidence boundary; category mapping unresolved and category input intentionally not treated as evidence |
 | Skin V1 nine-template audit | RECONCILED DOCUMENTATION CHECKLIST | Field collection matrix reconciled to Execution Contract v1.1/P4 lifecycle gates; canonical templates unchanged; operator/runtime validation pending |
@@ -220,7 +220,7 @@ Status values: NOT STARTED / IN PROGRESS / REVIEW REQUIRED / VERIFIED IN REPO / 
 | BEAUTY skeleton | SKELETON ONLY | Define category structure; defer detailed field research |
 | TOOLS skeleton | SKELETON ONLY | Define categories; defer detailed technical research |
 | OTHER skeleton | SKELETON ONLY | Define fallback contract and review gate |
-| Duplicate / identity validation | IN PROGRESS | Skin v1.1 duplicate rules reconciled; backend/UI mapping audit remains read-only |
+| Duplicate / identity validation | IN PROGRESS | Skin v1.1 duplicate rules reconciled; current-master UI defaults and nullable API contract documented in §40; implementation remains gated |
 | Operator review | NOT STARTED | Present decisions/questions only after research minimizes operator effort |
 | Product Master / UI / Schema implementation | NOT AUTHORIZED | Separate authorization gate required |
 | Merge | NOT AUTHORIZED | PR remains Draft/unmerged until explicit instruction |
@@ -803,3 +803,49 @@ This Smart Product Intake central guide is a supporting product-intelligence ref
 Sections 37–38 (source audit and operator runbook) remain supporting documentation. They are not a separate implementation roadmap, do not claim live execution, and must be read in the authority order above. Future work should advance the actual authorized issue/phase, not create more reporting artifacts in this guide.
 
 No product registration, database change, inventory action, Evidence verification, QA, merge, or deployment occurred.
+
+
+## 40) Current-master reconciliation — ProductIntakePanel and intake contracts (2026-12-11)
+
+### 40.1 Branch / source checkpoint
+
+- Current `master`: `73c31587dd9fd6559b8180a0b7832330f494513a` (includes the separately verified HP-06 merge from PR #674).
+- This central guide remains in PR #677, Draft and unmerged. Its branch was advanced non-destructively with a two-parent merge commit:
+  - merge commit: `566f6309a95dab8656a7b7357b60c9b1dcd82b6a`
+  - parent 1: current master `73c31587dd9fd6559b8180a0b7832330f494513a`
+  - parent 2: prior PR #677 head `0bdcd9f5ceed5ac31c5e589c8ac63fdeac9c6ec8`
+- The PR branch now compares as **23 commits ahead / 0 behind** current master. Only the existing two documentation files remain in the PR diff: this guide and the product-management README link.
+- No new Issue, PR, branch, UI, API, schema, database, product, inventory, or QA change was created in this checkpoint.
+
+### 40.2 Verified current-master Product Intake behavior
+
+Read-only source inspection of `frontend/src/pages/ProductIntakePanel.tsx`, `frontend/src/types/api.ts`, and `app/interface/schemas.py` confirms:
+
+| Surface | Current-master observation | Disposition |
+|---|---|---|
+| Empty draft | `variant = "clear"`, `size_value = 50`, `size_unit = "ml"` | These are generic defaults, not facts about a newly captured product; they must not silently populate an unknown identity. |
+| Edit fallback | `fromProduct()` converts missing/null variant to `"clear"` and missing/null size to `50 ml` | This can misrepresent legacy records during edit; preserve null/unknown instead of manufacturing identity. |
+| Duplicate snapshot | The UI draft currently types size as a non-null number and serializes the current draft value | Unknown size cannot be reliably preserved while the draft model forces a number. |
+| Create/update payload | Both paths send `draft.size_value`; both substitute `"ml"` when unit is blank | Payload behavior must be aligned with nullable identity fields; do not substitute zero or a generic unit. |
+| Backend ProductCreate | `variant`, `size_value`, and `size_unit` are optional/nullable | The existing backend contract already permits unknown values; no schema change is justified by this finding alone. |
+| Frontend ProductCreateRequest | The matching fields are typed optional/nullable | UI state and payload can be reconciled to the existing contract without adding a new API field. |
+| Market region | Not present in current ProductCreate schema or ProductCreateRequest | Do not transplant the `market_region` payload/state from PR #669 without an approved backend contract. |
+
+**Important product-specific exception:** the existing SKIN1004 preset in ProductIntakePanel explicitly sets `50 ml` for its identified product. That is a product-specific value, not the generic default. Preserve it only as long as its source/identity mapping remains valid; do not erase it while removing generic defaults.
+
+### 40.3 Taxonomy and template reconciliation
+
+- The canonical SKIN template specification remains `docs/homepage/product-management/SKIN_INTAKE_TEMPLATE_FORMS_V1.md` and defines these nine approved V1 codes: `HYDRATING_MOISTURIZER`, `SUNSCREEN`, `BRIGHTENING_SPOT`, `MICELLAR`, `TONER`, `CLEANSING_GEL`, `ANTI_ACNE`, `EXFOLIANT`, and `OTHER_SKIN`.
+- The previously reported `frontend/src/config/productTaxonomy.ts` and `docs/homepage/product-management/PRODUCT_TAXONOMY_V1.md` paths were not found in the current-master repository tree during this checkpoint. Therefore their earlier branch-side taxonomy mismatch is **not confirmed as a current-master implementation defect**. Do not copy, activate, or reconcile those branch-only artifacts as if they were live master code.
+- Any future taxonomy implementation must first identify the actual current-master category/configuration path and remain compatible with the nine approved SKIN template codes and existing legacy behavior.
+
+### 40.4 Gate and next action
+
+- **Confirmed defect/risk:** generic UI defaults and edit fallbacks can turn unknown variant/size into `clear / 50 ml`; this is a data-integrity risk in current master.
+- **Available safe contract:** backend and frontend request types already permit null/omission for variant and size. A schema/API expansion is not currently indicated.
+- **Not authorized:** runtime UI changes, schema/API/database changes, category activation, product registration, QA, merge, or deployment. The existing roadmap/gates remain authoritative.
+- **Next bounded action:** prepare a focused implementation proposal and tests for nullable draft identity, duplicate fingerprint handling, and create/update payloads; preserve the explicitly identified SKIN1004 50 ml preset. Submit it for the required PO implementation authorization before changing runtime code. Do not extract the entire ProductIntakePanel or taxonomy files from mixed-scope PR #669.
+
+### 40.5 Evidence boundary
+
+This was a source-level read-only audit plus a documentation-branch synchronization. No UI/browser behavior was executed in this checkpoint; no product was registered; no ProductKnowledge or Evidence was written; no QA or inventory action occurred. CI was not triggered by the documentation synchronization commit.
