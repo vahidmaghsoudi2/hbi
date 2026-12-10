@@ -150,7 +150,7 @@ type Draft = {
   product_name: string;
   product_line: string;
   variant: string;
-  size_value: number;
+  size_value: number | null;
   size_unit: string;
   spf: string;
   category: string;
@@ -166,9 +166,9 @@ const EMPTY: Draft = {
   brand: "",
   product_name: "",
   product_line: "",
-  variant: "clear",
-  size_value: 50,
-  size_unit: "ml",
+  variant: "",
+  size_value: null,
+  size_unit: "",
   spf: "",
   category: "",
   barcode_gtin: "",
@@ -215,7 +215,7 @@ export function buildIdentitySnapshot(d: {
   brand: string;
   product_name: string;
   variant: string;
-  size_value: number;
+  size_value: number | null;
   size_unit: string;
   barcode_gtin: string;
   packaging_version: string;
@@ -225,7 +225,7 @@ export function buildIdentitySnapshot(d: {
     brand: d.brand.trim(),
     product_name: d.product_name.trim(),
     variant: (d.variant || "").trim(),
-    size_value: Number.isFinite(d.size_value) ? d.size_value : null,
+    size_value: d.size_value !== null && Number.isFinite(d.size_value) ? d.size_value : null,
     size_unit: (d.size_unit || "").trim(),
     barcode_gtin: (d.barcode_gtin || "").trim(),
     packaging_version: (d.packaging_version || "").trim(),
@@ -342,9 +342,9 @@ function fromProduct(p: ProductDTO): Draft {
     brand: p.brand || "",
     product_name: p.product_name || "",
     product_line: typeof lineRaw === "string" ? lineRaw : "",
-    variant: String(p.variant ?? "clear"),
-    size_value: Number(p.size_value ?? 50),
-    size_unit: String(p.size_unit ?? "ml"),
+    variant: String(p.variant ?? ""),
+    size_value: p.size_value ?? null,
+    size_unit: String(p.size_unit ?? ""),
     spf: "",
     category: "",
     barcode_gtin: String((p as { barcode_gtin?: string }).barcode_gtin ?? ""),
@@ -790,7 +790,7 @@ export default function ProductIntakePanel({
           product_name: draft.product_name.trim(),
           variant: draft.variant || null,
           size_value: draft.size_value,
-          size_unit: draft.size_unit || "ml",
+          size_unit: draft.size_unit || null,
           barcode_gtin: draft.barcode_gtin || null,
           packaging_version: draft.packaging_version || null,
         };
@@ -830,7 +830,7 @@ export default function ProductIntakePanel({
           product_line: draft.product_line.trim().toUpperCase(),
           variant: draft.variant || null,
           size_value: draft.size_value,
-          size_unit: draft.size_unit || "ml",
+          size_unit: draft.size_unit || null,
           barcode_gtin: draft.barcode_gtin || null,
           packaging_version: draft.packaging_version || null,
         };
@@ -964,8 +964,12 @@ export default function ProductIntakePanel({
             <input
               className="pro-input"
               type="number"
-              value={draft.size_value}
-              onChange={(e) => setField("size_value", Number(e.target.value) || 0)}
+              value={draft.size_value ?? ""}
+              onChange={(e) => {
+                const raw = e.target.value;
+                const parsed = raw.trim() === "" ? null : Number(raw);
+                setField("size_value", parsed !== null && Number.isFinite(parsed) ? parsed : null);
+              }}
             />
           </div>
           <div>
