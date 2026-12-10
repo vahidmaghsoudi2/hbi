@@ -27,6 +27,37 @@ router = APIRouter()
 
 KnowledgeState = Literal["KNOWN", "UNKNOWN", "NOT_ASKED", "MISSING", "CONFLICT", "NOT_APPLICABLE"]
 
+_REQUIRED_INPUT_FIELDS = (
+    "current_level",
+    "target_level",
+    "target_tone_family",
+    "gray_percent",
+)
+_OPTIONAL_INPUT_FIELDS = (
+    "visible_undertone",
+    "prior_color_history",
+    "desired_result_description",
+    "porosity_or_damage_notes",
+)
+_TONE_FAMILIES = (
+    "natural",
+    "ash",
+    "smoky",
+    "olive",
+    "gold",
+    "beige",
+    "mocha",
+    "chocolate",
+    "honey",
+    "hazelnut",
+    "cappuccino",
+    "biscuit",
+    "cherry",
+    "wine",
+    "red",
+    "special",
+)
+
 
 class FieldValue(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -91,6 +122,37 @@ def _build_adapter_request(payload: HairMixingConsultRequest) -> dict[str, Any]:
     }
 
 
+@router.get("/mixing/input-schema")
+async def hair_mixing_input_schema(
+    _auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
+):
+    """Describe structured text inputs for the synthetic mixing consultation MVP."""
+    return {
+        "path": "text_structured_mvp",
+        "endpoint": "POST /api/v1/hair/mixing/consult",
+        "synthetic_only": True,
+        "image_supported": False,
+        "chemical_execution": "PROHIBITED",
+        "mixing_mode_env": "HBI_HAIR_MIXING_MODE",
+        "mixing_mode_values": ["off", "synthetic_only", "candidate"],
+        "required_fields": list(_REQUIRED_INPUT_FIELDS),
+        "optional_fields": list(_OPTIONAL_INPUT_FIELDS),
+        "target_tone_family_values": list(_TONE_FAMILIES),
+        "knowledge_states": [
+            "KNOWN",
+            "UNKNOWN",
+            "NOT_ASKED",
+            "MISSING",
+            "CONFLICT",
+            "NOT_APPLICABLE",
+        ],
+        "docs": [
+            "docs/homepage/encyclopedia/hair-color/knowledge/hair_color_consultation_io_contract_v0.1.md",
+            "docs/homepage/encyclopedia/hair-color/knowledge/hair_color_text_consultation_path_v1.md",
+        ],
+    }
+
+
 @router.post("/mixing/consult")
 async def consult_hair_mixing(
     payload: HairMixingConsultRequest,
@@ -126,7 +188,7 @@ async def consult_hair_mixing(
         request_id=request["request_id"],
         mode=mode,
         consultation=result,
-        notes=["permission_gate_passed", f"mode={mode}"],
+        notes=["permission_gate_passed", f"mode={mode}", "path=text_structured_mvp"],
     )
 
     return {
@@ -135,6 +197,7 @@ async def consult_hair_mixing(
         "client_visible": False,
         "synthetic": True,
         "mixing_mode": mode,
+        "path": "text_structured_mvp",
         "case_id": payload.case_id,
         "consultation": result,
         "audit": audit.to_dict(),
