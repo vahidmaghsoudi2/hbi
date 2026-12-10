@@ -849,3 +849,21 @@ Read-only source inspection of `frontend/src/pages/ProductIntakePanel.tsx`, `fro
 ### 40.5 Evidence boundary
 
 This was a source-level read-only audit plus a documentation-branch synchronization. No UI/browser behavior was executed in this checkpoint; no product was registered; no ProductKnowledge or Evidence was written; no QA or inventory action occurred. CI was not triggered by the documentation synchronization commit.
+
+
+### 40.6 Existing regression coverage and required focused tests
+
+Read-only inspection of `tests/browser/product-intake-selected-skin-evidence.spec.cjs` confirms its fixtures use already populated products (including an explicit `clear / 50 ml` Neutrogena fixture and a 30 ml Anua fixture) to test source-bound research-draft behavior. Those tests do **not** establish that a new empty draft preserves unknown variant/size, nor that a legacy record with null identity metadata remains null during edit and save.
+
+The focused implementation WP should add regression coverage for these exact cases before runtime changes are considered complete:
+
+1. **New draft defaults:** empty variant, size value, and size unit remain empty/null; no `clear`, `50`, `0`, or `ml` is silently introduced.
+2. **Product-specific known preset:** the existing SKIN1004 preset retains its explicitly sourced `50 ml`; the generic default fix must not erase it.
+3. **Legacy edit hydration:** API values `null` / absent remain empty in the edit form; saving unrelated fields does not convert them to `clear / 50 ml`.
+4. **Duplicate snapshot:** null size and blank unit are represented deterministically; changing from unknown to a known size invalidates the prior duplicate check; null and blank are normalized consistently with the backend contract.
+5. **Create payload:** unknown variant/size are sent as null or omitted according to the existing request contract; no fabricated numeric size or unit is sent.
+6. **Update payload:** unchanged unknown identity fields are omitted or preserved as null without overwriting the stored values; unrelated edits do not mutate identity.
+7. **Known identity regression:** explicit package-backed variant and size values still flow through DuplicateCheck and create/update unchanged.
+8. **No lifecycle bypass:** DuplicateCheck remains mandatory; EXISTING and unresolved POSSIBLE_MATCH continue to block creation; no QA/approval/activation behavior changes.
+
+Test execution must be against the exact resulting code head. Existing CI/browser results from other commits are not transferable evidence for this WP.
