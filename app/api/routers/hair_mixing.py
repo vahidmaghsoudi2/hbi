@@ -2,6 +2,7 @@
 
 Stateless: caller supplies case context; nothing is persisted.
 Only SYNTHETIC- case identifiers are accepted (PO-66-09).
+Permission gate: HBI_HAIR_MIXING_MODE=off|synthetic_only|candidate.
 Does not authorize chemical execution or emit oxidant/time formulas.
 """
 from __future__ import annotations
@@ -15,6 +16,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.core.authorization import require_any_role
 from app.hair_color.adapter import AdapterContractError, EngineExecutionFailure, HairColorAdapter
 from app.hair_color.mixing_engine import MixingEngine
+from app.hair_color.permission_gate import (
+    assert_consult_allowed,
+    build_audit_event,
+    resolve_mixing_mode,
+)
 from app.models.user_role import ROLE_ADMIN, ROLE_PO, ROLE_REVIEWER_QA
 
 router = APIRouter()
@@ -91,11 +97,11 @@ async def consult_hair_mixing(
     _auth=Depends(require_any_role(ROLE_REVIEWER_QA, ROLE_PO, ROLE_ADMIN)),
 ):
     """Run candidate mixing engine on a synthetic case context (computed-only)."""
-    if not payload.case_id.startswith("SYNTHETIC-"):
-        raise HTTPException(
-            status_code=422,
-            detail="PO-66-09 permits synthetic case identifiers only.",
-        )
+    mode = resolve_mixing_mode()
+    try:
+        assert_consult_allowed(case_id=payload.case_id, mode=mode)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
 
     request = _build_adapter_request(payload)
     adapter = HairColorAdapter(MixingEngine())
@@ -115,12 +121,22 @@ async def consult_hair_mixing(
             detail=f"Mixing knowledge unavailable: {exc}",
         ) from exc
 
+    audit = build_audit_event(
+        case_id=payload.case_id,
+        request_id=request["request_id"],
+        mode=mode,
+        consultation=result,
+        notes=["permission_gate_passed", f"mode={mode}"],
+    )
+
     return {
         "persistence": "COMPUTED_ONLY",
         "display_allowed": False,
         "client_visible": False,
         "synthetic": True,
+        "mixing_mode": mode,
         "case_id": payload.case_id,
         "consultation": result,
+        "audit": audit.to_dict(),
         "chemical_execution": "PROHIBITED",
     }
