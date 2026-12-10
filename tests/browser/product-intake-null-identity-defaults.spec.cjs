@@ -155,7 +155,10 @@ test("new Product Intake keeps unknown variant and size empty and sends null aft
   });
 });
 
-test("the product-specific SKIN1004 P4 preset retains its known 50 ml size", async ({ page }) => {
+test("the product-specific SKIN1004 P4 preset retains and submits its known 50 ml size", async ({ page }) => {
+  let duplicatePayload = null;
+  let createPayload = null;
+
   await openNewIntake(page);
   await page.getByRole("button", { name: "شروع ورود محصول" }).click();
   await expect(page.getByRole("heading", { name: /ورود محصول/ })).toBeVisible();
@@ -169,6 +172,43 @@ test("the product-specific SKIN1004 P4 preset retains its known 50 ml size", asy
   await expect(fieldInput(page, "حجم")).toHaveValue("50");
   await expect(fieldInput(page, "واحد")).toHaveValue("ml");
   await expect(page.getByText(/پیش‌نویس پژوهشی P4 بارگذاری شد/)).toBeVisible();
+
+  await page.route("**/api/v1/products/duplicate-check/", async (route) => {
+    duplicatePayload = route.request().postDataJSON();
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        result: "NEW",
+        check_id: "DUP-SKIN1004-P4-FIXTURE-001",
+        reason: "isolated known-size preset regression",
+        candidates: [],
+      }),
+    });
+  });
+  await page.route("**/api/v1/products/", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    createPayload = route.request().postDataJSON();
+    return route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        product_id: "HBI-PROD-SKIN1004-P4-FIXTURE",
+        ...createPayload,
+        identity_status: "NEEDS_REVIEW",
+        qa_verdict: "PENDING",
+        status: "DRAFT",
+      }),
+    });
+  });
+
+  await page.getByRole("button", { name: "بررسی تکراری بودن" }).click();
+  await expect(page.getByText("بررسی تکراری: NEW", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "ثبت محصول به‌صورت Draft" }).click();
+  await expect(page.getByRole("status")).toContainText("ثبت اولیه انجام شد");
+
+  expect(duplicatePayload).toMatchObject({ size_value: 50, size_unit: "ml" });
+  expect(createPayload).toMatchObject({ size_value: 50, size_unit: "ml" });
 });
 
 test("editing a legacy product with null identity preserves null and does not invent clear / 50 ml", async ({ page }) => {
