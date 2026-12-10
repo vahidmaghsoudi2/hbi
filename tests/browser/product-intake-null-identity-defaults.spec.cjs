@@ -88,6 +88,12 @@ test("new Product Intake keeps unknown variant and size empty and sends null aft
   await expect(size).toHaveValue("");
   await expect(unit).toHaveValue("");
 
+  // An operator-entered number is retained, but clearing it restores null semantics.
+  await size.fill("25");
+  await expect(size).toHaveValue("25");
+  await size.fill("");
+  await expect(size).toHaveValue("");
+
   await page.route("**/api/v1/products/duplicate-check/", async (route) => {
     duplicatePayload = route.request().postDataJSON();
     return route.fulfill({
