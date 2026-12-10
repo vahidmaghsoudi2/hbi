@@ -1,13 +1,13 @@
 """Synthetic mixing consultation API tests (no persistence, no chemistry)."""
 from __future__ import annotations
 
-from unittest.mock import MagicMock
+import importlib.util
+from pathlib import Path
 
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.routers.hair_mixing import router as hair_mixing_router
 from app.hair_color.mixing_engine import MixingEngine
 
 
@@ -34,30 +34,31 @@ MIN_KNOWLEDGE = {
 }
 
 
+def _load_hair_mixing_module():
+    """Load hair_mixing router without executing app.api.routers package __init__."""
+    path = Path(__file__).resolve().parents[1] / "app" / "api" / "routers" / "hair_mixing.py"
+    spec = importlib.util.spec_from_file_location("hbi_hair_mixing_under_test", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 @pytest.fixture
-def client(monkeypatch):
-    # Inject knowledge so tests do not depend on repo file layout
-    monkeypatch.setattr(
-        "app.api.routers.hair_mixing.MixingEngine",
-        lambda: MixingEngine(knowledge=MIN_KNOWLEDGE),
-    )
+def mixing_mod(monkeypatch):
+    mod = _load_hair_mixing_module()
+    monkeypatch.setattr(mod, "MixingEngine", lambda: MixingEngine(knowledge=MIN_KNOWLEDGE))
+    return mod
 
+
+@pytest.fixture
+def client(mixing_mod):
     app = FastAPI()
-    app.include_router(hair_mixing_router, prefix="/api/v1/hair")
+    app.include_router(mixing_mod.router, prefix="/api/v1/hair")
 
-    # Bypass auth dependency
-    from app.api.routers import hair_mixing as mod
-
-    app.dependency_overrides[mod.require_any_role(ROLE_REVIEWER_QA := "x", "y", "z")] = lambda: None
-    # require_any_role returns a dependency factory; override by patching the endpoint deps more simply:
-    # Call endpoint logic via TestClient with overridden Depends is awkward; use direct adapter path tests
-    # and a thin HTTP test with dependency_overrides on the actual Depends object used in the route.
-
-    # Simpler approach: override all dependencies that match require_any_role by clearing security
     async def _allow():
         return {"role": "admin"}
 
-    # Find the dependency in the route
     route = [r for r in app.routes if getattr(r, "path", "").endswith("/mixing/consult")][0]
     for dep in route.dependant.dependencies:
         app.dependency_overrides[dep.call] = _allow
