@@ -82,7 +82,7 @@ export default function InventoryHomePage() {
             <p className="acc-lead">گزارش موجودی، کمبود و گردش کالا؛ جدا از مدیریت مشخصات محصول.</p>
           </div>
           <div className="acc-header-actions">
-            <Link to="/" className="acc-link-btn">بازگشت به خانه HBI</Link>
+            <Link to="/" className="acc-link-btn">بازگشت به مرکز عملیات روزانه</Link>
             <Link to="/purchase" className="acc-link-btn">خرید / ورود کالا</Link>
             <button type="button" className="acc-link-btn" onClick={() => void refresh()} disabled={loading}>
               {loading ? "در حال بارگذاری…" : "بروزرسانی"}
