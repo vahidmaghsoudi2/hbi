@@ -1,4 +1,4 @@
-"""Consultation unit facade tests."""
+"""Consultation unit facade tests with professional protocol."""
 from __future__ import annotations
 
 from app.hair_color.consultation_service import run_operator_consultation
@@ -10,21 +10,9 @@ MIN_KNOWLEDGE = {
         {"series": "خاکستری", "code": "6.1", "code_latin": "6.1", "name_fa": "بلوند خاکستری تیره", "level": 6},
     ],
     "mixing_patterns": [
-        {
-            "pattern_id": "P01_gray_coverage_natural",
-            "confidence": "MEDIUM",
-            "guidance": {"primary_series": ["طبیعی"], "principle": "gray"},
-        },
-        {
-            "pattern_id": "P02_cool_ash_result",
-            "confidence": "MEDIUM",
-            "guidance": {"primary_series": ["خاکستری"], "principle": "ash"},
-        },
-        {
-            "pattern_id": "P03_counter_orange_brass",
-            "confidence": "LOW",
-            "guidance": {"primary_series": ["خاکستری"], "principle": "brass"},
-        },
+        {"pattern_id": "P01_gray_coverage_natural", "confidence": "MEDIUM", "guidance": {"primary_series": ["طبیعی"], "principle": "gray"}},
+        {"pattern_id": "P02_cool_ash_result", "confidence": "MEDIUM", "guidance": {"primary_series": ["خاکستری"], "principle": "ash"}},
+        {"pattern_id": "P03_counter_orange_brass", "confidence": "LOW", "guidance": {"primary_series": ["خاکستری"], "principle": "brass"}},
     ],
 }
 
@@ -65,15 +53,11 @@ def test_full_unit_consult_after_confirm():
             "target_tone_family": {"value": "ash", "knowledge_state": "NOT_ASKED", "source": "CLIENT_STATED"},
         },
         confirmed_fields=[
-            "current_level",
-            "target_level",
-            "target_tone_family",
-            "gray_percent",
-            "visible_undertone",
+            "current_level", "target_level", "target_tone_family", "gray_percent", "visible_undertone",
         ],
         knowledge=MIN_KNOWLEDGE,
     )
     assert out["status"] == "CONSULTED"
-    assert out["chemical_execution"] == "PROHIBITED"
+    assert out["professional_protocol"] is True
     assert out["consultation"]["engine_state"] == "SUGGESTION_REVIEWABLE"
-    assert out["consultation"]["options"]
+    assert out["consultation"]["options"][0]["professional_protocol"]["developer_volume"] in {10, 20, 30, 40}
