@@ -169,22 +169,12 @@ class EvidenceService(BaseService[Evidence, EvidenceRepository]):
         if not evidences:
             return []
 
-        product = self.db.query(Product).filter(Product.product_id == product_id).first()
-        product_market = (getattr(product, "market_region", None) or "").strip().upper() or None
         field_map = {}
         for ev in evidences:
-            # REJECTED rows are governance-excluded (e.g. conflict losers).
-            # They must not re-open conflicts when a new claim is added on the same field.
             if (getattr(ev, "qa_status", None) or "").strip().upper() == "REJECTED":
                 continue
             field = (ev.field or "general").strip().lower() or "general"
-            # Match ProductKnowledge scope semantics: unscoped evidence inherits
-            # the Product market, but never guesses a market when Product is unscoped.
-            market_region = (
-                (getattr(ev, "market_region", None) or "").strip().upper()
-                or product_market
-            )
-            field_map.setdefault((field, market_region), []).append({
+            field_map.setdefault(field, []).append({
                 "evidence_id": ev.evidence_id,
                 "value": ev.claim,
                 "claim_type": ev.claim_type,
@@ -194,19 +184,14 @@ class EvidenceService(BaseService[Evidence, EvidenceRepository]):
             })
 
         conflicts = []
-        for (field, market_region), entries in field_map.items():
+        for field, entries in field_map.items():
             if len(entries) > 1:
                 unique_values = {entry["value"] for entry in entries}
                 if len(unique_values) > 1:
-                    # Distinct wording from the same source is ambiguous, not
-                    # proof of a factual contradiction. Keep the persisted
-                    # CONFLICT block fail-closed, but report it for review
-                    # rather than asserting HIGH / UNRESOLVED contradiction.
                     normalized_references = [
                         (entry.get("source_reference") or "").strip().rstrip("/").casefold()
                         for entry in entries
                     ]
-                    # Missing source references cannot establish source identity.
                     same_source_group = (
                         all(normalized_references)
                         and len(set(normalized_references)) == 1
@@ -220,7 +205,6 @@ class EvidenceService(BaseService[Evidence, EvidenceRepository]):
                     )
                     conflicts.append({
                         "field": field,
-                        "market_region": market_region,
                         "values": [entry["value"] for entry in entries],
                         "evidence_ids": [entry["evidence_id"] for entry in entries],
                         "new_evidence_id": entries[-1]["evidence_id"],
@@ -350,19 +334,11 @@ class EvidenceService(BaseService[Evidence, EvidenceRepository]):
         # governance decision, so every competing claim in the same field
         # must be excluded from Knowledge/Recommendation.
         field = (selected.field or "general").strip().lower() or "general"
-        product = self.db.query(Product).filter(Product.product_id == selected.product_id).first()
-        product_market = (getattr(product, "market_region", None) or "").strip().upper() or None
-        market_region = (
-            (getattr(selected, "market_region", None) or "").strip().upper()
-            or product_market
-        )
+
         related = [
             ev for ev in self.repository.find_by_product(selected.product_id)
             if ((ev.field or "general").strip().lower() or "general") == field
-            and (
-                (getattr(ev, "market_region", None) or "").strip().upper()
-                or product_market
-            ) == market_region
+
             and ev.evidence_id != selected.evidence_id
             and (ev.conflict_status or "").upper() == "CONFLICT"
         ]

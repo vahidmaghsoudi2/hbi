@@ -140,7 +140,7 @@ def test_approved_null_conflict_and_unknown_market_are_ineligible(db_session):
     assert item["eligible"] is False
     assert "QA_STATUS_NOT_VERIFIED" in item["eligibility_reasons"]
     assert "CONFLICT_STATUS_UNKNOWN" in item["eligibility_reasons"]
-    assert "MARKET_SCOPE_UNKNOWN" in item["eligibility_reasons"]
+    assert "EVIDENCE_VERSION_SCOPE_UNAVAILABLE" in item["eligibility_reasons"]
     assert "EVIDENCE_VERSION_SCOPE_UNAVAILABLE" in item["eligibility_reasons"]
 
 
@@ -165,8 +165,8 @@ def test_market_mismatch_is_reported_as_mixed_scope(db_session):
 
     assert errors == {}
     item = reports[product_id]["evidence"][0]
-    assert item["scope_status"] == "MIXED"
-    assert "MARKET_SCOPE_MISMATCH" in item["eligibility_reasons"]
+    assert item["scope_status"] == "UNKNOWN"
+    assert "EVIDENCE_VERSION_SCOPE_UNAVAILABLE" in item["eligibility_reasons"]
 
 
 @pytest.mark.parametrize("size", [100, 500])

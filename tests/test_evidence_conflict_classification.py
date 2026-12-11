@@ -143,7 +143,7 @@ def test_facade_preserves_same_source_classification_in_conflict_dto(db_session)
 
 
 
-def test_conflicts_are_scoped_to_market_region(db_session):
+def test_conflicts_are_detected_without_market_partition(db_session):
     product_id = _add_product_and_evidence(
         db_session,
         [
@@ -162,7 +162,11 @@ def test_conflicts_are_scoped_to_market_region(db_session):
         ],
     )
 
-    assert EvidenceService(db_session).detect_conflicts(product_id) == []
+    conflicts = EvidenceService(db_session).detect_conflicts(product_id)
+    assert len(conflicts) == 1
+    assert conflicts[0]["field"] == "manufacturer_claims"
+    assert "market_region" not in conflicts[0]
+    assert conflicts[0]["status"] == "NEEDS_REVIEW"
 
 
 def test_pending_evidence_field_reclassification_is_audited_and_preserves_governance(db_session):
@@ -240,7 +244,7 @@ def test_pending_evidence_field_reclassification_is_audited_and_preserves_govern
         "new": "manufacturer_claims",
     }
 
-def test_resolving_conflict_does_not_reject_other_market_evidence(db_session):
+def test_resolving_conflict_rejects_all_competing_evidence(db_session):
     product_id = _add_product_and_evidence(
         db_session,
         [
@@ -283,12 +287,12 @@ def test_resolving_conflict_does_not_reject_other_market_evidence(db_session):
     assert selected.qa_status == "PENDING"
     assert by_id["EV-CONFLICT-CLASS-2"].conflict_status == "NONE"
     assert by_id["EV-CONFLICT-CLASS-2"].qa_status == "REJECTED"
-    assert by_id["EV-CONFLICT-CLASS-3"].conflict_status == "CONFLICT"
-    assert by_id["EV-CONFLICT-CLASS-3"].qa_status == "PENDING"
+    assert by_id["EV-CONFLICT-CLASS-3"].conflict_status == "NONE"
+    assert by_id["EV-CONFLICT-CLASS-3"].qa_status == "REJECTED"
 
 
 
-def test_unscoped_evidence_inherits_product_market_for_conflict_detection(db_session):
+def test_conflict_detection_does_not_use_market_scope(db_session):
     product_id = _add_product_and_evidence(
         db_session,
         [
@@ -314,7 +318,7 @@ def test_unscoped_evidence_inherits_product_market_for_conflict_detection(db_ses
 
     assert len(conflicts) == 1
     assert conflicts[0]["field"] == "ingredients"
-    assert conflicts[0]["market_region"] == "US"
+    assert "market_region" not in conflicts[0]
     assert set(conflicts[0]["evidence_ids"]) == {
         "EV-CONFLICT-CLASS-1",
         "EV-CONFLICT-CLASS-2",

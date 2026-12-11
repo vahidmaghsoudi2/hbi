@@ -191,6 +191,167 @@ def test_unknown_problem_code_is_rejected(db_session):
         )
 
 
+def test_assertion_identity_is_market_neutral_and_blocks_cross_market_duplicate(db_session):
+    product = _product(db_session)
+    evidence = _evidence(db_session, product.product_id)
+    service = ProductProblemLinkService(db_session)
+
+    first_payload = _candidate_payload(product, evidence, market_region="MEXICO")
+    first = service.create_link(**first_payload)
+
+    second_payload = _candidate_payload(
+        product, evidence,
+        market_region="UNITED_KINGDOM",
+        idempotency_key="cross-market-duplicate-002",
+    )
+
+    assert first.assertion_key == service._family_key(second_payload)
+    with pytest.raises(ConflictError, match="market-scoped assessment"):
+        service.create_link(**second_payload)
+
+    assert db_session.query(ProductProblemLink).count() == 1
+    assert first.market_region == "MEXICO"
+
+
+def test_old_market_scoped_assertion_blocks_cross_market_duplicate(db_session):
+    product = _product(db_session)
+    evidence = _evidence(db_session, product.product_id)
+    service = ProductProblemLinkService(db_session)
+
+    old_payload = _candidate_payload(product, evidence, market_region="MEXICO")
+    old_row = ProductProblemLink(
+        link_id="PPL-OLD-MARKET-KEY",
+        product_id=old_payload["product_id"],
+        variant=old_payload["variant"],
+        market_region=old_payload["market_region"],
+        claim_id=old_payload["claim_id"],
+        evidence_id=old_payload["evidence_id"],
+        problem_id=old_payload["problem_id"],
+        problem_type=old_payload["problem_type"],
+        problem_definition_ref=old_payload["problem_definition_ref"],
+        relationship_role=old_payload["relationship_role"],
+        relationship_status=old_payload["relationship_status"],
+        feature_basis=old_payload["feature_basis"],
+        outcome=old_payload["outcome"],
+        semantic_basis=old_payload["semantic_basis"],
+        limitations=old_payload["limitations"],
+        decision_basis=old_payload["decision_basis"],
+        problem_map_version=old_payload["problem_map_version"],
+        assertion_key=service._legacy_family_key(old_payload),
+        revision_no=1,
+        idempotency_key="old-market-key-record-001",
+    )
+    db_session.add(old_row)
+    db_session.flush()
+
+    new_payload = _candidate_payload(
+        product, evidence,
+        market_region="UNITED_KINGDOM",
+        idempotency_key="new-market-key-record-002",
+    )
+
+    with pytest.raises(ConflictError, match="market-scoped assessment"):
+        service.create_link(**new_payload)
+
+    assert db_session.query(ProductProblemLink).count() == 1
+    assert old_row.assertion_key == service._legacy_family_key(old_payload)
+
+
+def test_legacy_duplicate_scope_is_checked_without_market_region(db_session):
+    product = _product(db_session)
+    evidence = _evidence(db_session, product.product_id)
+    payload = _candidate_payload(product, evidence, market_region="MEXICO")
+
+    legacy = ProductProblemLink(
+        link_id="PPL-LEGACY-CROSS-MARKET",
+        product_id=payload["product_id"],
+        variant=payload["variant"],
+        market_region="MEXICO",
+        claim_id=payload["claim_id"],
+        evidence_id=payload["evidence_id"],
+        problem_id=payload["problem_id"],
+        problem_type=payload["problem_type"],
+        problem_definition_ref=payload["problem_definition_ref"],
+        relationship_role=payload["relationship_role"],
+        relationship_status="NOT_LINKED",
+        semantic_basis="Legacy semantic basis",
+        limitations="Legacy limitations",
+        decision_basis="Legacy decision",
+        problem_map_version=payload["problem_map_version"],
+    )
+    db_session.add(legacy)
+    db_session.flush()
+
+    new_payload = _candidate_payload(
+        product, evidence,
+        market_region="UNITED_KINGDOM",
+        idempotency_key="legacy-cross-market-new-002",
+    )
+
+    with pytest.raises(ConflictError, match="legacy assessment"):
+        ProductProblemLinkService(db_session).create_link(**new_payload)
+
+    assert db_session.query(ProductProblemLink).count() == 1
+
+
+def test_reassessment_preserves_non_recomputable_historical_assertion_key(db_session):
+    product = _product(db_session)
+    evidence = _evidence(db_session, product.product_id)
+    service = ProductProblemLinkService(db_session)
+    payload = _candidate_payload(product, evidence, market_region="MEXICO")
+    old_key = "MIGRATED-ASSERTION-KEY-001"
+
+    predecessor = ProductProblemLink(
+        link_id="PPL-HISTORICAL-ASSERTION",
+        product_id=payload["product_id"],
+        variant=payload["variant"],
+        market_region=payload["market_region"],
+        claim_id=payload["claim_id"],
+        evidence_id=payload["evidence_id"],
+        problem_id=payload["problem_id"],
+        problem_type=payload["problem_type"],
+        problem_definition_ref=payload["problem_definition_ref"],
+        relationship_role=payload["relationship_role"],
+        relationship_status="CANDIDATE",
+        feature_basis=payload["feature_basis"],
+        outcome=payload["outcome"],
+        semantic_basis=payload["semantic_basis"],
+        limitations=payload["limitations"],
+        decision_basis=payload["decision_basis"],
+        problem_map_version=payload["problem_map_version"],
+        assertion_key=old_key,
+        revision_no=1,
+        idempotency_key="historical-assertion-original-001",
+    )
+    db_session.add(predecessor)
+    db_session.flush()
+
+    successor_payload = _candidate_payload(
+        product, evidence,
+        idempotency_key="historical-assertion-successor-002",
+        reason="Preserve the historical assertion chain.",
+    )
+    successor = service.reassess_link(
+        predecessor.link_id,
+        expected_revision_no=1,
+        actor_id="po-historical",
+        actor_role="PRODUCT_OWNER",
+        **successor_payload,
+    )
+
+    assert successor.assertion_key == old_key
+    assert successor.revision_no == 2
+    assert successor.supersedes_link_id == predecessor.link_id
+    history = service.history(successor.link_id)
+    assert [row.link_id for row in history["assessments"]] == [
+        predecessor.link_id, successor.link_id
+    ]
+    assert len(history["events"]) == 1
+    assert history["events"][0].assertion_key == old_key
+    assert history["events"][0].revision_no == 2
+    assert history["events"][0].event_type == "ASSESSMENT_REVISED"
+
+
 def test_product_and_evidence_market_do_not_block_link_creation(db_session):
     product = _product(db_session, market_region="EUROPE")
     evidence = _evidence(db_session, product.product_id, market_region="MEXICO")
@@ -329,3 +490,31 @@ def test_assessment_and_history_event_share_the_same_transaction(db_session):
     db_session.rollback()
     assert db_session.query(ProductProblemLink).count() == 0
     assert db_session.query(ProductProblemLinkAssessmentEvent).count() == 0
+
+def test_reassessment_allows_market_region_change_as_provenance(db_session):
+    product = _product(db_session)
+    evidence = _evidence(db_session, product.product_id)
+    service = ProductProblemLinkService(db_session)
+
+    first = service.create_link(**_candidate_payload(
+        product, evidence,
+        market_region="MEXICO",
+        idempotency_key="market-neutral-reassess-001",
+    ))
+
+    second = service.reassess_link(
+        first.link_id,
+        expected_revision_no=1,
+        actor_id="po-market-neutral",
+        actor_role="PRODUCT_OWNER",
+        **_candidate_payload(
+            product, evidence,
+            market_region="UNITED_KINGDOM",
+            idempotency_key="market-neutral-reassess-002",
+        ),
+    )
+
+    assert first.market_region == "MEXICO"
+    assert second.market_region == "UNITED_KINGDOM"
+    assert second.supersedes_link_id == first.link_id
+    assert second.revision_no == 2

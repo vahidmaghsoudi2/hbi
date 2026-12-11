@@ -4,6 +4,7 @@ import os
 import sqlite3
 import subprocess
 import sys
+from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
@@ -82,9 +83,10 @@ def _make_session(tmp_path: Path):
     evidence_dir.mkdir()
     (evidence_dir / "raw-http").mkdir()
     db_path = session_dir / "pilot.db"
-    with sqlite3.connect(db_path) as connection:
-        connection.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, lifecycle TEXT)")
-        connection.execute("INSERT INTO products (name, lifecycle) VALUES ('Pilot-only test', 'DRAFT')")
+    with closing(sqlite3.connect(db_path)) as connection:
+        with connection:
+            connection.execute("CREATE TABLE products (id INTEGER PRIMARY KEY, name TEXT, lifecycle TEXT)")
+            connection.execute("INSERT INTO products (name, lifecycle) VALUES ('Pilot-only test', 'DRAFT')")
     api_log = evidence_dir / "api.log"
     api_log.write_text("startup log\n", encoding="utf-8")
     return session_dir, evidence_dir, db_path, api_log
@@ -268,6 +270,12 @@ def test_finalization_refuses_database_without_application_tables(tmp_path: Path
 
 
 def test_isolated_g8_runner_smoke_starts_finalizes_and_cleans_its_database() -> None:
+    status = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=ROOT, text=True, capture_output=True, check=False, timeout=10,
+    )
+    if status.returncode != 0 or status.stdout.strip():
+        pytest.skip("G8 evidence finalization requires a clean Git worktree and exact commit SHA")
     from sqlalchemy.engine import make_url
 
     env = os.environ.copy()

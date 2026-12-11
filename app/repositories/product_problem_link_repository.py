@@ -25,9 +25,19 @@ class ProductProblemLinkRepository:
         return self.db.query(ProductProblemLink).filter(ProductProblemLink.idempotency_key == key).first()
 
     def find_legacy_duplicate_scope(self, **scope) -> Optional[ProductProblemLink]:
+        """Find an unversioned legacy assessment without using market as identity."""
         return self.db.query(ProductProblemLink).filter_by(
             **scope, assertion_key=None
         ).first()
+
+    def find_market_neutral_duplicate_scope(self, **scope) -> Optional[ProductProblemLink]:
+        """Find historical versioned rows by logical identity, ignoring market provenance."""
+        return (
+            self.db.query(ProductProblemLink)
+            .filter_by(**scope)
+            .filter(ProductProblemLink.assertion_key.is_not(None))
+            .first()
+        )
 
     def find_successor(self, link_id: str) -> Optional[ProductProblemLink]:
         return self.db.query(ProductProblemLink).filter(

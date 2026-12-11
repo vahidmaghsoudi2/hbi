@@ -523,8 +523,6 @@ class RecommendationService(BaseService[Recommendation, RecommendationRepository
             # it never changes eligibility or bypasses existing independent gates.
             pk_completeness = evaluate_product_knowledge_completeness(
                 pk, evidences,
-                product_market_region=getattr(product, "market_region", None),
-                market_neutral=True,
             )
             pk_gap_report = pk_completeness["domain_report"]
             trace_warnings.extend(consultation_gap_warnings(

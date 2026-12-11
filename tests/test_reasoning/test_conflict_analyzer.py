@@ -16,8 +16,17 @@ def analyzer():
 
 
 def test_critical_fields(analyzer):
-    for field in ["brand", "product_name", "barcode_gtin", "market_region"]:
+    for field in ["brand", "product_name", "barcode_gtin"]:
         assert analyzer.determine_severity(field) == ConflictSeverity.CRITICAL
+
+
+def test_market_region_is_low_and_auto_resolvable(analyzer):
+    assert analyzer.determine_severity("market_region") == ConflictSeverity.LOW
+
+    result = analyzer.analyze("P001", "market_region", ["US", "EU"])
+    assert result["severity"] == "LOW"
+    assert result["auto_resolution_allowed"] is True
+    assert analyzer.can_auto_resolve("LOW") is True
 
 
 def test_high_fields(analyzer):

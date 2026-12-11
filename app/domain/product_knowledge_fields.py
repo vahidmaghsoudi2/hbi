@@ -33,7 +33,7 @@ IDENTITY_FIELDS = frozenset(
         "size_value",
         "size_unit",
         "packaging_version",
-        "market_region",
+
     }
 )
 

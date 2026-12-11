@@ -1,19 +1,17 @@
 """Customer Profile unit — isolated tests (no recommendation/scoring changes)."""
 import pytest
-from app.database import SessionLocal, init_db
+# Database session is provided by the isolated shared pytest fixture.
 from app.services.customer_service import CustomerService
 from app.services.case_service import CaseService
 
 
 @pytest.fixture()
-def db():
-    init_db()
-    session = SessionLocal()
+def db(db_session):
     try:
-        yield session
-        session.commit()
+        yield db_session
+        db_session.commit()
     finally:
-        session.close()
+        pass
 
 
 def test_register_guest_and_profile(db):

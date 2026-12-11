@@ -97,14 +97,14 @@ def test_parse_all_six_roles():
         assert entries[0]["role"] == role
 
 
-def test_version_isolation_does_not_merge_markets(db):
+def test_version_scope_is_market_neutral_across_markets(db):
     _seed_product(db, pid="P-V", market="UK", packaging="v1")
     _ev(db, pid="P-V", eid="E-UK", field="ingredients", claim="Salicylic Acid", market="UK", qa="VERIFIED")
     _ev(db, pid="P-V", eid="E-US", field="ingredients", claim="Avobenzone", market="US", qa="VERIFIED")
     pk = ProductKnowledgeService(db).update_from_evidence("P-V")
     assert pk.ingredients is not None
     assert "Salicylic Acid" in pk.ingredients
-    assert "Avobenzone" not in (pk.ingredients or "")
+    assert "Avobenzone" in (pk.ingredients or "")
     domains = json.loads(pk.domain_evidence_status or "{}")
     assert domains.get("ingredients") in {"SUPPORTED", "PARTIAL", "CONFLICT", "UNKNOWN"}
 
@@ -270,7 +270,7 @@ def test_conflicting_known_roles_are_not_arbitrarily_persisted(db):
 
 
 
-def test_foreign_market_conflict_does_not_poison_primary_domain(db):
+def test_conflict_in_any_market_applies_to_shared_version_scope(db):
     _seed_product(db, pid="P-MARKET-CONFLICT", market="UK", packaging="v1")
     _ev(
         db,
@@ -295,12 +295,12 @@ def test_foreign_market_conflict_does_not_poison_primary_domain(db):
     assert "Niacinamide" in (pk.ingredients or "")
     assert "Avobenzone" not in (pk.ingredients or "")
     domains = json.loads(pk.domain_evidence_status or "{}")
-    assert domains["ingredients"] == "PARTIAL"
-    assert pk.evidence_status == "PARTIAL"
+    assert domains["ingredients"] == "CONFLICT"
+    assert pk.evidence_status == "CONFLICT"
 
 
 
-def test_multiple_foreign_market_scopes_without_primary_are_partial(db):
+def test_multiple_markets_share_version_scope_without_primary_market(db):
     _seed_product(db, pid="P-FOREIGN-ONLY", market="UK", packaging="v1")
     _ev(
         db,
@@ -321,14 +321,15 @@ def test_multiple_foreign_market_scopes_without_primary_are_partial(db):
         qa="VERIFIED",
     )
     pk = ProductKnowledgeService(db).update_from_evidence("P-FOREIGN-ONLY")
-    assert pk.ingredients is None
+    assert "Avobenzone" in (pk.ingredients or "")
+    assert "Octocrylene" in (pk.ingredients or "")
     domains = json.loads(pk.domain_evidence_status or "{}")
-    assert domains["ingredients"] == "PARTIAL"
-    assert pk.evidence_status == "PARTIAL"
+    assert domains["ingredients"] == "SUPPORTED"
+    assert pk.evidence_status == "SUPPORTED"
 
 
 
-def test_single_foreign_market_is_not_inferred_as_product_scope(db):
+def test_single_foreign_market_evidence_uses_market_neutral_scope(db):
     _seed_product(db, pid="P-FOREIGN-SINGLE", market="UK", packaging="v1")
     _ev(
         db,
@@ -340,31 +341,31 @@ def test_single_foreign_market_is_not_inferred_as_product_scope(db):
         qa="VERIFIED",
     )
     pk = ProductKnowledgeService(db).update_from_evidence("P-FOREIGN-SINGLE")
-    assert pk.ingredients is None
+    assert "Avobenzone" in (pk.ingredients or "")
     domains = json.loads(pk.domain_evidence_status or "{}")
-    assert domains["ingredients"] == "PARTIAL"
-    assert pk.evidence_status == "PARTIAL"
+    assert domains["ingredients"] == "SUPPORTED"
+    assert pk.evidence_status == "SUPPORTED"
 
 
 
-def test_blank_evidence_market_remains_unknown_in_scope_key():
+def test_blank_evidence_market_does_not_change_version_scope_key():
     assert version_scope_key(
         evidence_market="   ",
         product_market=" us ",
         packaging_version=" v1 ",
-    ) == "market=|pack=v1"
+    ) == "pack=v1"
 
 
-def test_evidence_without_market_is_not_assigned_to_product_market(db):
+def test_evidence_without_market_uses_market_neutral_version_scope(db):
     _seed_product(db, pid="P-UNKNOWN-MARKET", market="EU", packaging="v1")
     _ev(
         db, pid="P-UNKNOWN-MARKET", eid="E-UNKNOWN-MARKET",
         field="ingredients", claim="Glycerin", market=None, qa="VERIFIED",
     )
     pk = ProductKnowledgeService(db).update_from_evidence("P-UNKNOWN-MARKET")
-    assert pk.ingredients is None
+    assert "Glycerin" in (pk.ingredients or "")
     domains = json.loads(pk.domain_evidence_status or "{}")
-    assert domains["ingredients"] == "PARTIAL"
+    assert domains["ingredients"] == "SUPPORTED"
 
 
 

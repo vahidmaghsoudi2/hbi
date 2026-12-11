@@ -110,20 +110,9 @@ def _decision_record(row: Any, *, product_qa: bool = False) -> Dict[str, Any]:
 
 
 def _scope_status(evidence: Evidence, product: Product) -> Tuple[str, List[str]]:
-    reasons: List[str] = []
-    evidence_market = _text(getattr(evidence, "market_region", None)).upper()
-    product_market = _text(getattr(product, "market_region", None)).upper()
-    if not evidence_market or not product_market:
-        reasons.append("MARKET_SCOPE_UNKNOWN")
-    elif evidence_market != product_market:
-        reasons.append("MARKET_SCOPE_MISMATCH")
-        return "MIXED", reasons
-
-    # Evidence currently has no formula/version column. Product.packaging_version
-    # is not proof that a claim applies to that exact formula or package version.
-    reasons.append("EVIDENCE_VERSION_SCOPE_UNAVAILABLE")
-    return "UNKNOWN", reasons
-
+    # Market is provenance only. It must not affect evidence eligibility.
+    # Evidence has no formula/version column, so applicability remains unknown.
+    return "UNKNOWN", ["EVIDENCE_VERSION_SCOPE_UNAVAILABLE"]
 
 def _canonical_field(evidence: Evidence) -> str:
     field = _text(getattr(evidence, "field", None)).lower()

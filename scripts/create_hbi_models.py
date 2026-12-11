@@ -57,6 +57,8 @@ metadata = MetaData(naming_convention=convention)
 Base = declarative_base(metadata=metadata)
 '''
 
+files["product.py"] = '''
+from sqlalchemy import CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -87,12 +89,15 @@ class Product(Base):
     updated_at = Column(DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
 
     __table_args__ = (
+        CheckConstraint(
             "identity_status IN ('VERIFIED', 'PARTIAL_IDENTITY', 'CONFLICT', 'NEEDS_REVIEW')",
             name="ck_product_identity_status"
         ),
+        CheckConstraint(
             "identity_confidence IS NULL OR (identity_confidence >= 0.0 AND identity_confidence <= 1.0)",
             name="ck_product_identity_confidence"
         ),
+        CheckConstraint(
             "qa_verdict IN ('PENDING', 'VALID', 'INVALID', 'CONFLICT', 'UNKNOWN', 'NEEDS_REVIEW')",
             name="ck_product_qa_verdict"
         ),
@@ -105,6 +110,8 @@ class Product(Base):
     sale_items = relationship("SaleItem", back_populates="product")
 '''
 
+files["product_knowledge.py"] = '''
+from sqlalchemy import CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -131,17 +138,21 @@ class ProductKnowledge(Base):
     updated_at = Column(DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
 
     __table_args__ = (
-            "evidence_status IS NULL OR evidence_status IN ('SUPPORTED', 'PARTIAL', 'CONFLICT', 'UNKNOWN')",
-            name="ck_productknowledge_evidence_status"
-        ),
-            "knowledge_confidence IS NULL OR (knowledge_confidence >= 0.0 AND knowledge_confidence <= 1.0)",
-            name="ck_productknowledge_knowledge_confidence"
-        ),
+            CheckConstraint(
+                "evidence_status IS NULL OR evidence_status IN ('SUPPORTED', 'PARTIAL', 'CONFLICT', 'UNKNOWN')",
+                name="ck_productknowledge_evidence_status"
+            ),
+            CheckConstraint(
+                "knowledge_confidence IS NULL OR (knowledge_confidence >= 0.0 AND knowledge_confidence <= 1.0)",
+                name="ck_productknowledge_knowledge_confidence"
+            ),
     )
 
     product = relationship("Product", back_populates="product_knowledge")
 '''
 
+files["evidence.py"] = '''
+from sqlalchemy import CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -166,20 +177,25 @@ class Evidence(Base):
     created_at = Column(DateTime, server_default=func.current_timestamp())
 
     __table_args__ = (
-            "claim_type IS NULL OR claim_type IN ('FACT', 'MANUFACTURER_CLAIM', 'EVIDENCE_SUPPORTED', 'INFERENCE', 'UNKNOWN')",
-            name="ck_evidence_claim_type"
-        ),
-            "evidence_status IS NULL OR evidence_status IN ('SUPPORTED', 'PARTIAL', 'CONFLICT', 'UNKNOWN')",
-            name="ck_evidence_evidence_status"
-        ),
-            "conflict_status IS NULL OR conflict_status IN ('NONE', 'CONFLICT')",
-            name="ck_evidence_conflict_status"
-        ),
+            CheckConstraint(
+                "claim_type IS NULL OR claim_type IN ('FACT', 'MANUFACTURER_CLAIM', 'EVIDENCE_SUPPORTED', 'INFERENCE', 'UNKNOWN')",
+                name="ck_evidence_claim_type"
+            ),
+            CheckConstraint(
+                "evidence_status IS NULL OR evidence_status IN ('SUPPORTED', 'PARTIAL', 'CONFLICT', 'UNKNOWN')",
+                name="ck_evidence_evidence_status"
+            ),
+            CheckConstraint(
+                "conflict_status IS NULL OR conflict_status IN ('NONE', 'CONFLICT')",
+                name="ck_evidence_conflict_status"
+            ),
     )
 
     product = relationship("Product", back_populates="evidences")
 '''
 
+files["customer.py"] = '''
+from sqlalchemy import CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -208,15 +224,18 @@ class Customer(Base):
     updated_at = Column(DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
 
     __table_args__ = (
-            "consent_to_store_data IN (0, 1)",
-            name="ck_customer_consent_to_store_data"
-        ),
+            CheckConstraint(
+                "consent_to_store_data IN (0, 1)",
+                name="ck_customer_consent_to_store_data"
+            ),
     )
 
     cases = relationship("Case", back_populates="customer")
     sales = relationship("Sale", back_populates="customer")
 '''
 
+files["case.py"] = '''
+from sqlalchemy import CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -238,15 +257,18 @@ class Case(Base):
     updated_at = Column(DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
 
     __table_args__ = (
-            "confidence IS NULL OR (confidence >= 0.0 AND confidence <= 1.0)",
-            name="ck_case_confidence"
-        ),
+            CheckConstraint(
+                "confidence IS NULL OR (confidence >= 0.0 AND confidence <= 1.0)",
+                name="ck_case_confidence"
+            ),
     )
 
     customer = relationship("Customer", back_populates="cases")
     recommendations = relationship("Recommendation", back_populates="case")
 '''
 
+files["recommendation.py"] = '''
+from sqlalchemy import CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -268,21 +290,26 @@ class Recommendation(Base):
     created_at = Column(DateTime, server_default=func.current_timestamp())
 
     __table_args__ = (
-            "need_match_score IS NULL OR (need_match_score >= 0.0 AND need_match_score <= 1.0)",
-            name="ck_recommendation_need_match_score"
-        ),
-            "evidence_score IS NULL OR (evidence_score >= 0.0 AND evidence_score <= 1.0)",
-            name="ck_recommendation_evidence_score"
-        ),
-            "eligibility_status IS NULL OR eligibility_status IN ('ELIGIBLE', 'INELIGIBLE_PENDING_VERIFICATION', 'INELIGIBLE_CONFLICT', 'INELIGIBLE_PENDING_REVIEW', 'INELIGIBLE_OUT_OF_STOCK')",
-            name="ck_recommendation_eligibility_status"
-        ),
+            CheckConstraint(
+                "need_match_score IS NULL OR (need_match_score >= 0.0 AND need_match_score <= 1.0)",
+                name="ck_recommendation_need_match_score"
+            ),
+            CheckConstraint(
+                "evidence_score IS NULL OR (evidence_score >= 0.0 AND evidence_score <= 1.0)",
+                name="ck_recommendation_evidence_score"
+            ),
+            CheckConstraint(
+                "eligibility_status IS NULL OR eligibility_status IN ('ELIGIBLE', 'INELIGIBLE_PENDING_VERIFICATION', 'INELIGIBLE_CONFLICT', 'INELIGIBLE_PENDING_REVIEW', 'INELIGIBLE_OUT_OF_STOCK')",
+                name="ck_recommendation_eligibility_status"
+            ),
     )
 
     case = relationship("Case", back_populates="recommendations")
     product = relationship("Product", back_populates="recommendations")
 '''
 
+files["inventory.py"] = '''
+from sqlalchemy import CheckConstraint
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -305,14 +332,16 @@ class Inventory(Base):
     updated_at = Column(DateTime, server_default=func.current_timestamp(), onupdate=func.current_timestamp())
 
     __table_args__ = (
-            "stock_status IN ('AVAILABLE', 'RESERVED', 'DAMAGED', 'OUT_OF_STOCK')",
-            name="ck_inventory_stock_status"
-        ),
+            CheckConstraint(
+                "stock_status IN ('AVAILABLE', 'RESERVED', 'DAMAGED', 'OUT_OF_STOCK')",
+                name="ck_inventory_stock_status"
+            ),
     )
 
     product = relationship("Product", back_populates="inventory")
 '''
 
+files["sale.py"] = '''
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -333,6 +362,7 @@ class Sale(Base):
     sale_items = relationship("SaleItem", back_populates="sale", cascade="all, delete-orphan")
 '''
 
+files["sale_item.py"] = '''
 from sqlalchemy.orm import relationship
 from app.models.base import Base
 
@@ -369,11 +399,6 @@ import os
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/hbi.db")
 
 engine = create_engine(
-@event.listens_for(Engine, "connect")
-def set_sqlite_pragma(dbapi_connection, connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
     DATABASE_URL,
     connect_args={"check_same_thread": False}
 )

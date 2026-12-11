@@ -7,6 +7,7 @@ database stays in its session-specific temporary directory with a failure marker
 from __future__ import annotations
 
 import base64
+from contextlib import closing
 import getpass
 import hashlib
 import json
@@ -148,7 +149,7 @@ def _export_database_readback(db_path: Path, output_path: Path) -> dict[str, int
     if db_path.is_symlink() or not db_path.is_file():
         raise RuntimeError(f"isolated database is missing or unsafe: {db_path}")
     uri = db_path.resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True, timeout=5) as connection:
+    with closing(sqlite3.connect(uri, uri=True, timeout=5)) as connection:
         connection.row_factory = sqlite3.Row
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":

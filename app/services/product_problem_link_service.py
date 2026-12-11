@@ -55,6 +55,18 @@ class ProductProblemLinkService:
 
     @staticmethod
     def _family_key(data):
+        """Build a logical assertion identity without geographic market scope."""
+        stable = {key: data[key] for key in (
+            "product_id", "evidence_id", "claim_id", "problem_id",
+            "relationship_role", "variant", "problem_map_version",
+            "feature_basis", "outcome",
+        )}
+        raw = json.dumps(stable, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    @staticmethod
+    def _legacy_family_key(data):
+        """Reproduce the former market-scoped key for existing-record compatibility."""
         stable = {key: data[key] for key in (
             "product_id", "evidence_id", "claim_id", "problem_id",
             "relationship_role", "variant", "market_region", "problem_map_version",
@@ -137,6 +149,10 @@ class ProductProblemLinkService:
     def _persist(self, data, *, actor_id, actor_role, predecessor=None):
         actor_id = self._required_text(actor_id, "authenticated actor_id")
         assertion_key = self._family_key(data)
+        if predecessor is not None and predecessor.assertion_key:
+            # Preserve every existing historical key, including migrated or custom keys.
+            # Review decisions and PO authorizations must remain on the same assertion chain.
+            assertion_key = predecessor.assertion_key
         latest = self.repository.latest_for_assertion(assertion_key)
         if predecessor is None and latest is not None:
             raise ConflictError("This assertion already exists; use the reassessment endpoint.")
@@ -185,10 +201,29 @@ class ProductProblemLinkService:
         legacy = self.repository.find_legacy_duplicate_scope(
             product_id=data["product_id"], evidence_id=data["evidence_id"],
             problem_id=data["problem_id"], relationship_role=data["relationship_role"],
-            variant=data["variant"], market_region=data["market_region"],
+            variant=data["variant"],
         )
         if legacy is not None:
-            raise ConflictError("A legacy assessment exists for this scope; use its reassessment endpoint.")
+            raise ConflictError(
+                "A legacy assessment exists for this logical scope; use its reassessment endpoint."
+            )
+
+        historical = self.repository.find_market_neutral_duplicate_scope(
+            product_id=data["product_id"],
+            evidence_id=data["evidence_id"],
+            claim_id=data["claim_id"],
+            problem_id=data["problem_id"],
+            relationship_role=data["relationship_role"],
+            variant=data["variant"],
+            problem_map_version=data["problem_map_version"],
+            feature_basis=data["feature_basis"],
+            outcome=data["outcome"],
+        )
+        if historical is not None:
+            raise ConflictError(
+                "A market-scoped assessment already exists for this logical assertion; "
+                "use its reassessment endpoint."
+            )
         try:
             return self._persist(data, actor_id=actor_id, actor_role=actor_role)
         except IntegrityError as exc:
@@ -212,9 +247,9 @@ class ProductProblemLinkService:
             raise ConflictError("Stale assessment revision; reload the latest revision before reassessing.")
         if self.repository.find_successor(predecessor.link_id) is not None:
             raise ConflictError("Stale assessment revision: this assessment already has a successor; reassess the latest assessment.")
-        immutable_scope = ("product_id", "problem_id", "relationship_role", "variant", "market_region")
+        immutable_scope = ("product_id", "problem_id", "relationship_role", "variant")
         if any(getattr(predecessor, field) != data[field] for field in immutable_scope):
-            raise ValidationError("Reassessment must keep the same product/problem/role/variant/market scope.")
+            raise ValidationError("Reassessment must keep the same product/problem/role/variant scope.")
         if predecessor.assertion_key:
             latest_old = self.repository.latest_for_assertion(predecessor.assertion_key)
             if latest_old is not None and latest_old.link_id != predecessor.link_id:

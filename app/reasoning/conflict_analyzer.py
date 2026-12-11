@@ -1,4 +1,4 @@
-﻿"""
+"""
 conflict_analyzer.py — GATE 7-3
 
 Implements:
@@ -36,7 +36,7 @@ CRITICAL_FIELDS = {
     "barcode",
     "gtin",
     "barcode_gtin",
-    "market_region",
+
     "inventory_confirmation",
 }
 

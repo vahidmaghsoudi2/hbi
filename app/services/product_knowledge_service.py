@@ -33,12 +33,10 @@ def version_scope_key(
     product_market: Optional[str],
     packaging_version: Optional[str],
 ) -> str:
-    """Build an Evidence-owned scope key; never infer its market from Product."""
-    # product_market remains in the signature for compatibility with existing
-    # callers, but is deliberately not a fallback for missing Evidence scope.
-    market = (evidence_market or "").strip().upper()
+    """Build a packaging-version scope; geographic markets are provenance only."""
+    # Keep market arguments for call-site compatibility. They never partition scope.
     pack = (packaging_version or "").strip()
-    return f"market={market}|pack={pack}"
+    return f"pack={pack}"
 
 
 def _join_claims(claims: Set[str]) -> Optional[str]:

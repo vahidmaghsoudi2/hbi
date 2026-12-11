@@ -88,7 +88,6 @@ def _to_recommendation_dto(r, db: Session) -> RecommendationDTO:
     product_evidence = db.query(Evidence).filter(Evidence.product_id == r.product_id).all()
     pk_completeness = evaluate_product_knowledge_completeness(
         knowledge, product_evidence,
-        product_market_region=getattr(product, "market_region", None),
     )
 
     return RecommendationDTO(

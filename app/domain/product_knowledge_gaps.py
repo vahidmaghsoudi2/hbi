@@ -20,7 +20,6 @@ def _nonempty(value: Any) -> bool:
     return value is not None and bool(str(value).strip())
 
 
-
 def _parse_evidence_refs(value: Any) -> Optional[List[str]]:
     """Read both JSON-list and the established comma-separated rebuild format."""
     if isinstance(value, list):
@@ -29,8 +28,6 @@ def _parse_evidence_refs(value: Any) -> Optional[List[str]]:
         try:
             decoded = json.loads(value)
         except (TypeError, ValueError):
-            # A malformed JSON-looking value must not be reinterpreted as a
-            # comma-separated reference; report it as unreadable instead.
             if value.lstrip().startswith(("[", "{", '"')):
                 return None
             refs = value.split(",")
@@ -61,8 +58,6 @@ def _domain_statuses(pk: Any) -> Dict[str, str]:
         "usage": "usage_instructions",
     }
     normalized: Dict[str, str] = {}
-    # Canonical keys take precedence if both a canonical key and its legacy
-    # alias are present; aliases fill only a missing canonical status.
     for key, value in raw.items():
         if key is None or value is None:
             continue
@@ -77,8 +72,6 @@ def _domain_statuses(pk: Any) -> Dict[str, str]:
 def build_product_knowledge_gap_report(
     pk: Any,
     evidences: Optional[List[Any]] = None,
-    product_market_region: Optional[str] = None,
-    market_neutral: bool = False,
 ) -> List[Dict[str, str]]:
     """Return field-level status records without mutating any model or data."""
     evidences = evidences or []
@@ -118,31 +111,9 @@ def build_product_knowledge_gap_report(
                 })
                 continue
 
-            if market_neutral:
-                # Market is provenance only: every reference for this product
-                # remains in scope, including references with unknown markets.
-                in_scope_refs = refs
-                scope_unknown = False
-                scope_mismatch = False
-            else:
-                product_market = (
-                    product_market_region or getattr(pk, "market_region", None) or ""
-                ).strip().casefold()
-                in_scope_refs = []
-                scope_unknown = False
-                scope_mismatch = False
-                for ref in refs:
-                    evidence_market = (
-                        getattr(by_claim[ref], "market_region", None) or ""
-                    ).strip().casefold()
-                    if not product_market or not evidence_market:
-                        scope_unknown = True
-                    elif product_market != evidence_market:
-                        scope_mismatch = True
-                    else:
-                        in_scope_refs.append(ref)
+            # Market metadata is provenance only; it never filters same-product evidence.
+            in_scope_refs = refs
 
-            # Any in-scope conflict takes precedence over QA status.
             if any(
                 (getattr(by_claim[ref], "conflict_status", None) or "").strip().upper()
                 == "CONFLICT"
@@ -152,23 +123,7 @@ def build_product_knowledge_gap_report(
             ):
                 report.append({
                     "field": field, "label": label, "status": "CONFLICT",
-                    "message": (
-                        "در مراجع شواهد همین محصول، صرف‌نظر از بازار، تعارض ثبت شده است."
-                        if market_neutral
-                        else "در مراجع شواهد همین محصول و بازار تعارض ثبت شده است."
-                    ),
-                })
-                continue
-
-            if scope_mismatch or scope_unknown:
-                detail = (
-                    "بازار شاهد با بازار محصول هم‌خوان نیست."
-                    if scope_mismatch
-                    else "دامنه بازار محصول یا شاهد مشخص نیست؛ هم‌خوانی قابل تأیید نیست."
-                )
-                report.append({
-                    "field": field, "label": label, "status": "PARTIAL",
-                    "message": f"{detail} ردیابی نسخه بسته‌بندی نیز در مدل فعلی Evidence قابل اثبات نیست.",
+                    "message": "در مراجع شواهد همین محصول، صرف‌نظر از بازار، تعارض ثبت شده است.",
                 })
                 continue
 
@@ -186,11 +141,7 @@ def build_product_knowledge_gap_report(
 
             report.append({
                 "field": field, "label": label, "status": "SUPPORTED",
-                "message": (
-                    "مراجع به شواهد QA تأییدشده همین محصول متصل شدند؛ بازار صرفاً provenance است و ردیابی نسخه بسته‌بندی در مدل فعلی قابل اثبات نیست."
-                    if market_neutral
-                    else "مراجع به شواهد تأییدشده همین محصول و بازار متصل شدند؛ ردیابی نسخه بسته‌بندی در مدل فعلی قابل اثبات نیست."
-                ),
+                "message": "مراجع به شواهد QA تأییدشده همین محصول متصل شدند؛ بازار صرفاً provenance است و ردیابی نسخه بسته‌بندی در مدل فعلی قابل اثبات نیست.",
             })
             continue
 
@@ -218,14 +169,10 @@ def build_product_knowledge_gap_report(
 def evaluate_product_knowledge_completeness(
     pk: Any,
     evidences: Optional[List[Any]] = None,
-    product_market_region: Optional[str] = None,
-    market_neutral: bool = False,
 ) -> Dict[str, Any]:
     """Return completeness and field-level gaps; never decide candidate eligibility."""
     report = build_product_knowledge_gap_report(
         pk, evidences,
-        product_market_region=product_market_region,
-        market_neutral=market_neutral,
     )
     incomplete = [item for item in report if item["status"] != "SUPPORTED"]
     missing_domains = [
