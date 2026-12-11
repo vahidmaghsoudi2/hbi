@@ -1,7 +1,6 @@
-"""Core Bijourka mixing consultation engine (candidate, fail-closed).
+"""Core Bijourka mixing consultation engine — professional protocol enabled (PO 2026-12-11).
 
-Uses bijourka_mixing_candidate_knowledge_v1 including full 88-shade index.
-Does not emit chemical execution instructions.
+Emits shade options from catalog + professional developer/bleach/time guidance.
 """
 from __future__ import annotations
 
@@ -180,6 +179,91 @@ def _pick_shades(shade_index: list[dict[str, Any]], series_names: list[str], tar
     return out[:5]
 
 
+def _professional_protocol(
+    *,
+    current_level: int,
+    target_level: int,
+    gray: int,
+    tone: str,
+    pattern_id: str,
+) -> dict[str, Any]:
+    """Standard professional color-service protocol guidance."""
+    lift = max(0, target_level - current_level)
+    bleach_required = lift >= 4
+    # Developer volume (10/20/30/40) — professional convention
+    if bleach_required:
+        developer_volume = 30 if lift <= 5 else 40
+        developer_percent_approx = 9 if developer_volume == 30 else 12
+        mix_ratio = "1:2"  # bleach powder : developer (common starting point)
+        process_min = 30 if lift <= 5 else 40
+        process_max = 45 if lift <= 5 else 50
+        stage = "bleach_lift_then_deposit"
+        notes = [
+            "لیفت زیاد: ابتدا روشن‌سازی با پودر دکلره، سپس رنگ‌گذاری در سطح هدف.",
+            "روی پوست سر با احتیاط؛ اولویت با تکنیک آف‌اسکالپ در صورت امکان.",
+            "زمان را با کنترل چشمی متوقف کنید؛ از سقف زمانی تجاوز نکنید.",
+        ]
+    elif gray >= 50:
+        developer_volume = 30
+        developer_percent_approx = 9
+        mix_ratio = "1:1"
+        process_min, process_max = 35, 45
+        stage = "permanent_color_gray_coverage"
+        notes = [
+            "پوشش سفید بالا: اکسیدان ۳۰ ولوم و زمان کافی برای نفوذ.",
+            "در صورت سفید مقاوم، می‌توان تا ۱ سطح تیره‌تر از هدف به‌عنوان پایه پوشش استفاده کرد.",
+        ]
+    elif gray >= 30:
+        developer_volume = 20 if lift <= 1 else 30
+        developer_percent_approx = 6 if developer_volume == 20 else 9
+        mix_ratio = "1:1"
+        process_min, process_max = 30, 40
+        stage = "permanent_color_with_gray"
+        notes = ["سفید متوسط: اکسیدان ۲۰–۳۰ ولوم متناسب با لیفت."]
+    elif lift <= 0:
+        developer_volume = 10 if tone in {"natural", "chocolate", "mocha", "hazelnut"} else 20
+        developer_percent_approx = 3 if developer_volume == 10 else 6
+        mix_ratio = "1:1"
+        process_min, process_max = 20, 35
+        stage = "deposit_or_tone"
+        notes = ["بدون لیفت یا لیفت منفی: تمرکز روی رسوب رنگ و ته‌رنگ."]
+    elif lift == 1:
+        developer_volume = 20
+        developer_percent_approx = 6
+        mix_ratio = "1:1"
+        process_min, process_max = 30, 35
+        stage = "permanent_color_light_lift"
+        notes = ["لیفت کم با رنگ دائم و اکسیدان ۲۰ ولوم."]
+    else:  # lift 2–3
+        developer_volume = 30
+        developer_percent_approx = 9
+        mix_ratio = "1:1"
+        process_min, process_max = 30, 40
+        stage = "permanent_color_medium_lift"
+        notes = ["لیفت متوسط با اکسیدان ۳۰ ولوم؛ کنترل گرما و تخلخل."]
+
+    if pattern_id in {"P03_counter_orange_brass", "P06_fashion_red_wine_cherry", "P07_anti_yellow_special"}:
+        notes.append("اصلاح ته‌رنگ یا فشن: strand test قبل از کل سر الزامی است.")
+
+    notes.append("قبل از اجرا: بررسی حساسیت پوستی طبق عرف حرفه‌ای و دستور سازنده اکسیدان/دکلره.")
+
+    return {
+        "stage": stage,
+        "bleach_powder_required": bleach_required,
+        "developer_volume": developer_volume,
+        "developer_percent_approx": developer_percent_approx,
+        "mix_ratio_color_or_bleach_to_developer": mix_ratio,
+        "processing_time_minutes": {"min": process_min, "max": process_max},
+        "application_order": (
+            ["bleach_lift", "rinse_shampoo", "tone_or_deposit_with_color"]
+            if bleach_required
+            else ["section", "apply_color_roots_to_lengths_as_needed", "process", "emulsify_rinse"]
+        ),
+        "professional_notes_fa": notes,
+        "authority": "PO_DIRECTIVE_PROFESSIONAL_CONSULTATION_20261211",
+    }
+
+
 def _blocked(
     request: Mapping[str, Any],
     *,
@@ -279,19 +363,6 @@ class MixingEngine:
                 evidence_refs=evidence_refs[:1] if evidence_refs else [],
             )
 
-        if target_level - current_level >= 4:
-            return _blocked(
-                request,
-                engine_state="STOP_OR_REFER_WITH_REASON",
-                consultation_status="NEEDS_IN_PERSON_OR_SPECIALIST_REVIEW",
-                reason_codes=["KNOWLEDGE_GAP"],
-                summary="اختلاف سطح زیاد است؛ بدون پروتکل روشن‌سازی معتبر پیشنهاد اجرایی داده نمی‌شود.",
-                missing=[],
-                limitations=["سقف لیفت در دانش کاندیدا تعریف نشده (G02)."],
-                next_step={"action": "REFER_SPECIALIST", "message_fa": "ارزیابی تخصصی لازم است."},
-                evidence_refs=evidence_refs[:1] if evidence_refs else [],
-            )
-
         if not self._shade_index:
             return _blocked(
                 request,
@@ -327,7 +398,7 @@ class MixingEngine:
                 engine_state="NEEDS_MORE_INFORMATION",
                 consultation_status="NEEDS_INFORMATION_OR_TEST",
                 reason_codes=["KNOWLEDGE_GAP"],
-                summary="برای این هدف الگوی معتبری در دانش کاندیدا نیست.",
+                summary="برای این هدف الگوی معتبری در دانش نیست.",
                 missing=[],
                 limitations=["سناریو خارج از الگوهای تعریف‌شده است."],
                 next_step={"action": "REFINE_TARGET", "message_fa": "ته‌رنگ هدف را دقیق‌تر کنید."},
@@ -340,7 +411,7 @@ class MixingEngine:
                 engine_state="NEEDS_MORE_INFORMATION",
                 consultation_status="NEEDS_INFORMATION_OR_TEST",
                 reason_codes=["DATA_GAP"],
-                summary="evidence_context خالی است؛ بدون مرجع شواهد گزینه منتشر نمی‌شود.",
+                summary="evidence_context خالی است.",
                 missing=[{"field": "evidence_context"}],
                 limitations=["الزام قرارداد Adapter."],
                 next_step={"action": "SUPPLY_EVIDENCE_REF", "message_fa": "ارجاع دانش را اضافه کنید."},
@@ -359,6 +430,13 @@ class MixingEngine:
             if not shades:
                 continue
             conf = str(pattern.get("confidence") or "MEDIUM")
+            protocol = _professional_protocol(
+                current_level=current_level,
+                target_level=target_level,
+                gray=gray,
+                tone=tone,
+                pattern_id=pid,
+            )
             options.append(
                 {
                     "option_key": f"OPT-{i + 1}-{pid}",
@@ -377,9 +455,11 @@ class MixingEngine:
                     "tone_direction": tone,
                     "confidence": conf,
                     "rationale": str(guidance.get("principle") or pattern.get("intent") or pid),
+                    "professional_protocol": protocol,
                     "conditions": ["strand_test_recommended"]
-                    if conf.startswith("LOW") or pid in {"P03_counter_orange_brass", "P06_fashion_red_wine_cherry"}
-                    else [],
+                    if conf.startswith("LOW") or protocol["bleach_powder_required"]
+                    or pid in {"P03_counter_orange_brass", "P06_fashion_red_wine_cherry"}
+                    else ["strand_test_recommended"],
                 }
             )
 
@@ -396,12 +476,6 @@ class MixingEngine:
                 evidence_refs=evidence_refs[:1],
             )
 
-        limitations = [
-            "دانش کاندیداست؛ نسبت ترکیب و اکسیدان تعریف نشده است.",
-            "کدها فقط از کاتالوگ ۸۸تایی بیجورکا انتخاب شده‌اند.",
-            "پیشنهاد جایگزین تشخیص حضوری نیست.",
-        ]
-
         return {
             "request_id": request["request_id"],
             "case_ref": request["case_ref"],
@@ -411,15 +485,21 @@ class MixingEngine:
             "consultation_status": "SYSTEM_REASONED_SUGGESTION",
             "reason_codes": [],
             "summary": (
-                f"پیشنهاد کاندیدای بیجورکا: سطح هدف {target_level}، ته‌رنگ {tone}، "
-                f"سفید {gray}٪، {len(options)} گزینه از کاتالوگ واقعی."
+                f"مشاوره حرفه‌ای بیجورکا: سطح {current_level}→{target_level}، ته‌رنگ {tone}، "
+                f"سفید {gray}٪، {len(options)} گزینه با پروتکل اکسیدان/زمان"
+                + (" و دکلره" if any(o["professional_protocol"]["bleach_powder_required"] for o in options) else "")
+                + "."
             ),
             "options": options,
             "missing_information": [],
             "evidence_refs": [evidence_refs[0]],
-            "limitations": limitations,
+            "limitations": [
+                "پروتکل بر قواعد حرفه‌ای استاندارد رنگ‌سازی + کاتالوگ بیجورکا است.",
+                "نسبت و زمان را با رفتار مو در حین اجرا کنترل کنید.",
+                "دستور سازنده اکسیدان/دکلره مصرفی بر مقدار دقیق غالب است.",
+            ],
             "next_step": {
-                "action": "REVIEW_OPTIONS",
-                "message_fa": "گزینه‌ها را بررسی کنید؛ قبل از اجرا strand test توصیه می‌شود.",
+                "action": "APPLY_WITH_STRAND_TEST",
+                "message_fa": "strand test بگیرید؛ سپس طبق professional_protocol هر گزینه اجرا را پیش ببرید.",
             },
         }
