@@ -223,3 +223,86 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 4. در نتیجه، #683 نقش registry و cross-domain reconciliation دارد، نه انتقال blanket authority از مراجع تخصصی موجود.
 
 این تصحیح از متن مستقیم Issue #283/#403/#406 ناشی است و بر برداشت قبلی که #683 را جایگزین #403 معرفی می‌کرد، تقدم دارد. تا اعمال این اصلاح، PR #684 نباید به‌عنوان بسته نهایی authority پذیرفته یا Merge شود.
+
+
+---
+
+## 9. ممیزی تکمیلی دور سوم — Homepage، Product Intake، Evidence و Stock Admission
+
+**مبنای کد:** Master فعلی `31ff501d5751872638be985630060d93955bb766`؛ فایل‌های خوانده‌شده از شاخه Master در زمان این ممیزی.  
+**روش:** بررسی Issueها و comment timeline، metadata واقعی PRها، compare شاخه‌ها با Master، و خواندن فایل‌های فعال کد/قرارداد.  
+**محدودیت:** این دور source/repository audit است؛ هیچ اجرای محلی یا live DB/runtime در این مرحله انجام نشده است.
+
+### 9.1 منابع جدید و مهم که باید در رجیستری باشند
+
+| مرجع | موضوع واقعی | جایگاه |
+|---|---|---|
+| #175 | Homepage E2E mission: بررسی هر منو، API، AuthZ، mutation و زنجیره customer→consultation→recommendation→product→sale/accounting | مرجع E2E تاریخی؛ آخرین verdict ثبت‌شده برای SHA قدیمی است و تست مجدد روی Master فعلی لازم است |
+| #266 | Unified Seller Workflow Contract: Customer→Consultation→Need→Recommendation→Decision→Sale→Inventory/Accounting→Feedback→Follow-up→Outcome | قرارداد طراحی‌شده در comment/branch؛ implementation authorization ندارد؛ role seller، decision surface و unified audit timeline در آن gapهای مشخص بوده‌اند |
+| #321 / PR #322 | Recommendation candidate admission با sellable stock، نه صرفاً quantity_available | PR #322 ادغام‌شده؛ قاعده تجاری stock admission موجود است، اما positive stock به‌تنهایی suitability یا Product eligibility نیست |
+| #340 | شش product-line gallery route و نسبت Product.product_line با Category.category_id و گزارش مالی هر line | Issue باز؛ mapping unresolved، implementation/financial attribution را نباید فرض کرد |
+| #352 / PR #395 | Homepage IA، مرجع عملیاتی Homepage و HP-05/HP-07 | #352 pointer و تصمیم‌های PO؛ PR #395 هنوز OPEN/UNMERGED و branch-only است |
+| #386 / PR #387 | جلوگیری از false high-severity conflict برای عبارت‌های متفاوت از یک source | PR #387 ادغام‌شده؛ ambiguity فقط REVIEW_REQUIRED می‌شود، اما persisted CONFLICT باقی می‌ماند و readiness fail-closed است |
+| #398 / PR #429 / PR #431 | GTIN identity lookup در Product Master و اتصال آن به Product Intake UI | backend read-only exact GTIN در #429 merged؛ UI follow-through در #431 OPEN/UNMERGED |
+| #402 | Product registration، Stock-In، purchase/accounting و مرزهای موجودی | منبع تجاری مستقل؛ Stock-In replay/idempotency و receipt identity نیازمند پیگیری جداگانه است |
+| #396 | روش ممیزی/retirement و inventory source disposition | قواعد ممیزی معتبر؛ PO صریحاً بازیابی checklist قدیمی 8-category/92-item را supersede کرده و جست‌وجوی مجدد آن بدون بازگشایی PO ممنوع است |
+
+### 9.2 Homepage: مرجع، کد و شاخه‌ها را یکی نکنید
+
+- Master فعال Homepage همچنان `frontend/src/pages/NewHomePage.tsx` است. این فایل در Master فعلی importهای `ProductIntakePanel`, `ProductReviewPanel`, `SkinProductEncyclopedia` و `SkinProblemBank` را دارد.
+- `docs/homepage/README.md` و `docs/homepage/menu-structure.json` اسناد/داده پیش‌نمایش‌اند؛ خودشان اجرای منو را تغییر نمی‌دهند.
+- در `menu-structure.json`، `observed_commit` برابر `388f4977261cc37588389bf78a73f7014254d5e6` ثبت شده، درحالی‌که فایل فعلی `NewHomePage.tsx` در Master در این ممیزی blob SHA `0bdaa1233a1b0ab307e1609c1d26699ab3f39805` داشت. این دو SHA از یک نوع نیستند (commit در برابر blob)، پس برابری آن‌ها قابل انتظار نیست؛ اما مقدار source metadata باید با commit واقعیِ مورد مشاهده و تاریخ آخرین sync تطبیق داده شود. فایل JSON صرفاً canonical data برای prototype است، نه runtime.
+- Issue #352 می‌گوید مرجع اجرایی Homepage در فایل `docs/HBI_HOMEPAGE_SINGLE_SOURCE_OF_TRUTH.md` روی شاخه PR #395 است. این فایل در Master فعلی یافت نشد؛ PR #395 هنوز OPEN/DRAFT/UNMERGED است. بنابراین آن سند هنوز Master authority نیست.
+- Compare فعلی PR #395 با Master: **25 ahead / 352 behind، diverged**؛ سه فایل در diff: homepage ledger (added)، `NewHomePage.tsx`، و تست HP-05. این شاخه را مستقیم merge/replay نکنید؛ اگر HP-05 یا بخش‌های یکتای ledger لازم‌اند، فقط پس از تعیین scope و port/reconciliation روی Master فعلی.
+- PR #431 وضعیت OPEN/UNMERGED دارد؛ exact-GTIN UI و تست browser در branch آن هستند. Compare فعلی: **11 ahead / 354 behind، diverged**. CI/browser proof ثبت‌شده در PR برای head قدیمی `30de698a08a25fed84a77c4a5fd890546afd61cd` است، نه head فعلی `fbb4c9123733a89fd1f1e5a9f944326564e8bf27`. بنابراین UI lookup در Master فعلی تأیید نشده است.
+- PR #647 (Stage 4 Product Dossier UI) در GitHub **CLOSED / UNMERGED** است؛ compare شاخه آن با Master فعلی **42 ahead / 85 behind، diverged**. تست‌های آن mock-based هستند و read-only UI proposal را نشان می‌دهند، نه live dossier یا UI جاری Master. PR #602 و #647 را یکی نگیرید: #602 merged IA است؛ #647 بسته/ادغام‌نشده.
+- PR #175 آخرین Homepage full E2E report را روی SHA قدیمی `7e4aeb171d665438a2f24a429b989fce8215c565` ثبت کرده است. Issue خودش هشدار می‌دهد D1/D2 verdictها تاریخی‌اند و باید روی Master فعلی همه منوها و cross-flowها دوباره اجرا شوند. تست‌های targeted یا وجود handler، runtime acceptance کامل Homepage نیستند.
+
+### 9.3 Product Intake: چه چیزی واقعاً در Master است؟
+
+از `ProductIntakePanel.tsx` در Master:
+- Product Line options فعلی فقط پنج مقدارند: `SKIN`, `HAIR`, `BEAUTY`, `TOOLS`, `OTHER`.
+- نه template پوستی در UI وجود دارد: `HYDRATING_MOISTURIZER`, `SUNSCREEN`, `BRIGHTENING_SPOT`, `MICELLAR`, `TONER`, `CLEANSING_GEL`, `ANTI_ACNE`, `EXFOLIANT`, `OTHER_SKIN`. هیچ template مستقل SERUM وجود ندارد؛ serum در form/descriptor قابل ثبت است. این با تصمیم PO ثبت‌شده در پروژه (serum = form، نه taxonomy مستقل) سازگار است.
+- این ۹ template با تصمیم جاری PO درباره mapping سرم همسو است؛ دسته جدید serum نباید اضافه شود.
+- `Product.product_line` و `Category.category_id` دو قرارداد مستقل‌اند. مدل Product مقادیر Product Line را محدود می‌کند؛ مدل Category مقادیر دیگری از جمله `BOOST` و `PERFUME` دارد. Issue #340 اختلاف را حل نکرده است. تا تصمیم صریح درباره شش line گالری، `BOOST` را به SKIN و `PERFUME` را به product_line نگاشت نکنید.
+- Issue #398 کامنت‌هایش مسیر exact GTIN را تفکیک کرده: PR #429 backend GET read-only را به Master اضافه کرده؛ DuplicateCheckService جایگزین lookup نیست چون audit row می‌نویسد. اما PR #431 UI هنوز unmerged است. هیچ scan-to-prefill/camera/OCR در scope فعلی اثبات نشده است.
+- Product creation از مسیر DuplicateCheck، وضعیت DRAFT/NEEDS_REVIEW/PENDING و Inventory anchor صفر عبور می‌کند؛ Stock-In مستقل است و Product Master creation به معنی دریافت فیزیکی کالا نیست.
+
+### 9.4 Evidence conflict و Knowledge readiness
+
+- Issue #386 به PR #387 منجر شد و PR #387 در 2026-10-15 merge شد.
+- اختلاف متن در claims از یک source یکسان، فقط به `REVIEW_REQUIRED / NEEDS_REVIEW` طبقه‌بندی می‌شود؛ `conflict_status=CONFLICT` ذخیره‌شده همچنان باقی می‌ماند.
+- منبع نامشخص یا تفاوت بین sourceها همچنان unresolved/conflict باقی می‌ماند.
+- `EvidenceReadinessService` در Master هر conflict، pending/needs_review یا rejected QA را blocker می‌داند. `ProductKnowledgeService` فقط evidence دارای QA قابل قبول و بدون conflict را مصرف می‌کند.
+- بنابراین PR #387 false positive classification را بهتر کرده، اما conflict را پاک نمی‌کند و ProductKnowledge/Recommendation readiness را باز نمی‌کند. Issue #386 و G8 همچنان از نظر پذیرش واقعی/پایلوت جداگانه‌اند.
+
+### 9.5 Recommendation، stock و downstream commerce
+
+- PR #322 ادغام‌شده، candidate admission را بر اساس `max(0, quantity_available - quantity_reserved)` و `OUT_OF_STOCK` کنترل می‌کند؛ RecommendationService هم guard دفاعی دارد.
+- این یک **stock admission gate** است، نه suitability gate. موجودی مثبت هیچ مجوز علمی، QA یا ProductProblemLink/SUPPORTED ایجاد نمی‌کند.
+- Issue #321 متن فعلی‌اش هنوز «READY FOR PO AUTHORIZATION» دارد، درحالی‌که PR #322 merge شده و comment #6080842096 merge پس از PO authorization را ثبت می‌کند. این Issue status/body از implementation chronology عقب است؛ provenance آن حفظ شود، اما نباید به‌عنوان کار اجرا نشده تلقی شود.
+- Issue #340 line-level gallery/accounting را از نظر line mapping و COGS جداگانه نگه می‌دارد. Product Line ≠ Accounting Category و سود ناخالص بدون cost/returns/discount attribution و policy تأییدشده نباید محاسبه/نمایش داده شود.
+- Issue #402 readback موجود در comments یک gap مستقل را ثبت می‌کند: `StockInService.stock_in()` reference fields را اختیاری می‌پذیرد و idempotency/replay guard مشابه SaleService در آن مشاهده نشده؛ تست موجود 10+5-2 integration scenario را نیز اثبات نمی‌کند. این فقط source-level finding/comment audit است، نه اثبات فعلی live runtime؛ پیگیری باید در مسیر #402 باشد، نه در Product Master یا ProductProblemLink.
+- Issue #266 قرارداد Seller workflow یکپارچه را پیشنهاد کرده، اما خودش implementation authorization نمی‌دهد؛ role Seller، decision surface و unified persistent Case audit timeline در audit آن unresolved بوده‌اند. این‌ها cross-domain operational concerns هستند، نه بخشی از مدل ProductProblemLink.
+
+### 9.6 ماتریس دقیق وضعیت شاخه‌ها
+
+| PR | وضعیت GitHub فعلی | Compare با Master فعلی | نتیجه |
+|---|---|---|---|
+| #395 | OPEN / DRAFT / UNMERGED | 25 ahead / 352 behind; diverged | homepage ledger و HP-05 branch-only؛ Master authority نیست |
+| #429 | CLOSED / MERGED | merged into Master | backend exact GTIN lookup موجود |
+| #431 | OPEN / UNMERGED | 11 ahead / 354 behind; diverged | UI exact GTIN lookup در Master نیست |
+| #647 | CLOSED / UNMERGED | 42 ahead / 85 behind; diverged | Product Dossier UI در Master اثبات نشده |
+| #387 | CLOSED / MERGED | merged into Master | same-source ambiguity classification موجود؛ conflict همچنان blocking |
+| #322 | CLOSED / MERGED | merged into Master | sellable-stock candidate gate موجود |
+
+### 9.7 مواردی که نباید دوباره از صفر ساخته شوند
+
+1. Product Line/Category mapping از قبل Issue #340 را دارد؛ فقط تصمیم/واقعیت ذخیره‌شده باید تعیین تکلیف شود.
+2. exact GTIN backend از PR #429 در Master موجود است؛ مسیر lookup جدید یا DuplicateCheck endpoint موازی نسازید.
+3. same-source evidence ambiguity fix از PR #387 در Master موجود است؛ conflict semantics جدید را بدون بررسی این اصلاح نسازید.
+4. sellable-stock admission از PR #322 در Master موجود است؛ stock gate موازی نسازید.
+5. Homepage menu/IA، Product Management IA و Product Dossier UI سه موضوع جدا هستند؛ #602 merged، #395 open/unmerged و #647 closed/unmerged.
+6. G8 full acceptance و homepage end-to-end operational acceptance با تست‌های unit یا mock-based browser جایگزین نمی‌شوند.
+
+**Disposition دور سوم:** SOURCE AUDIT COMPLETE FOR THE ABOVE PATHS; additional authority/status corrections required in the canonical registry; no code, schema, DB, product, Evidence, QA, Inventory, Recommendation, or runtime data changed.
