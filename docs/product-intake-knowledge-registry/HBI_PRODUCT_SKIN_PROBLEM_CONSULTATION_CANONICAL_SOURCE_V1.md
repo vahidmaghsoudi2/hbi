@@ -163,6 +163,8 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #523 | OPEN/UNMERGED؛ read-only snapshot exporter | ابزار پیشنهادی؛ اجرای محلی/DB از این سند اثبات نمی‌شود. |
 | #661 | OPEN/UNMERGED | نسخه #662 جایگزین شده؛ فقط provenance تاریخی. |
 
+**بررسی دقیق branch-only در PR #670:** در `ProblemNeedMappingService` دو allowlist `EVIDENCE_PACKET_READY_REFERENCES` و `PO_ACCEPTANCE_READY_PROBLEM_IDS` عمداً خالی‌اند؛ بنابراین هیچ P-code به‌طور پیش‌فرض برای proposal یا PO acceptance آماده نیست. سرویس فقط exact immutable packet reference ثبت‌شده برای همان P-code را می‌پذیرد، P01/P02 را برای PO acceptance مسدود می‌کند و separation of duties را با actor ID اعمال می‌کند. این‌ها طراحی fail-closed در branch هستند، نه قابلیت Master. صف پژوهشی/worksheet مربوط به P03/P05/P07/P15 یا desk research به‌تنهایی packet مستقلِ تکمیل و پذیرفته‌شده محسوب نمی‌شوند؛ هیچ P-code را از روی نام فایل یا یادداشت پژوهشی ready اعلام نکنید.
+
 **مهم:** در checkpoint مورخ 2026-12-11 در PR #670 ثبت شده که Mapping جامع باید تا ورود Product Gallery واقعی و شناسایی شواهد محصولات متوقف بماند. نبود پوشش/شواهد باید UNKNOWN / NOT ASSESSED بماند، نه «محصول مناسب وجود ندارد».
 
 ## 7. تصمیم‌ها و ترتیب اجرایی
