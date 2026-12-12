@@ -70,6 +70,8 @@
 - PR #582 ادغام‌شده، Acceptance Report فقط‌خواندنی را ارائه می‌کند؛ Evidence QA، Product identity، Product QA و lifecycle را جدا نگه می‌دارد.
 - PR #666 ادغام‌شده، متن کامل claim را در ProductKnowledge حفظ می‌کند؛ ادغام این اصلاح فنی، Evidence QA یا refresh عملیاتی ProductKnowledge را ثابت نمی‌کند.
 - PR #650 ادغام‌شده، baseline مستند هفت Product ID را ثبت کرده؛ snapshot آن تاریخ‌دار و provenance-limited است و نباید به‌عنوان وضعیت زنده گالری استفاده شود.
+- PR #532 ادغام‌شده، نسخه قبلی manifest هفت محصول را در Master ثبت کرد؛ PR #594 نسخه جدیدترِ unmerged است و نباید به‌جای Master فرض شود. در PR #594، P6 Clinique حذف نشده: dossier حفظ شده ولی assertionهای پشتیبانی‌شده آن صفر است، چون URL رسمی تاریخی به محصول جایگزین redirect می‌شود.
+- یادداشت محلی 2026-12-10 در PR #594 اختلاف مهمی ثبت می‌کند: فایل محلی 24 assertion دارد و P6 هنوز 3 assertion نگه داشته، درحالی‌که قرارداد #594 تعداد 25 assertion در P1–P5/P7 و صفر assertion برای P6 می‌خواهد. DB محلی فقط candidate بوده و هیچ query/read-back موفقی ارائه نشده؛ بنابراین نه آن فایل و نه DB محلی، مرجع پذیرش یا وضعیت زنده گالری نیستند.
 
 ### 3.3 Skin Problem Bank
 - نقطه ورود و ناوبری: `SKIN_PROBLEM_BANK_WORKSPACE_INDEX.md`
@@ -179,7 +181,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #668 | OPEN/UNMERGED؛ 10 ahead / 26 behind؛ diverged/dirty | مقایسه با #670 و #678؛ بدون merge مستقیم. |
 | #522 | OPEN/UNMERGED؛ 4 ahead / 196 behind؛ stale base | migration fix فقط اگر Master فعلی شکاف واقعی داشته باشد دوباره طراحی شود. |
 | #539 | OPEN/UNMERGED؛ base شاخه Hair Color؛ exact-head CI تأییدنشده | خارج از مسیر اجرایی این دامنه؛ cherry-pick ممنوع تا بررسی مستقل. |
-| #594 | OPEN/DRAFT؛ product manifest | پژوهش منبع‌دار؛ وضعیت Evidence/QA را خودکار ارتقا نمی‌دهد. |
+| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged | نسخه جدید manifest با 25 assertion در P1–P5/P7؛ P6 Clinique به‌عنوان dossier canonical حفظ شده اما صفر assertion پشتیبانی‌شده دارد؛ ادغام‌نشده و پیش از مصرف باید با Master تطبیق داده شود. |
 | #598 | OPEN/DRAFT؛ Homepage target IA | سند هدف؛ Runtime proof نیست. |
 | #523 | OPEN/UNMERGED؛ read-only snapshot exporter | ابزار پیشنهادی؛ اجرای محلی/DB از این سند اثبات نمی‌شود. |
 | #411 | OPEN/UNMERGED؛ یک فایل پژوهش continuity؛ 5 ahead / 196 behind؛ diverged | فقط provenance پژوهش هفت محصول؛ merge مستقیم روی شاخه stale ممنوع. |
