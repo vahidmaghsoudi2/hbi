@@ -360,3 +360,11 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - It creates only governed Product DRAFT/PENDING/NEEDS_REVIEW records with zero-stock anchor; it does not import Evidence, approve ProductKnowledge, perform QA, activate, create recommendation eligibility, Stock-In or change stock quantities.
 - #585 explicitly says this utility does not complete or replace the seven-product Product Intake → Research/Evidence → ProductKnowledge → Skin Consultation path. Its governing mission remains #283.
 - Therefore PR #589 is an existing utility to reuse where authorized, not a second homepage intake system and not a Product↔Problem mapping implementation.
+
+
+### 12.7 Homepage navigation to Product Features and Skin Problems is not a live relationship view
+- PR #489 is MERGED and fixes the knowledge navigation to: Encyclopedia → Skin Knowledge → (Product Features / Skin Problems).
+- It explicitly keeps the product-feature research list and P01–P61 Problem Bank as separate sources; it does not duplicate either dataset.
+- PR #489 states ProductProblemLink is the sole relationship source; known_use_cases and skin_goals are not substitutes.
+- The PR explicitly excludes live rendering of ProductProblemLink relationships in UI. Therefore two menu destinations being adjacent does not mean users can see or manage product↔problem links in Homepage.
+- PR #441 is earlier navigation history; #489 is the later merged structure. PR #471 exposes read-only product characteristics, while #493/#509 expose read-only Problem Bank. These surfaces do not together constitute a live relationship editor.
