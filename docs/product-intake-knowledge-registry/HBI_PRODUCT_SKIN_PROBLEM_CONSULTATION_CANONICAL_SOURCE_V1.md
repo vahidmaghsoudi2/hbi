@@ -112,6 +112,7 @@
 
 ### 4.4 Recommendation
 RecommendationService در Master از canonical Need و ProductKnowledge/known_use_cases استفاده می‌کند. مصرف مستقیم ProductProblemLink برای تولید Recommendation در کد بررسی‌شده اثبات نشد. دو مسیر باید مستقل بمانند تا قرارداد و پیاده‌سازی مجاز، خلاف آن را ثابت کند.
+Issue #37 همچنان OPEN است: وزن‌ها/درصدها، نقش Weight/Gate/Filter/Signal و فرمول ترکیب Recommendation تصویب نشده‌اند. اتصال تازه نباید scoring weight یا ضریب عددی ایجاد کند.
 
 ### 4.5 Market neutrality
 PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق authoritative تصمیم‌گیری خارج کرد. Market همچنان provenance است. PR #668 و #670 نباید به‌عنوان منبع اجرای این تصمیم جایگزین PR #678 شوند.
@@ -121,6 +122,8 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | Issue | نقش/دامنه تاریخی | Disposition در مرجع جدید |
 |---|---|---|
 | #260 | Product Intake collaboration و Reality Matrix تاریخی | Historical; از #278/#283 و اسناد فعلی پیروی شود |
+| #37 | Recommendation Parameter Weighting | OPEN؛ وزن/درصد/فرمول و نقش پارامترها NOT APPROVED؛ هر اتصال تازه نباید scoring weight ایجاد کند |
+| #329 | Product Intake ↔ Inventory ↔ Accounting/Sales audit | historical audit با SHA قدیمی؛ فقط provenance، وضعیت جاری از Master و Issueهای تخصصی خوانده شود |
 | #276 | Strategic Skin Product Intake baseline | Historical/strategic; نه وضعیت Runtime |
 | #283 | Product Intake/G8 operational tracker | فقط سابقه و tracker تخصصی Intake؛ G8 در تاریخچه BLOCKED/NOT VERIFIED بوده و این سند آن را تغییر نمی‌دهد |
 | #293 | REC-V1 و comments قدیمی Problem Bank | بخش Problem Bank آن historical است؛ محتوای یکتا فقط به‌عنوان provenance |
