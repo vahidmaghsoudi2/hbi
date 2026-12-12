@@ -121,6 +121,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #398 | Product registration/barcode | مرجع تخصصی همان قابلیت؛ از ساخت مسیر موازی پرهیز شود |
 | #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ مستقل از ProductKnowledge/Problem mapping |
 | #410 | Red-team stale-source audit | provenance قواعد navigation و authority |
+| #667 | درخواست تصمیم PO درباره PR #666 | Issue همچنان OPEN است، درحالی‌که PR #666 قبلاً MERGED شده؛ tracker از نظر وضعیت قدیمی است و باید پس از حفظ provenance به این مرجع ارجاع داده شود. |
 | #667 | تصمیم Merge مربوط به PR #666 | فقط در صورت ارتباط با manifest/claim preservation به‌عنوان سابقه استفاده شود |
 
 این فهرست جایگزین تمام Issueهای عمومی مخزن نیست؛ دامنه آن Issueهای مرتبط با سه حوزه و مسیرهای مجاور است. هر Issue تازه باید ابتدا با #683 تطبیق داده شود تا مرجع موازی ساخته نشود.
@@ -150,6 +151,8 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - #660: Explainable Suitability و Consultation Output؛ ادغام‌شده.
 - #662: E2E و operational handoff؛ ادغام‌شده. #661 نسخه قدیمی باز و superseded است.
 - #678: market metadata non-authoritative؛ ادغام‌شده در 2026-12-07.
+- #663: پرونده مستنداتی QA برای COSRX؛ ادغام‌شده، اما خود PR تصریح می‌کند تلاش تغییر QA قبل از ثبت verdict متوقف شد؛ آن را QA واقعی/اجراشده تلقی نکنید.
+- #666: اصلاح claim preservation در ProductKnowledge؛ ادغام‌شده با تست‌های exact-head ثبت‌شده. این اصلاح فنی، Evidence QA یا ProductKnowledge refresh عملیاتی را به‌تنهایی اثبات نمی‌کند.
 
 ### 6.3 شاخه‌های باز/غیرقابل Merge مستقیم در تاریخ ممیزی
 | PR | وضعیت ثبت‌شده | اقدام |
