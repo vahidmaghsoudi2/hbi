@@ -413,3 +413,15 @@ PR #599 is MERGED and its implementation is part of Master:
 - The full target in PR #598 is still Draft/unmerged; PR #599 implements only the lifecycle/Stock-In portion, not the whole dossier-first target.
 
 This source closes an important gap in the previous source inventory: the product-to-consultation path has lifecycle and stock admission gates in addition to ProductKnowledge, Evidence and ProductProblemLink gates.
+
+
+### 10.8 Evidence packaging-version provenance — a critical Product ↔ claim boundary
+
+A further cross-check of PR #571 and PR #582 exposes a limitation directly relevant to linking product claims to a problem:
+- The current Evidence model has no independent packaging/formula-version scope field.
+- Product.packaging_version does not establish which historical package/formula an Evidence row belongs to.
+- Acceptance Report reports version scope UNKNOWN and blocks eligibility instead of inferring it from Product packaging metadata.
+- PR #571 explicitly deferred any Evidence-level schema/migration; no such change is authorized by the current audit.
+- PR #678 made market metadata non-authoritative for decision gating, but that does not make variant/formula/package-version distinctions irrelevant.
+
+Therefore a product/problem assertion cannot be treated as evidence-supported for a current variant solely because an Evidence row exists for the same Product ID. Exact version applicability must be known or remain UNKNOWN/blocked under current policy.
