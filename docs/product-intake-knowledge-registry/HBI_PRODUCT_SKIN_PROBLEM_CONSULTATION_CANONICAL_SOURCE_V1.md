@@ -137,7 +137,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #398 | Product registration/barcode | backend exact-GTIN lookup در PR #429 merged؛ UI lookup در PR #431 هنوز OPEN/UNMERGED است؛ از ساخت مسیر موازی پرهیز شود |
 | #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ شامل gap ثبت‌شده receipt replay/idempotency؛ مستقل از ProductKnowledge/Problem mapping |
 | #410 | Red-team stale-source audit | provenance قواعد navigation و authority |
-| #321 / PR #322 | Sellable-stock candidate admission | PR #322 MERGED؛ stock admission gate است، نه suitability/QA gate |
+| #321 / PR #322 | Sellable-stock candidate admission | PR #322 MERGED؛ stock admission gate است، نه suitability/QA gate |\n| PR #599 | Product lifecycle approval / Stock-In guard | MERGED؛ QA_REVIEW + PO APPROVE مستقیم ACTIVE می‌شود؛ Stock-In فقط برای ACTIVE مجاز است |
 | #340 | Product-line gallery & accounting attribution | OPEN؛ Product.product_line با Category.category_id یکی نیست؛ mapping و COGS policy حل‌نشده |
 | #352 / PR #395 | Homepage IA single source | #352 pointer/PO decision history؛ PR #395 OPEN/DRAFT/UNMERGED و branch diverged؛ سند آن در Master نیست |
 | #175 | Homepage E2E mission | baseline تاریخی؛ full current-master cross-flow E2E هنوز باید جداگانه اثبات شود |
@@ -334,3 +334,12 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - #680 exact SHA `e9d55c46738503ebe7015267ffbba1858222dc2b`: HBI CI, Auto Tasks and Pilot Browser Proof all SUCCESS; this does not carry over after branch synchronization.
 - #685 exact SHA `873057c9d267743a965b0fbe7796efc9b7c290af`: HBI CI SUCCESS, Pilot Browser Proof FAILURE (4 failed / 25 passed); ProductIntakePanel is also explicitly reported truncated in PR body.
 - #669 exact SHA `0fdb2d1948b7b8edf148dc96b9b9937861df5ea0`: HBI CI and Auto Tasks SUCCESS, Pilot Browser Proof FAILURE (16 failed / 12 passed).
+
+
+### 4.6 Product lifecycle و ورود به مجموعه کاندیداهای مشاوره
+- PR #599 در Master ادغام شده است: Product Master DRAFT با Inventory quantity صفر می‌تواند پیش از پذیرش نهایی ایجاد شود؛ این DRAFT نه sellable است و نه consultation candidate.
+- مسیر lifecycle فعلی پس از QA_REVIEW با اقدام APPROVE از سوی PO مستقیماً به ACTIVE می‌رود؛ transition/endpoint جداگانه Activate حذف شده است.
+- Stock-In برای Product غیر ACTIVE رد می‌شود؛ بنابراین ثبت Product، QA review، PO approval، و Stock-In چهار عمل قابل‌جایگزینی نیستند.
+- PR #322 gate ورود به candidate evaluation را با sellable quantity (available minus reserved) اعمال می‌کند؛ موجودی مثبت فقط شرط تجاری ورود به ارزیابی است، نه تأیید تناسب.
+- ProductProblemLink Candidate/Explainability و Recommendation eligibility همچنان gates مستقل دارند؛ ACTIVE یا sellable بودن محصول، SUPPORTED یا suitability را ایجاد نمی‌کند.
+- بنابراین مسیر عملیاتی فعلی باید به‌ترتیب از Product Draft → QA Review → PO Approval/ACTIVE → Stock-In/sellable stock → Recommendation candidate gates خوانده شود. ترتیب دقیق candidate evaluation در سرویس‌های Master تعیین می‌شود و این خلاصه مجوز تغییر lifecycle نیست.
