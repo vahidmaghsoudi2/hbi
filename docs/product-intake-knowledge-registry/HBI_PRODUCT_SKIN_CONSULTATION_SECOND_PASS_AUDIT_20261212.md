@@ -202,3 +202,24 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 - هیچ کد، schema، DB، محصول، Evidence، ProductKnowledge، QA، lifecycle، inventory یا Recommendation داده‌ای در این ممیزی تغییر نکرده است.
 
 **Disposition:** SECOND-PASS AUDIT COMPLETE — DOCUMENTATION ADDENDUM PROPOSED; no implementation, merge, or operational data mutation.
+
+
+---
+
+## 8. تصحیح حاکمیتی تکمیلی — جایگاه #403 و #406
+
+در بازخوانی کامل Issueهای #283، #403 و #406 یک نکته حاکمیتی دیگر روشن شد که باید پیش از Merge در سند اصلی #684 اصلاح شود:
+
+- Issue #283 در متن بالای خود صریحاً می‌گوید **#403 برنامه‌راه بالادستی (program-level roadmap) و مرجع scope و ترتیب فازهای برنامه یکپارچه است**؛ #283 فقط مرجع عملیاتی Product Intake/G8 است.
+- Issue #403 نیز خود را مرجع بالادستی دامنه و ترتیب کار Product Knowledge × Skin Problem Space × Evidence-Based Relationships معرفی می‌کند.
+- Issue #406 خود را **تنها مرجع جاری نقشه‌راه تیم Product Characteristics & Capabilities** معرفی می‌کند و #403 را مرجع بالادستی هم‌راستایی می‌داند.
+- Issue #276 مرجع راهبردی Skin Product Intake است؛ قرارداد v1.1 قواعد اجرایی Intake را تعیین می‌کند.
+- بنابراین #683 و سند Canonical آن می‌توانند **Cross-Domain Source Registry / Navigation & Reconciliation Index** باشند، اما شواهد فعلی مجوز نمی‌دهد که #403 به‌عنوان program-level authority یا #406 به‌عنوان roadmap تخصصی Product Knowledge superseded اعلام شوند.
+
+**تصحیح لازم در PR #684 پیش از Merge:**
+1. عبارت‌های سند اصلی که می‌گویند #403 از حیث cross-domain authority با #683 جایگزین می‌شود، باید به «#683 مرجع یکپارچه ثبت منابع، تطبیق و وضعیت cross-domain است؛ #403 همچنان مرجع بالادستی برنامه و ترتیب فازها باقی می‌ماند» اصلاح شوند.
+2. #406 باید به‌عنوان مرجع جاری تخصصی تیم Product Characteristics & Capabilities حفظ شود؛ #683 نباید نقشه‌راه داخلی آن تیم را جایگزین کند.
+3. #276 و #283 نیز به‌ترتیب مرجع راهبردی Skin Intake و tracker عملیاتی Intake/G8 باقی بمانند.
+4. در نتیجه، #683 نقش registry و cross-domain reconciliation دارد، نه انتقال blanket authority از مراجع تخصصی موجود.
+
+این تصحیح از متن مستقیم Issue #283/#403/#406 ناشی است و بر برداشت قبلی که #683 را جایگزین #403 معرفی می‌کرد، تقدم دارد. تا اعمال این اصلاح، PR #684 نباید به‌عنوان بسته نهایی authority پذیرفته یا Merge شود.
