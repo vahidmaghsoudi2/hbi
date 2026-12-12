@@ -148,6 +148,53 @@ export function getCustomerById(customerId: string, token: string): Promise<Reco
   );
 }
 
+export interface OperatorCustomerProfileDocument {
+  schema_version: 1;
+  current: Record<string, unknown>;
+  history: Array<Record<string, unknown>>;
+  legacy_observations?: string;
+}
+
+export function searchOperatorCustomer(
+  mobile: string,
+  familyName: string,
+  operatorToken: string
+): Promise<{ found: boolean; customer: CustomerSearchResult | null }> {
+  const params = new URLSearchParams({ mobile, family_name: familyName });
+  return request(
+    `/customers/operator-search?${params.toString()}`,
+    {},
+    operatorToken
+  );
+}
+
+export function getOperatorCustomerProfile(
+  customerId: string,
+  operatorToken: string
+): Promise<{ customer: CustomerSearchResult; profile: OperatorCustomerProfileDocument }> {
+  return request(
+    `/customers/operator/${encodeURIComponent(customerId)}/profile`,
+    {},
+    operatorToken
+  );
+}
+
+export function saveOperatorCustomerProfile(
+  customerId: string,
+  profile: Record<string, unknown>,
+  operatorToken: string,
+  reason?: string
+): Promise<{ customer_id: string; profile: OperatorCustomerProfileDocument; saved_version: string }> {
+  return request(
+    `/customers/operator/${encodeURIComponent(customerId)}/profile`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ profile, reason }),
+    },
+    operatorToken
+  );
+}
+
 export function generateRecommendations(
   body: RecommendationRequest,
   token: string
