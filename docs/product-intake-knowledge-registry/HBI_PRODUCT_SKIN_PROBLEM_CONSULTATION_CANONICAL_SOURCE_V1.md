@@ -58,7 +58,7 @@
 - اطلاعات نامعلوم variant/size/unit نباید با پیش‌فرض ساختگی پر شود؛ PR #680 در تاریخ ممیزی Draft و unmerged است و فقط در صورت revalidation باید وضعیت آن به‌روز شود.
 
 ### 3.2 Product Knowledge و Evidence
-- Product Knowledge roadmap تاریخی/تخصصی: Issue #406؛ در این سند نقش آن به‌عنوان منبع provenance و تصمیم‌های قبلی حفظ شده است، نه مرجع بالادستی یکپارچه.
+- Product Knowledge roadmap جاری/تخصصی: Issue #406؛ مرجع جاری تصمیم‌ها و نقشه‌راه تیم Product Characteristics & Capabilities است. #683 فقط registry و reconciliation بین‌دامنه‌ای است و جایگزین #406 نمی‌شود.
 - منبع داده عملیاتی ProductKnowledge: مدل و سرویس موجود در Master؛ بانک موازی ایجاد نشود.
 - Evidence: منبع هر گزاره، claim_type، source_reference، QA/conflict و محدودیت‌ها باید حفظ شوند.
 - تصمیم ثبت‌شده PO درباره دانشنامه: Approved Encyclopedia محل authoring/review دانش تأییدشده است؛ Evidence ردیابی و پشتوانه گزاره است؛ ProductKnowledge تنها بانک عملیاتی محصول است.
@@ -70,7 +70,7 @@
 - PR #582 ادغام‌شده، Acceptance Report فقط‌خواندنی را ارائه می‌کند؛ Evidence QA، Product identity، Product QA و lifecycle را جدا نگه می‌دارد.
 - PR #666 ادغام‌شده، متن کامل claim را در ProductKnowledge حفظ می‌کند؛ ادغام این اصلاح فنی، Evidence QA یا refresh عملیاتی ProductKnowledge را ثابت نمی‌کند.
 - PR #650 ادغام‌شده، baseline مستند هفت Product ID را ثبت کرده؛ snapshot آن تاریخ‌دار و provenance-limited است و نباید به‌عنوان وضعیت زنده گالری استفاده شود.
-- PR #532 ادغام‌شده، نسخه قبلی manifest هفت محصول را در Master ثبت کرد؛ PR #594 نسخه جدیدترِ unmerged است و نباید به‌جای Master فرض شود. در PR #594، P6 Clinique حذف نشده: dossier حفظ شده ولی assertionهای پشتیبانی‌شده آن صفر است، چون URL رسمی تاریخی به محصول جایگزین redirect می‌شود.
+- PR #532 ادغام‌شده، نسخه قبلی manifest هفت محصول را در Master ثبت کرد؛ PR #594 نسخه جدیدترِ unmerged است و نباید به‌جای Master فرض شود. در PR #594، P6 Clinique حذف یا retire نشده: dossier حفظ شده ولی assertionهای پشتیبانی‌شده آن صفر است، چون URL رسمی تاریخی به محصول جایگزین redirect می‌شود.
 - یادداشت محلی 2026-12-10 در PR #594 اختلاف مهمی ثبت می‌کند: فایل محلی 24 assertion دارد و P6 هنوز 3 assertion نگه داشته، درحالی‌که قرارداد #594 تعداد 25 assertion در P1–P5/P7 و صفر assertion برای P6 می‌خواهد. DB محلی فقط candidate بوده و هیچ query/read-back موفقی ارائه نشده؛ بنابراین نه آن فایل و نه DB محلی، مرجع پذیرش یا وضعیت زنده گالری نیستند.
 
 ### 3.3 Skin Problem Bank
@@ -126,17 +126,17 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #260 | Product Intake collaboration و Reality Matrix تاریخی | Historical; از #278/#283 و اسناد فعلی پیروی شود |
 | #37 | Recommendation Parameter Weighting | OPEN؛ وزن/درصد/فرمول و نقش پارامترها NOT APPROVED؛ هر اتصال تازه نباید scoring weight ایجاد کند |
 | #329 | Product Intake ↔ Inventory ↔ Accounting/Sales audit | historical audit با SHA قدیمی؛ فقط provenance، وضعیت جاری از Master و Issueهای تخصصی خوانده شود |
-| #276 | Strategic Skin Product Intake baseline | Historical/strategic; نه وضعیت Runtime |
+| #276 | Strategic Skin Product Intake baseline | مرجع راهبردی جاری Skin Intake؛ نه وضعیت Runtime و نه tracker عملیاتی G8 |
 | #278 | Historical Product Intake reconciliation | CLOSED / SUPERSEDED؛ خود Issue صریحاً #283 را تنها مرجع جاری Intake/G8 معرفی می‌کند؛ فقط provenance تاریخی |
-| #283 | Product Intake/G8 operational tracker | فقط سابقه و tracker تخصصی Intake؛ G8 در تاریخچه BLOCKED/NOT VERIFIED بوده و این سند آن را تغییر نمی‌دهد |
+| #283 | Product Intake/G8 operational tracker | مرجع عملیاتی جاری Intake/G8؛ وضعیت G8 باید از آخرین evidence/کامنت آن خوانده شود و این سند آن را تغییر نمی‌دهد |
 | #293 | REC-V1 و comments قدیمی Problem Bank | بخش Problem Bank آن historical است؛ محتوای یکتا فقط به‌عنوان provenance |
 | #294 | Skin Discovery Foundation | Historical discovery charter؛ latest recorded gate: 0 verified customer-language sources; corpus creation BLOCKED / NOT AUTHORIZED; absence in repo is not proof of absence externally |
 | #396 | Source audit/retirement tracker | قواعد provenance و controlled retirement حفظ شوند |
 | #403 | Unified three-domain roadmap | مرجع بالادستی برنامه و ترتیب فازها باقی می‌ماند؛ #683 فقط registry و reconciliation cross-domain است و آن را supersede نمی‌کند |
 | #406 | Product Characteristics & Capabilities roadmap | مرجع جاری نقشه‌راه تخصصی تیم Product Characteristics & Capabilities؛ #683 فقط ثبت و تطبیق cross-domain را انجام می‌دهد و جایگزین آن نیست |
-| #398 | Product registration/barcode | مرجع تخصصی همان قابلیت؛ از ساخت مسیر موازی پرهیز شود |
-| #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ مستقل از ProductKnowledge/Problem mapping |
-| #410 | Red-team stale-source audit | provenance قواعد navigation و authority |
+| #398 | Product registration/barcode | backend exact-GTIN lookup در PR #429 merged؛ UI lookup در PR #431 هنوز OPEN/UNMERGED است؛ از ساخت مسیر موازی پرهیز شود |
+| #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ شامل gap ثبت‌شده receipt replay/idempotency؛ مستقل از ProductKnowledge/Problem mapping |
+| #410 | Red-team stale-source audit | provenance قواعد navigation و authority |\n| #321 / PR #322 | Sellable-stock candidate admission | PR #322 MERGED؛ stock admission gate است، نه suitability/QA gate |\n| #340 | Product-line gallery & accounting attribution | OPEN؛ Product.product_line با Category.category_id یکی نیست؛ mapping و COGS policy حل‌نشده |\n| #352 / PR #395 | Homepage IA single source | #352 pointer/PO decision history؛ PR #395 OPEN/DRAFT/UNMERGED و branch diverged؛ سند آن در Master نیست |\n| #175 | Homepage E2E mission | baseline تاریخی؛ full current-master cross-flow E2E هنوز باید جداگانه اثبات شود |\n| #266 | Unified Seller Workflow Contract | design/proposal provenance؛ implementation authorization ندارد؛ seller role/decision surface/audit timeline gapها باید حفظ شوند |\n| #386 / PR #387 | Same-source Evidence conflict classification | PR #387 MERGED؛ ambiguity به review می‌رود اما conflict persisted و blocking می‌ماند |
 | #667 | درخواست تصمیم PO درباره PR #666 | Issue همچنان OPEN است، درحالی‌که PR #666 قبلاً MERGED شده؛ tracker از نظر وضعیت قدیمی است و باید پس از حفظ provenance به این مرجع ارجاع داده شود. |
 | #667 | تصمیم Merge مربوط به PR #666 | فقط در صورت ارتباط با manifest/claim preservation به‌عنوان سابقه استفاده شود |
 
@@ -155,7 +155,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - #658: consultation form + read-only P01–P61; ادغام‌شده؛ به معنی پذیرش P-codes یا Product mapping نیست.
 - #449 (superseded/closed unmerged) و #452 (merged): تثبیت ۹ template پوستی و مسیر واحد Homepage.
 - #471، #478، #537، #571، #582: نمایش/اتصال Evidence، read-only Encyclopedia، ProductKnowledge gap disclosures و Acceptance Reports؛ همگی در Master، با مرزهای فوق.
-- #589: bulk intake runner؛ قابلیت اپراتوری مستقل، نه جایگزین مسیر Homepage.
+- #589: bulk intake runner؛ قابلیت اپراتوری مستقل، نه جایگزین مسیر Homepage.\n- PR #395: Homepage single-source ledger + HP-05؛ هنوز OPEN/DRAFT/UNMERGED و compare فعلی 25 ahead / 352 behind، diverged؛ مستندات branch-only را مرجع Master تلقی نکنید.\n- PR #431: UI اتصال exact-GTIN lookup؛ OPEN/UNMERGED، 11 ahead / 354 behind، diverged؛ CI/browser ثبت‌شده برای head قدیمی است.\n- PR #647: Product Dossier Stage 4 UI؛ CLOSED/UNMERGED، 42 ahead / 85 behind، diverged؛ تست‌های mock-based آن runtime dossier را ثابت نمی‌کنند.\n- PR #429: backend exact-GTIN lookup؛ MERGED و موجود در Master.\n- PR #387: same-source evidence ambiguity classification؛ MERGED و موجود در Master، بدون پاک کردن conflict.\n- PR #322: sellable-stock candidate admission؛ MERGED و موجود در Master.
 - #602: Homepage Product Management IA؛ merged، اما full dossier/relationship UI را اثبات نمی‌کند.
 - #650: baseline تاریخی هفت محصول؛ نه live read-back.
 
@@ -249,3 +249,32 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 5. از ایجاد مسیر یا بانک موازی جلوگیری کند.
 
 **Current disposition:** DOCUMENTATION PROPOSAL — NOT MERGED / NOT YET CANONICAL.
+
+## 11. تکمیل مرجع‌های عملیاتی و وضعیت واقعی Homepage / Product Intake
+
+این بخش بر ممیزی تکمیلی دور سوم متکی است؛ جزئیات کامل و provenance در فایل `HBI_PRODUCT_SKIN_CONSULTATION_SECOND_PASS_AUDIT_20261212.md` آمده است.
+
+### 11.1 Homepage و مسیرهای محصول
+- کد فعال Master: `frontend/src/pages/NewHomePage.tsx`; مسیرهای Product Intake، Product Review، Skin Product Encyclopedia و Skin Problem Bank در این فایل دیده می‌شوند.
+- `docs/homepage/menu-structure.json` داده پیش‌نمایش/مستندسازی است، نه کد اجرایی.
+- PR #395 هنوز OPEN/DRAFT/UNMERGED است؛ compare فعلی 25 ahead / 352 behind و diverged. فایل `docs/HBI_HOMEPAGE_SINGLE_SOURCE_OF_TRUTH.md` در Master فعلی موجود نیست.
+- PR #431 هنوز OPEN/UNMERGED است؛ compare فعلی 11 ahead / 354 behind و diverged. UI exact-GTIN lookup در Master فعلی اثبات نشده؛ backend آن از PR #429 merged است.
+- PR #647 بسته ولی UNMERGED است؛ compare 42 ahead / 85 behind و diverged. Product Dossier UI آن را قابلیت Master تلقی نکنید.
+- PR #175 گزارش E2E قدیمی دارد؛ همه منوها و customer→consultation→recommendation→product→sale/accounting باید روی SHA فعلی با runtime evidence مجدداً اثبات شوند.
+
+### 11.2 Product taxonomy و product-line
+- Product Intake در Master پنج Product Line دارد: SKIN/HAIR/BEAUTY/TOOLS/OTHER.
+- Product Category در مدل جداگانه مقادیر BOOST/HAIR/BEAUTY/TOOLS/PERFUME/OTHER دارد.
+- Issue #340 تنها مسیر شناخته‌شده برای تعیین نگاشت شش خط گالری، Product.product_line و Category.category_id است؛ نگاشت BOOST→SKIN یا PERFUME→product_line را حدس نزنید.
+- نه template پوستی در Master موجود است؛ serum template مستقل ندارد و serum فقط فرم/descriptor است. این با تصمیم PO تثبیت‌شده سازگار است.
+
+### 11.3 Evidence و Stock gateها
+- PR #387 same-source wording ambiguity را به REVIEW_REQUIRED/NEEDS_REVIEW طبقه‌بندی می‌کند، اما conflict_status=CONFLICT را حفظ می‌کند؛ EvidenceReadiness همچنان fail-closed است.
+- PR #322 sellable stock را از available منهای reserved محاسبه می‌کند و موجودی OUT_OF_STOCK/مفقود/صفر را از candidate evaluation حذف می‌کند. این فقط stock admission است، نه suitability.
+- Issue #321 متن status خود را به‌روز نکرده و هنوز READY FOR PO AUTHORIZATION می‌گوید؛ اما PR #322 merge پس از PO authorization ثبت شده است. وضعیت را از تاریخچه PR و Master بخوانید، نه از خط status قدیمی Issue.
+- Issue #402 کامنت‌های audit، عدم idempotency/replay guard در Stock-In و نبود integration test کامل receipt sequence را ثبت کرده‌اند؛ این کار باید در مسیر تجاری #402 بماند، نه در Product Master یا ProductProblemLink.
+
+### 11.4 Seller workflow و E2E
+- #266 قرارداد workflow طراحی شده، اما implementation authorization ندارد؛ seller role، explicit decision surface و unified persistent Case audit timeline از شکاف‌های گزارش‌شده‌اند.
+- OutcomeAssessment اثبات نتیجه واقعی محصول نیست؛ همچنان باید به‌عنوان داده گزارش‌شده/مشاهده‌شده با provenance حفظ شود.
+- هیچ‌یک از این مرجع‌ها مجوز تغییر scoring، recommendation eligibility، stock, sale یا automation نیستند.
