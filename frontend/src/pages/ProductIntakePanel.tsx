@@ -642,7 +642,7 @@ export default function ProductIntakePanel({
     setDraft(completed);
     clearDuplicateState();
     setErr(null);
-    setMsg("اطلاعات پیشنهادی تکمیل شد. هر باکس را بررسی/ویرایش کنید؛ سپس بررسی تکراری و ثبت Draft.");
+    setMsg("پیشنهاد تکمیل شد — نیاز به تأیید اپراتور. هر باکس را بررسی/ویرایش کنید؛ سپس بررسی تکراری و ثبت Draft.");
   }
 
   async function runDuplicateCheck() {
@@ -869,7 +869,7 @@ export default function ProductIntakePanel({
     <section className="pro-panel">
       <h1>{editing ? "ویرایش محصول" : "ورود محصول (تکمیل هوشمند + ثبت اولیه)"}</h1>
       <p className="pro-lead">
-        خلاصه را بنویسید → تکمیل خودکار فیلدهای اطلاعاتی → بررسی شما → بررسی تکراری → ثبت اولیه به‌صورت Draft.
+        خلاصه را بنویسید → تکمیل هوشمند (فقط پیشنهاد) → بررسی و تأیید شما → بررسی تکراری → ثبت اولیه به‌صورت Draft.
         وضعیت هویتی، QA و چرخه انتشار توسط سرور و نقش‌های مربوط کنترل می‌شود.
       </p>
       {err && <div className="pro-alert">{err}</div>}
@@ -902,6 +902,7 @@ export default function ProductIntakePanel({
             </button>
           </div>
           <p className="pro-lead" style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
+            خروجی «تکمیل هوشمند» فقط پیشنهاد است و نیاز به تأیید اپراتور دارد.
             شروع سریع P4 فقط فیلدها را پیش‌پر می‌کند. بازار کره‌ای/بین‌المللی و آمریکا یکسان فرض نمی‌شوند؛
             پیش از ثبت، مشخصات را بررسی و DuplicateCheck را اجرا کنید. ایجاد رکورد همچنان اقدام جداگانه اپراتور است.
           </p>
