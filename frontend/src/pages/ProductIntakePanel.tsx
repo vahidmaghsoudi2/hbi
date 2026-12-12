@@ -1051,6 +1051,11 @@ export default function ProductIntakePanel({
                 <option value="FACT">واقعیت (فقط منبع مستقل مجاز)</option>
                 <option value="CONFLICT">متعارض</option>
               </select>
+              {researchClaimType === "FACT" && (
+                <p className="pro-lead" style={{ color: "#b45309", fontSize: "0.85rem", marginTop: "0.35rem" }}>
+                  FACT فقط با منبع مستقل/مقرراتی/آزمایشی صریح مجاز است. ادعای سازنده یا حدس اپراتور FACT نیست.
+                </p>
+              )}
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">نشانی یا مرجع دقیق منبع *</label>
@@ -1167,7 +1172,7 @@ export default function ProductIntakePanel({
                   <li key={item.evidence_id} style={{ marginBottom: "0.5rem" }}>
                     <strong>{item.claim || "—"}</strong>
                     <div className="pro-lead" style={{ fontSize: "0.85rem" }}>
-                      فیلد: {String(item.field || "—")} · منبع: {item.source_type || "—"} / {item.source_reference || "—"}
+                      فیلد: {String(item.field || "—")} · claim_type: {String((item as { claim_type?: string }).claim_type || item.claim_type || "—")} · منبع: {item.source_type || "—"} / {item.source_reference || "—"}
                     </div>
                     <div className="pro-lead" style={{ fontSize: "0.85rem" }}>
                       QA: {String(item.qa_status || "PENDING")} · evidence_status: {String(item.evidence_status || "UNKNOWN")} · conflict: {String(item.conflict_status || "NONE")}
@@ -1312,6 +1317,11 @@ export default function ProductIntakePanel({
                 <option value="UNKNOWN">نامشخص</option>
                 <option value="CONFLICT">متعارض</option>
               </select>
+              {researchClaimType === "FACT" && (
+                <p className="pro-lead" style={{ color: "#b45309", fontSize: "0.85rem", marginTop: "0.35rem" }}>
+                  FACT فقط با منبع مستقل/مقرراتی/آزمایشی صریح مجاز است. ادعای سازنده یا حدس اپراتور FACT نیست.
+                </p>
+              )}
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">نشانی یا مرجع منبع *</label>
