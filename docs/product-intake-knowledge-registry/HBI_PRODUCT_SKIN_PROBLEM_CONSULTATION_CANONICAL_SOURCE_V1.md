@@ -352,3 +352,11 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - PR #582 Acceptance Report explicitly reports version scope UNKNOWN and blocks eligibility rather than inferring applicability from the current Product package version.
 - No Evidence-level schema/migration was authorized by those PRs. Until a separately approved change, version-specific evidence applicability must remain UNKNOWN/blocked where the exact version cannot be established.
 - PR #678 made market metadata non-authoritative for identity/decision gates; market remains provenance. This does not remove the need to preserve actual variant and packaging/formula-version distinctions.
+
+
+### 12.6 Bulk intake is an enabling utility, not the end-to-end consultation path
+- Issue #585 is CLOSED and clarifies that 100–500 rows is a future scalability requirement, not an instruction to import 100–500 products now.
+- PR #589 is MERGED: resumable, operator-run, Skin-only identity intake using existing APIs, DuplicateCheck, snapshot-bound human decisions, dry-run, per-row checkpointing and fail-closed UNKNOWN_OUTCOME recovery.
+- It creates only governed Product DRAFT/PENDING/NEEDS_REVIEW records with zero-stock anchor; it does not import Evidence, approve ProductKnowledge, perform QA, activate, create recommendation eligibility, Stock-In or change stock quantities.
+- #585 explicitly says this utility does not complete or replace the seven-product Product Intake → Research/Evidence → ProductKnowledge → Skin Consultation path. Its governing mission remains #283.
+- Therefore PR #589 is an existing utility to reuse where authorized, not a second homepage intake system and not a Product↔Problem mapping implementation.
