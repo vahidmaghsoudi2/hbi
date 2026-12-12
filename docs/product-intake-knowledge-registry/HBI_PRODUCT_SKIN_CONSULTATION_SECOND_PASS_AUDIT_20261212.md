@@ -306,3 +306,86 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 6. G8 full acceptance و homepage end-to-end operational acceptance با تست‌های unit یا mock-based browser جایگزین نمی‌شوند.
 
 **Disposition دور سوم:** SOURCE AUDIT COMPLETE FOR THE ABOVE PATHS; additional authority/status corrections required in the canonical registry; no code, schema, DB, product, Evidence, QA, Inventory, Recommendation, or runtime data changed.
+
+
+---
+
+## 10. ممیزی دور چهارم — Smart Product Intake، V1.1 و PRهای جدید/جاافتاده
+
+این دور با جست‌وجوی مجدد PRهای ProductIntakePanel، Smart Completion، Skin template UI، Homepage product dossier و no-guess defaults انجام شد. چند منبع مهم دیگر پیدا شد که باید در رجیستری اصلی ثبت شوند.
+
+### 10.1 مرجع مرکزی واقعی Smart Product Intake: PR #677
+
+- PR #677 با عنوان «ورود هوشمند محصولات — مرجع مرکزی استانداردسازی» یک workspace زنده و 870 خطی دارد:
+  `docs/homepage/product-management/SMART_PRODUCT_INTAKE/README.md`.
+- دستور ثبت‌شده در PR صریح است: Draft بماند، Merge نشود، و مراحل بعدی در همان سند/همان PR انجام شوند؛ برای هر مرحله Issue/PR جدید ساخته نشود.
+- دامنه فاز اول SKIN و HAIR COLOR است؛ HAIR غیررنگ، BEAUTY، TOOLS و OTHER فعلاً skeleton-only هستند.
+- این سند، مرجع مرکزی اختصاصی استانداردسازی Product Intake است؛ PR #684 نباید آن را کپی، جایگزین یا با یک مرجع Intake موازی کند. نقش PR #684 فقط registry/reconciliation بین Product Intake، Problem Bank و Consultation است و باید به #677 لینک بدهد.
+- PR #677 بر مبنای Master قدیمی‌تر `73c31587dd9fd6559b8180a0b7832330f494513a` همگام شده بود. Compare فعلی با Master `31ff501d...`: **25 ahead / 1 behind، diverged**. محتوای آن مفید و زنده است، اما status/branch metadata آن باید هنگام ادامه همان PR تازه‌سازی شود؛ این ممیزی مجوز rebase یا merge نمی‌دهد.
+- این سند تأیید می‌کند: Product Line فعلی پنج مقدار دارد؛ category field فعلی متن آزاد است؛ taxonomy کنترل‌شده گالری هنوز VERIFIED نیست؛ Category model شش ID دارد ولی مسیر router/service/repository/endpoint آن در مسیرهای بررسی‌شده پیدا نشده؛ actual Gallery category rows هم هنوز read-back نشده‌اند.
+- این سند همچنین فیلدهای مشترک intake، source/claim/evidence boundaries، template matrix، Hair Color identity/taxonomy draft، operator runbook، و unknown/conflict gates را یکجا ثبت کرده است. جزئیات باید در همان مرجع نگهداری شود، نه در اسناد موازی.
+
+### 10.2 No-guess identity defaults — سه PR با وضعیت متفاوت
+
+**PR #680 — focused implementation candidate**
+- OPEN / DRAFT / UNMERGED.
+- Branch compare فعلی: **4 ahead / 1 behind**؛ diverged از Master.
+- فقط دو فایل: `ProductIntakePanel.tsx` و browser test مخصوص nullable identity.
+- تغییرات: blank variant، null size، حفظ null در legacy edit، clear-to-null، DuplicateCheck snapshot nullable، create/update payload nullable.
+- استثنای مهم: preset مشخص SKIN1004 با 50 ml حفظ می‌شود.
+- exact-head `e9d55c46738503ebe7015267ffbba1858222dc2b` دارای HBI CI، Auto Tasks و Browser Proof موفق (1087 passed / 32 browser tests) بوده است؛ این evidence مربوط به همان SHA است و branch هنوز از Master فعلی عقب است.
+- Issue #283 برای WP محدود nullable defaults مجوز implementation ثبت کرده، اما merge authorization جداست و PR #680 صریحاً Draft/Do not merge است.
+- **Disposition:** بهترین مبنای فنیِ محدود برای ادامه، پس از reconcile/rebase مجاز و اجرای مجدد تست‌ها؛ نه قابلیت موجود در Master و نه مجوز Merge.
+
+**PR #685 — duplicate/incomplete proposal**
+- OPEN / DRAFT؛ 8 commits ahead / 0 behind در زمان ممیزی.
+- موضوع آن همان no-guess defaults و V1.1 alignment است؛ دو سند patch/matrix اضافه می‌کند.
+- متن PR صریحاً می‌گوید فایل `ProductIntakePanel.tsx` به علت محدودیت حجم ناقص/truncated شده و نباید Merge شود؛ باید فایل از Master بازگردانده و سه تغییر جراحی‌شده از patch spec اعمال شود.
+- این scope با #680 و §40 در PR #677 همپوشانی دارد. تست‌های exact-head سبز یا آماده‌بودن کد از آن اثبات نشده است.
+- **Disposition:** مرجع اجرایی یا کاندیدای Merge نیست؛ duplicate/incomplete proposal. هیچ فایل ناقصی از آن transplant نشود. محتوای یکتای اسنادش فقط پس از تطبیق با #677/#680 حفظ شود.
+
+**PR #669 — mixed-scope branch**
+- OPEN / DRAFT؛ compare فعلی **40 ahead / 26 behind** و 17 فایل در diff.
+- شامل homepage rewrite، customer/sales/purchase/FX، launcher scripts، ProductIntakePanel و taxonomy است؛ قابل Merge به‌صورت یکپارچه نیست.
+- کامنت‌های خود PR هشدار می‌دهند ProductIntakePanel آن نباید wholesale جایگزین Master شود؛ ProductCreate schema فعلی market_region ندارد؛ taxonomy doc/config در شاخه با 9 template رسمی Skin ناسازگاری دارد؛ launcher نیز ایراد و رفتار destructive دارد.
+- HP-06 در PR #674 جداگانه ادغام شده و نباید از #669 دوباره وارد شود.
+- **Disposition:** حفظ به‌عنوان branch/history؛ Merge یا cherry-pick wholesale ممنوع. برای no-guess defaults از #680 به‌عنوان scope محدودتر استفاده شود.
+
+### 10.3 Homepage HP-05 / HP-06 — تعارض شماره‌گذاری و status قدیمی
+
+- PR #596، HP-05 به معنی حذف دکمه logout مدیر را در Master ادغام کرده است.
+- PR #674، HP-06 داشبورد را در 2026-12-10 merge کرده است؛ merge commit آن `73c31587dd9fd6559b8180a0b7832330f494513a` و Master فعلی شامل آن است.
+- `docs/HOMEPAGE_COMPLETION_LEDGER.md` در Master هنوز می‌گوید HP-06 merge pending؛ این status stale است و باید در مسیر مرجع Homepage اصلاح شود.
+- PR #395 از HP-05 برای موضوع متفاوتی استفاده می‌کند: جداسازی state جست‌وجوی مشتری در Sales از جست‌وجوی تاریخچه مشتری. این با HP-05 logout removal یکی نیست؛ **HP-05 label collision** است و شماره به‌تنهایی برای ارجاع کافی نیست.
+- PR #395 هنوز OPEN/DRAFT/UNMERGED و 25 ahead / 352 behind است. فایل Homepage SSOT آن در Master نیست.
+- PR #674 metadata واقعی GitHub = MERGED؛ متن بدنه و ledger قدیمی که «no merge / merge pending» می‌گویند به‌روزرسانی نشده‌اند. برای status از GitHub metadata و merge commit استفاده شود.
+
+### 10.4 Skin template UI و محصول/دانشنامه — lineage تکمیل‌شده‌تر
+
+| PR | وضعیت | واقعیت و مرز |
+|---|---|---|
+| #452 | MERGED | سند canonical 9 template V1؛ documentation contract |
+| #455 | MERGED | selector و UI skeleton برای 9 template در ProductIntakePanel؛ template selection local state است و به API payload/persistence ارسال نمی‌شود؛ boxها disabled هستند |
+| #456–#464 | MERGED docs | field contracts تکمیلی templateها؛ نه runtime persistence |
+| #466 | CLOSED / UNMERGED | mapping مستندات box→form؛ نه قابلیت Master مستقل |
+| #468 | CLOSED / UNMERGED | پیشنهاد اولیه P1c؛ توسط #469 superseded |
+| #469 | MERGED | P1c source-bound boxes فقط برای Product موجود با ID دقیق `TEST-P1C-001` و Product Line=SKIN؛ فقط matrix-OK fields؛ no Product create/QA/activation؛ live POST/read-back در PR اثبات نشده |
+| #474 | MERGED | read-only Skin Product Encyclopedia detail؛ Product selector، identity، Evidence و ProductKnowledge نمایش؛ fixture/browser evidence، نه real runtime acceptance |
+| #478 | MERGED | Evidence draft به Product انتخاب‌شده bind؛ pending-only Evidence، ProductKnowledge را mutate نمی‌کند |
+| #537 | MERGED | Encyclopedia GET را read-only کرد؛ GET missing ProductKnowledge row نباید ایجاد کند |
+| #598 | OPEN / DRAFT / UNMERGED | Stage 3 target documentation؛ list-first product dossier target، نه runtime |
+| #602 | MERGED | Product Management IA navigation/labels؛ صریحاً full dossier UI را خارج از scope می‌داند |
+| #647 | CLOSED / UNMERGED | Stage 4 Product Dossier UI branch؛ Master behavior نیست |
+
+نتیجه: در Master، Skin template selector/skeleton و مسیر read-only Encyclopedia وجود دارد؛ اما P1c Evidence submit path در PR #469 به test-only product محدود بوده و نباید به‌عنوان جریان عمومی ثبت/تکمیل Evidence برای تمام محصولات تلقی شود. Product Dossier target در #598 و تلاش UI در #647 را با read-only Encyclopedia #474 یکی نگیرید.
+
+### 10.5 تصمیم برای ادامه بدون ساخت مسیر موازی
+
+1. #677 مرجع زنده Smart Product Intake باقی بماند؛ هر یافته اختصاصی intake و template/field matrix در همان PR ثبت شود.
+2. #680 تنها کاندیدای محدود برای nullable identity defaults است؛ پیش از هر merge باید با Master فعلی reconcile و exact-head checks دوباره اجرا شود.
+3. #685 فایل ناقص/تکراری است؛ Merge یا transplant کد آن ممنوع.
+4. #669 branch mixed-scope است؛ حفظ شود اما wholesale استفاده نشود.
+5. Homepage ledger برای HP-06 باید در مسیر Homepage به‌روز شود؛ PR #684 فقط stale status را در registry اعلام می‌کند و سند Homepage را موازی ویرایش نمی‌کند.
+6. Product dossier، Encyclopedia read-only، Intake UI skeleton و P1c test-only Evidence submit چهار قابلیت متفاوت‌اند؛ هیچ‌کدام جای دیگری را پر نمی‌کند.
+
+**Disposition دور چهارم:** SOURCE AUDIT COMPLETE FOR THE ABOVE PR LINEAGE; no code, schema, DB, product, ProductKnowledge, Evidence, QA, Inventory, Recommendation, lifecycle, merge, or deployment action performed.
