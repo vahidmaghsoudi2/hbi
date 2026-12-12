@@ -1,0 +1,208 @@
+# HBI — مرجع Canonical محصولات، بانک مشکلات پوستی و مشاوره
+
+**Document ID:** HBI-PRODUCT-SKIN-CONSULTATION-SSOT-V1  
+**Status:** DOCUMENTATION BASELINE — منتظر بازبینی و Merge  
+**Created:** 2026-12-12  
+**Governing Issue:** [#683 — HBI Canonical Source of Truth](https://github.com/vahidmaghsoudi2/hbi/issues/683)  
+**Repository baseline:** `master @ 31ff501d5751872638be985630060d93955bb766`  
+**Scope:** Product Gallery · Product Master · ProductKnowledge · Evidence · Skin Problem Bank · ProductProblemLink · Problem-to-Need · Consultation · Recommendation
+
+> این سند مرجع یکپارچه و نقطه ورود این دامنه است. تا زمان Merge، فقط پیشنهاد مستنداتی در شاخه PR است. پس از Merge، Issue #683 و همین سند مرجع اصلی یکپارچه‌سازی می‌شوند. مراجع قدیمی در بخش تاریخچه و provenance حفظ می‌شوند؛ هیچ منبع تاریخی حذف یا بی‌دلیل بازنویسی نمی‌شود.
+
+---
+
+## 1. قاعده مرجعیت
+
+از زمان پذیرش این سند:
+
+1. برای دامنه یکپارچه Product Gallery ↔ Skin Problem Bank ↔ Consultation، ابتدا به **Issue #683 و همین سند** مراجعه کنید.
+2. Issue/PRهای قدیمی، تاریخچه، مدرک تصمیم، سابقه پیاده‌سازی یا پیشنهاد باز هستند؛ به‌تنهایی مرجع اجرایی روز نیستند.
+3. فایل‌های canonical دامنه‌ای (قرارداد Intake، Map و Working Records بانک مشکلات، کد و تست‌های Master) همچنان منبع داده/قرارداد تخصصی خود هستند. این سند جایگزین محتوای آن‌ها یا بانک‌های موجود نمی‌شود؛ نقش و تقدم آن‌ها را مشخص می‌کند.
+4. هیچ قابلیت branch-only یا unmerged را قابلیت Master تلقی نکنید.
+5. وضعیت‌ها را تفکیک کنید: **DESIGNED ≠ IMPLEMENTED IN MASTER ≠ TESTED ON EXACT HEAD ≠ OPERATIONALLY VERIFIED ≠ PO ACCEPTED**.
+6. هر تغییر فنی/داده‌ای نیازمند WP محدود، مجوز مربوط و آزمون/Read-back است. این سند مجوز تغییر Schema، API، DB، Recommendation، محصول، Evidence، QA، موجودی یا lifecycle نیست.
+
+## 2. معماری و مرزهای داده
+
+| لایه | مسئولیت | نباید با چه چیزی یکی شود |
+|---|---|---|
+| Product Master | هویت یکتای محصول واقعی و نسخه | ProductKnowledge، موجودی، شواهد |
+| Evidence | گزاره، منبع، نوع ادعا، provenance، QA و تعارض | ProductKnowledge تأییدشده یا ProductProblemLink |
+| ProductKnowledge | دانش عملیاتی محصول و ویژگی‌های پذیرفته‌شده | Evidence خام یا بانک موازی |
+| Skin Problem Bank | Problem/P-code، تعریف، مرز، روابط و وضعیت بررسی | Need، تشخیص پزشکی یا مجوز توصیه |
+| ProductProblemLink | ارزیابی مستند ارتباط Product با P-code | Product QA، Evidence QA، Need یا suitability |
+| Problem-to-Need Mapping | ارزیابی مستقل ارتباط Problem با canonical Need | رابطه مستقیم Product↔Problem |
+| Consultation / Recommendation | ارزیابی مشتری‌محور و خروجی مشاوره | صرف وجود Candidate یا P-code |
+| Inventory / Stock-In | موجودی فیزیکی و عملیات تجاری | Product Master یا پذیرش علمی محصول |
+
+**قواعد غیرقابل مذاکره**
+- Problem ≠ Need ≠ Symptom/Manifestation ≠ Clinical Condition/Diagnosis ≠ Safety/Referral Signal.
+- Manufacturer Claim ≠ independent evidence ≠ proven efficacy.
+- Product registration ≠ ProductKnowledge acceptance ≠ QA approval ≠ recommendation eligibility.
+- ProductProblemLink Candidate ≠ Supported ≠ Suitability ≠ Recommendation.
+- نبود داده یا Candidate به معنی نبود محصول مناسب نیست؛ از UNKNOWN / NOT ASSESSED استفاده شود.
+- بازار جغرافیایی provenance است و نباید شرط تطبیق/رتبه‌بندی باشد؛ Variant و هویت واقعی محصول همچنان اهمیت دارند.
+- Product Gallery باید از محصولات واقعی تشکیل شود؛ محصول فرضی و تطبیق صرفاً بر پایه نام مشکل ممنوع است.
+
+## 3. مرجع‌های تخصصی موجود در Master
+
+### 3.1 Product Intake و Product Master
+- قرارداد اجرایی: `docs/product-intake-knowledge-registry/SKIN_PRODUCT_INTAKE_EXECUTION_CONTRACT_v1.1.md`
+- مسیر اجرایی و وضعیت Intake/G8 در تاریخ ممیزی: Issue #283 (صرفاً tracker عملیاتی Intake/G8؛ وضعیت آن را با این مرجع cross-domain یکی نکنید).
+- ثبت هویت/بارکد/کالای گالری: Issue #398 و قابلیت‌های جاری Product Intake.
+- خرید و انبار/Stock-In: Issue #402؛ مسیر تجاری مستقل و پس از وجود Product ID.
+- Product Intake taxonomy: `docs/homepage/product-management/SKIN_INTAKE_TEMPLATE_FORMS_V1.md`؛ ۹ دسته موجود. تصمیم PO قبلی: Serum قالب مستقل نیست و بر اساس کارکرد اصلی در یکی از دسته‌های موجود قرار می‌گیرد؛ serum فقط form/descriptor است.
+- اطلاعات نامعلوم variant/size/unit نباید با پیش‌فرض ساختگی پر شود؛ PR #680 در تاریخ ممیزی Draft و unmerged است و فقط در صورت revalidation باید وضعیت آن به‌روز شود.
+
+### 3.2 Product Knowledge و Evidence
+- Product Knowledge roadmap تاریخی/تخصصی: Issue #406؛ در این سند نقش آن به‌عنوان منبع provenance و تصمیم‌های قبلی حفظ شده است، نه مرجع بالادستی یکپارچه.
+- منبع داده عملیاتی ProductKnowledge: مدل و سرویس موجود در Master؛ بانک موازی ایجاد نشود.
+- Evidence: منبع هر گزاره، claim_type، source_reference، QA/conflict و محدودیت‌ها باید حفظ شوند.
+- تصمیم ثبت‌شده PO درباره دانشنامه: Approved Encyclopedia محل authoring/review دانش تأییدشده است؛ Evidence ردیابی و پشتوانه گزاره است؛ ProductKnowledge تنها بانک عملیاتی محصول است.
+- سندها و manifestهای پژوهشی صرفاً منبع پژوهش‌اند؛ محتوای آن‌ها تا ثبت/Read-back/QA مجاز، به‌طور خودکار به ProductKnowledge یا Evidence تأییدشده تبدیل نمی‌شود.
+
+### 3.3 Skin Problem Bank
+- نقطه ورود و ناوبری: `SKIN_PROBLEM_BANK_WORKSPACE_INDEX.md`
+- مرجع ساختاری شناسه‌ها: `SKIN_PROBLEM_SPACE_MAP_V0.1.md`، P01–P61.
+- Working Records: `SKIN_PROBLEM_BANK_WORKING_RECORDS.md`
+- مرجع تجمیعی: `SKIN_PROBLEM_BANK_CONSOLIDATED_REFERENCE.md`
+- قواعد retirement و provenance: `PRODUCT_INTAKE_SOURCE_RETIREMENT_REGISTER.md`
+- این منابع نقش متفاوت دارند؛ Map را جایگزین Working Records یا وضعیت پذیرش هر مشکل نکنید. P01–P61 فهرست مرجع عملیاتی است، نه تأیید پزشکی/Need یا مجوز محصول.
+- UI بانک مشکلات در Master read-only است؛ نمایش رکورد به معنی consultation-ready بودن آن نیست.
+
+### 3.4 روش Product ↔ Problem
+- استاندارد پژوهش: `PRODUCT_FEATURES_TO_SKIN_PROBLEM_LINKING_STANDARD_V1_ISDIN_P5_PILOT.md`
+- کد Master: `app/models/product_problem_link.py`, `app/services/product_problem_link_service.py`, `app/services/product_problem_candidate_retrieval_service.py`, `app/api/routers/product_problem_links.py`, `app/services/explainable_suitability_service.py`
+- تست‌های اصلی: `tests/test_product_problem_link_service.py`, `tests/test_product_problem_candidate_retrieval.py`, API و explainability tests مربوط.
+- مسیر API موجود: `/api/v1/product-problem-links`؛ شامل create/reassess/read/candidate retrieval تحت role gates موجود.
+- Explainable Suitability در Master محاسباتی و read-only است؛ candidateهای فاقد blocker را همچنان HUMAN_REVIEW_REQUIRED می‌داند و `recommendation_eligible=false` برمی‌گرداند.
+
+## 4. واقعیت Master در SHA مبنا
+
+### 4.1 ProductProblemLink
+مدل، سرویس و API در Master وجود دارند. وضعیت‌های ذخیره‌پذیر فعلی:
+- `CANDIDATE`
+- `NOT_LINKED`
+- `DEFERRED`
+
+`SUPPORTED` در validation سرویس و CHECK constraint دیتابیس رد می‌شود. سرویس فعلی:
+- P-code را به P01–P61 محدود می‌کند؛
+- P22 را برای لینک مستقل منع می‌کند؛
+- نسخه Map را به `SKIN_PROBLEM_SPACE_MAP_V0.1` محدود می‌کند؛
+- role/status allowlist فعلی را اعمال می‌کند؛
+- revision history را append-only نگه می‌دارد.
+
+این محدودیت‌ها وضعیت واقعی Master در SHA مبنا هستند؛ پیشنهادهای PRهای باز آن‌ها را تغییر نمی‌دهند.
+
+### 4.2 Candidate retrieval و suitability
+بازیابی Candidate و Explainable Suitability در Master موجود است. کنترل‌های هویت محصول، QA محصول، lifecycle، QA/conflict شواهد و Variant اعمال می‌شوند. این مسیر تأیید نهایی رابطه یا تولید خودکار Recommendation نیست.
+
+### 4.3 Problem-to-Need
+در Master مبنا، جست‌وجوی کد برای `ProblemNeedMapping` و `problem_need_mapping` نتیجه نداد. بنابراین مدل/سرویس/Schema مستقل Problem-to-Need در Master **NOT FOUND / NOT IMPLEMENTED** ثبت می‌شود. PR #670 شامل پیاده‌سازی پیشنهادی آن است، اما هنوز branch-only است.
+
+### 4.4 Recommendation
+RecommendationService در Master از canonical Need و ProductKnowledge/known_use_cases استفاده می‌کند. مصرف مستقیم ProductProblemLink برای تولید Recommendation در کد بررسی‌شده اثبات نشد. دو مسیر باید مستقل بمانند تا قرارداد و پیاده‌سازی مجاز، خلاف آن را ثابت کند.
+
+### 4.5 Market neutrality
+PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق authoritative تصمیم‌گیری خارج کرد. Market همچنان provenance است. PR #668 و #670 نباید به‌عنوان منبع اجرای این تصمیم جایگزین PR #678 شوند.
+
+## 5. ماتریس وضعیت Issueهای مهم
+
+| Issue | نقش/دامنه تاریخی | Disposition در مرجع جدید |
+|---|---|---|
+| #260 | Product Intake collaboration و Reality Matrix تاریخی | Historical; از #278/#283 و اسناد فعلی پیروی شود |
+| #276 | Strategic Skin Product Intake baseline | Historical/strategic; نه وضعیت Runtime |
+| #283 | Product Intake/G8 operational tracker | فقط سابقه و tracker تخصصی Intake؛ G8 در تاریخچه BLOCKED/NOT VERIFIED بوده و این سند آن را تغییر نمی‌دهد |
+| #293 | REC-V1 و comments قدیمی Problem Bank | بخش Problem Bank آن historical است؛ محتوای یکتا فقط به‌عنوان provenance |
+| #294 | Skin Discovery Foundation | Historical discovery charter؛ customer-language gate مستقل |
+| #396 | Source audit/retirement tracker | قواعد provenance و controlled retirement حفظ شوند |
+| #403 | Unified three-domain roadmap | از نظر cross-domain authority با Issue #683 و این سند جایگزین می‌شود |
+| #406 | Product Characteristics & Capabilities roadmap | منبع تخصصی تاریخی و provenance تصمیم‌های Product Knowledge؛ front door یکپارچه از #683 است |
+| #398 | Product registration/barcode | مرجع تخصصی همان قابلیت؛ از ساخت مسیر موازی پرهیز شود |
+| #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ مستقل از ProductKnowledge/Problem mapping |
+| #410 | Red-team stale-source audit | provenance قواعد navigation و authority |
+| #667 | تصمیم Merge مربوط به PR #666 | فقط در صورت ارتباط با manifest/claim preservation به‌عنوان سابقه استفاده شود |
+
+این فهرست جایگزین تمام Issueهای عمومی مخزن نیست؛ دامنه آن Issueهای مرتبط با سه حوزه و مسیرهای مجاور است. هر Issue تازه باید ابتدا با #683 تطبیق داده شود تا مرجع موازی ساخته نشود.
+
+## 6. زنجیره PRها و تصمیم آن‌ها
+
+### 6.1 Problem Bank / Source Governance
+- #397: Source Retirement Register؛ ادغام‌شده.
+- #409: Workspace Index و legacy-source navigation؛ ادغام‌شده.
+- #413/#414 و #419–#428: Working Records و مرزبندی P-code؛ ادغام‌های مستنداتی.
+- #433/#442/#444/#448/#450–#454: central source/navigation/readiness records؛ مستندات و اصلاحات بانک.
+- #493: read-only Skin Problem Bank parser/UI؛ ادغام‌شده، بدون Need یا clinical acceptance.
+- #509: نمایش P01–P61؛ ادغام‌شده، read-only.
+- #472/#492/#517/#518/#519: readiness و human-intake source research؛ موارد یکتا در #519 ادغام شدند؛ #517/#518 به‌عنوان منابع کاری جداگانه ادغام نشدند.
+- #658: consultation form + read-only P01–P61; ادغام‌شده؛ به معنی پذیرش P-codes یا Product mapping نیست.
+
+### 6.2 Product ↔ Problem
+- #480: روش پژوهش پنج‌مرحله‌ای ISDIN P5؛ ادغام‌شده.
+- #481: طرح معماری ProductProblemLink؛ ادغام‌شده.
+- #483: زیرساخت persistence؛ ادغام‌شده.
+- #484: API داخلی و role gate؛ ادغام‌شده.
+- #485/#486: تست‌های P5 و negative boundaries؛ ادغام‌شده.
+- #496: append-only revisions/history؛ ادغام‌شده.
+- #529: migration history index hardening؛ ادغام‌شده.
+- #659: candidate retrieval؛ ادغام‌شده.
+- #660: Explainable Suitability و Consultation Output؛ ادغام‌شده.
+- #662: E2E و operational handoff؛ ادغام‌شده. #661 نسخه قدیمی باز و superseded است.
+- #678: market metadata non-authoritative؛ ادغام‌شده در 2026-12-07.
+
+### 6.3 شاخه‌های باز/غیرقابل Merge مستقیم در تاریخ ممیزی
+| PR | وضعیت ثبت‌شده | اقدام |
+|---|---|---|
+| #670 | OPEN/UNMERGED؛ HEAD `bd772f5a926e408b7eacd8acc8c004b7748e7b32`؛ 174 ahead / 26 behind؛ 60 فایل؛ diverged/dirty | هیچ merge/cherry-pick مستقیم. PR description قدیمی است و به‌روزرسانی وضعیت و rebase/reconciliation کامل لازم است. شامل ProblemNeedMapping، reviewer decisions، source readiness و pilot authorization است. |
+| #668 | OPEN/UNMERGED؛ 10 ahead / 26 behind؛ diverged/dirty | مقایسه با #670 و #678؛ بدون merge مستقیم. |
+| #522 | OPEN/UNMERGED؛ 4 ahead / 196 behind؛ stale base | migration fix فقط اگر Master فعلی شکاف واقعی داشته باشد دوباره طراحی شود. |
+| #539 | OPEN/UNMERGED؛ base شاخه Hair Color؛ exact-head CI تأییدنشده | خارج از مسیر اجرایی این دامنه؛ cherry-pick ممنوع تا بررسی مستقل. |
+| #594 | OPEN/DRAFT؛ product manifest | پژوهش منبع‌دار؛ وضعیت Evidence/QA را خودکار ارتقا نمی‌دهد. |
+| #598 | OPEN/DRAFT؛ Homepage target IA | سند هدف؛ Runtime proof نیست. |
+| #523 | OPEN/UNMERGED؛ read-only snapshot exporter | ابزار پیشنهادی؛ اجرای محلی/DB از این سند اثبات نمی‌شود. |
+| #661 | OPEN/UNMERGED | نسخه #662 جایگزین شده؛ فقط provenance تاریخی. |
+
+**مهم:** در checkpoint مورخ 2026-12-11 در PR #670 ثبت شده که Mapping جامع باید تا ورود Product Gallery واقعی و شناسایی شواهد محصولات متوقف بماند. نبود پوشش/شواهد باید UNKNOWN / NOT ASSESSED بماند، نه «محصول مناسب وجود ندارد».
+
+## 7. تصمیم‌ها و ترتیب اجرایی
+
+1. **Product Gallery first:** ورود محصولات واقعی از مسیر موجود Homepage/Product Intake و Product Master. Duplicate gate، هویت و variant/size واقعی حفظ شود.
+2. **Knowledge & Evidence:** برای هر محصول ProductKnowledge و Evidence تکمیل شود؛ Claim، Fact، Evidence، Inference، Unknown و Conflict مخلوط نشوند. QA مستقل باقی بماند.
+3. **Read-back:** فقط با داده واقعی و مجوز read-only، وضعیت ذخیره‌شده Product, ProductKnowledge, Evidence, QA و Inventory بررسی شود. Snapshot تاریخی جایگزین read-back فعلی نیست.
+4. **Problem Bank:** P01–P61 و Working Records استفاده شوند؛ Map ساختاری با Need/clinical acceptance یکی نیست.
+5. **Relationship contract:** ابتدا کد و قرارداد فعلی ProductProblemLink و PR #480/#481/#496/#659/#660 تطبیق داده شود. تغییر وضعیت‌ها یا برداشتن محدودیت‌های P-code/role/version نیازمند تصمیم و WP مستقل است.
+6. **Problem-to-Need:** طرح #670 فقط پس از تطبیق کامل روی Master و Product Gallery واقعی بررسی شود. نگاشت Need مستقل از ProductProblemLink است.
+7. **Human decision:** proposer، reviewer و PO باید جدا و قابل ردیابی باشند؛ self-review ممنوع.
+8. **Consultation integration:** فقط بعد از قراردادهای پذیرفته‌شده بررسی شود کدام داده برای explainability و کدام برای Recommendation مجاز است.
+9. **E2E & acceptance:** candidate، blocked، conflict، unknown، no-candidate، source-unaccepted، no-stock و approved scope آزموده شوند.
+10. **Release:** Merge/deploy/activation/QA/Stock-In فقط با مجوز و مسیر مخصوص خود.
+
+## 8. جلوگیری از دوباره‌کاری و کنترل کیفیت
+
+- هیچ مدل/جدول/API/UI موازی برای ProductProblemLink یا ProductKnowledge ایجاد نشود.
+- کد موجود و تست‌های Master قبل از هر WP جدید بررسی شوند.
+- branchهای قدیمی با Master فعلی مقایسه شوند؛ صرف CI سبز روی SHA قدیمی کافی نیست.
+- هر تغییر باید exact-head CI، تست مرتبط، review و read-back متناسب داشته باشد.
+- تصمیم‌های PO و unresolved conflictها با تاریخ و منبع حفظ شوند.
+- هیچ Issue/PR/file/comment تاریخی حذف نشود. Supersession با banner و لینک جایگزین انجام شود.
+- این سند هیچ ادعایی درباره live DB، تعداد واقعی روابط ذخیره‌شده، یا وضعیت فعلی محصولات گالری نمی‌کند.
+
+## 9. منابع تاریخی و provenance
+
+این شناسه‌ها برای traceability حفظ می‌شوند و نباید به‌عنوان مراجع اجرایی موازی استفاده شوند:
+- Issues: #260, #276, #283, #293, #294, #396, #398, #402, #403, #406, #410.
+- PRs: #397, #404, #409, #413, #414, #419–#428, #433, #442, #444, #448, #450–#454, #472, #480, #481, #483–#486, #493, #496, #509, #517–#519, #522, #523, #529, #539, #594, #598, #658–#662, #668, #670, #678.
+- منابع canonical داده/قرارداد در بخش 3.
+
+---
+
+## 10. Change control
+
+هر اصلاح این سند باید:
+1. در Issue #683 ثبت شود؛
+2. منبع/commit/SHA دقیق داشته باشد؛
+3. وضعیت فعلی و تاریخی را تفکیک کند؛
+4. تصمیم Product Owner را در موارد سیاستی حفظ کند؛
+5. از ایجاد مسیر یا بانک موازی جلوگیری کند.
+
+**Current disposition:** DOCUMENTATION PROPOSAL — NOT MERGED / NOT YET CANONICAL.
