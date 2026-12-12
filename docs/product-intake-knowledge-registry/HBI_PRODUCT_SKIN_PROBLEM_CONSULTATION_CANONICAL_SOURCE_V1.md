@@ -303,9 +303,9 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 ### 12.2 no-guess identity defaults — مسیرها را یکی نکنید
 | PR | وضعیت فعلی | Disposition |
 |---|---|---|
-| #680 | OPEN/DRAFT/UNMERGED؛ 4 ahead / 1 behind؛ exact-head `e9d55c46738503ebe7015267ffbba1858222dc2b` تست‌های CI/Browser موفق | کاندیدای محدود برای nullable variant/size؛ باید با Master فعلی reconcile و exact-head checks دوباره اجرا شود؛ Merge نیازمند مجوز جداگانه است |
-| #685 | OPEN/DRAFT؛ 8 ahead / 0 behind؛ فایل ProductIntakePanel طبق بدنه PR ناقص/truncated است | proposal تکراری/ناقص؛ Merge یا transplant کد ممنوع؛ اسناد یکتا فقط پس از تطبیق با #677/#680 حفظ شوند |
-| #669 | OPEN/DRAFT؛ 40 ahead / 26 behind؛ mixed-scope و 17 فایل | wholesale merge/cherry-pick ممنوع؛ حاوی Homepage، Sales/Customer، Purchase/FX، Launcher، Intake و taxonomy؛ فقط کار یکتای هر حوزه پس از بررسی جداگانه قابل استخراج است |
+| #680 | OPEN/DRAFT/UNMERGED؛ 4 ahead / 1 behind؛ exact-head `e9d55c46738503ebe7015267ffbba1858222dc2b` تست‌های CI/Browser موفق | کاندیدای محدود برای nullable variant/size؛ exact-head HBI CI، Auto Tasks و Browser Proof روی SHA ثبت‌شده موفق‌اند؛ اما branch فعلی 4 ahead / 1 behind است و پس از reconcile/rebase باید exact-head checks دوباره اجرا شوند؛ Merge نیازمند مجوز جداگانه است |
+| #685 | OPEN/DRAFT؛ 8 ahead / 0 behind؛ فایل ProductIntakePanel طبق بدنه PR ناقص/truncated است | proposal تکراری/ناقص؛ HBI CI روی SHA ثبت‌شده موفق ولی Pilot Browser Proof با 4 failure / 25 pass ناموفق؛ Merge یا transplant کد ممنوع؛ اسناد یکتا فقط پس از تطبیق با #677/#680 حفظ شوند |
+| #669 | OPEN/DRAFT؛ 40 ahead / 26 behind؛ mixed-scope و 17 فایل | wholesale merge/cherry-pick ممنوع؛ حاوی Homepage، Sales/Customer، Purchase/FX، Launcher، Intake و taxonomy؛ Pilot Browser Proof در SHA ثبت‌شده 16 failure / 12 pass دارد؛ فقط کار یکتای هر حوزه پس از بررسی جداگانه قابل استخراج است |
 
 **قاعده:** در PR #680 preset صریح SKIN1004 با 50 ml حفظ می‌شود؛ حذف default عمومی نباید داده مستند محصول خاص را پاک کند. هیچ صفر، variant یا unit پیش‌فرضی برای هویت نامعلوم جایگزین نشود.
 
@@ -328,3 +328,9 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - PR #478/#537 نیز مرز Evidence draft و read-only GET را حفظ می‌کنند؛ GET نباید ProductKnowledge row ایجاد کند.
 
 **نتیجه:** Skin template UI skeleton، P1c test-only Evidence submit، read-only Encyclopedia، و Product Dossier target چهار سطح جدا هستند. هیچ‌کدام را به‌عنوان قابلیت یکپارچه و کامل دیگر معرفی نکنید.
+
+
+### 12.5 Exact-head CI/Browser status for no-guess branches
+- #680 exact SHA `e9d55c46738503ebe7015267ffbba1858222dc2b`: HBI CI, Auto Tasks and Pilot Browser Proof all SUCCESS; this does not carry over after branch synchronization.
+- #685 exact SHA `873057c9d267743a965b0fbe7796efc9b7c290af`: HBI CI SUCCESS, Pilot Browser Proof FAILURE (4 failed / 25 passed); ProductIntakePanel is also explicitly reported truncated in PR body.
+- #669 exact SHA `0fdb2d1948b7b8edf148dc96b9b9937861df5ea0`: HBI CI and Auto Tasks SUCCESS, Pilot Browser Proof FAILURE (16 failed / 12 passed).
