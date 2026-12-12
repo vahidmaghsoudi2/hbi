@@ -344,3 +344,11 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - PR #322 gate ورود به candidate evaluation را با sellable quantity (available minus reserved) اعمال می‌کند؛ موجودی مثبت فقط شرط تجاری ورود به ارزیابی است، نه تأیید تناسب.
 - ProductProblemLink Candidate/Explainability و Recommendation eligibility همچنان gates مستقل دارند؛ ACTIVE یا sellable بودن محصول، SUPPORTED یا suitability را ایجاد نمی‌کند.
 - بنابراین مسیر عملیاتی فعلی باید به‌ترتیب از Product Draft → QA Review → PO Approval/ACTIVE → Stock-In/sellable stock → Recommendation candidate gates خوانده شود. ترتیب دقیق candidate evaluation در سرویس‌های Master تعیین می‌شود و این خلاصه مجوز تغییر lifecycle نیست.
+
+
+### 4.7 Evidence version-scope limitation — package/formula provenance
+- PR #571 records an architectural limitation: the current Evidence model has no independent packaging-version/formula-scope field.
+- Product.packaging_version therefore cannot, by itself, prove which historical package/formula version an Evidence assertion belongs to.
+- PR #582 Acceptance Report explicitly reports version scope UNKNOWN and blocks eligibility rather than inferring applicability from the current Product package version.
+- No Evidence-level schema/migration was authorized by those PRs. Until a separately approved change, version-specific evidence applicability must remain UNKNOWN/blocked where the exact version cannot be established.
+- PR #678 made market metadata non-authoritative for identity/decision gates; market remains provenance. This does not remove the need to preserve actual variant and packaging/formula-version distinctions.
