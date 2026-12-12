@@ -572,3 +572,12 @@ A further GitHub inventory check found a newer, explicit Product Owner workspace
 - PR #504 remains OPEN as a seven-product E2E acceptance tracker and must be reconciled to six active products. It must not be closed until a fresh read-only snapshot and isolated E2E acceptance are complete.
 - **COSRX size CONFLICT:** Issue #406 comment 7563677367 says the PO-confirmed reference size is 200 ml. PR #594 current manifest and body say 150 ml; its exact-head test expects the 200 ml string and fails because the manifest says 150 ml. Official source-page size and physical gallery package identity are not the same proof. Do not select or write either size from inference; retain CONFLICT until the PO decision and physical package/GTIN are reconciled.
 - PR #594 current HEAD `6b5840a1a2f2ef9153f7634a47a921e790a926ac` is 21 ahead / 86 behind and diverged. HBI CI and Auto Tasks fail; Pilot Browser Proof succeeds. The test failure is 1 failed / 1080 passed: manifest expects 150 ml while assertion expects 200 ml. The branch remains OPEN/DRAFT/UNMERGED and is not accepted ProductKnowledge/Evidence or live DB read-back.
+
+
+### 9.11 Seven-product acceptance and Encyclopedia alignment branches — exact current compare
+
+- **PR #504** is OPEN/UNMERGED, 9 ahead / 205 behind, diverged. Its exact-head CI/Auto/Browser checks are green on an old branch, but its seven-product E2E scope is stale against the six-active-product decision in #406.
+- **PR #523** read-only seven-product snapshot exporter is OPEN/UNMERGED, 13 ahead / 86 behind, diverged. HBI CI and Auto Tasks pass on its exact head; Pilot Browser Proof fails. The script is branch-only, not in current Master. Do not assume it is available locally or use its seven-product scope without reconciliation.
+- **PR #411** seven-product research continuity ledger is OPEN/UNMERGED, 5 ahead / 196 behind, diverged; preserve as history only.
+- **PR #608** documentation alignment for the Approved Encyclopedia decision is OPEN/DRAFT/UNMERGED, 8 ahead / 85 behind, diverged. HBI CI passes; Pilot Browser Proof fails. The PO decision #406 comment 6989651765 is binding regardless of this unmerged documentation branch.
+- Do not merge/replay these branches wholesale. The six-product acceptance path and source-of-truth language must be reconciled under #406/#283 before local snapshot or runtime actions.
