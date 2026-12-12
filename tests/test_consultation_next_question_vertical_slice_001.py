@@ -11,6 +11,7 @@ from app.models.product import Product
 from app.models.product_knowledge import ProductKnowledge
 from app.models.profile_fact import ProfileFact
 from app.reasoning.scoring import MatchScoringEngine
+from app.services.need_normalization import map_phrase_to_canonical
 from app.services.profile_fact_context_service import ProfileFactContextService
 from app.services.skin_next_question_service import (
     FACTOR_KEY,
@@ -108,16 +109,24 @@ def test_missing_skin_input_produces_one_bounded_question(client, db_session):
     assert question["question_id"] == QUESTION_ID
     assert question["factor"] == FACTOR_KEY
     assert question["mode"] == "MISSING_INPUT"
-    assert len(question["options"]) == 2
+    assert len(question["options"]) == 10
     assert {item["value"] for item in question["options"]} == {
-        "hydration",
-        "sun_protection",
+        "ضدآفتاب",
+        "آبرسان",
+        "خشکی پوست",
+        "لک صورت",
+        "پوست حساس",
+        "ضدچروک",
+        "کنترل چربی",
+        "جوش",
+        "ترمیم سد پوستی",
+        "پاکسازی",
     }
     assert question["evidence_gap"]["status"] == "MISSING"
     assert question["evidence_gap"]["gap_id"] == f"{case.case_id}:{QUESTION_ID}"
 
 
-def test_known_skin_input_produces_no_question(client, db_session):
+def test_known_quick_intake_input_still_requires_case_owned_answer(client, db_session):
     customer, case = _setup_skin_case(db_session)
     token = _token(client, customer.customer_id)
 
@@ -127,12 +136,15 @@ def test_known_skin_input_produces_no_question(client, db_session):
     )
     assert response.json()["status"] == "QUESTION_REQUIRED"
 
-    # Current consultation input is the authoritative known value for this attempt.
+    # A Quick Intake/profile value is not yet Case-owned evidence.
+    # The explicit answer endpoint must persist it before recommendation.
     from app.services.skin_next_question_service import SkinNextQuestionService
 
-    assert SkinNextQuestionService(db_session).get_question(
+    question = SkinNextQuestionService(db_session).get_question(
         case, {"concerns": "hydration"}
-    ) is None
+    )
+    assert question is not None
+    assert question["mode"] == "MISSING_INPUT"
 
 
 def test_answer_is_captured_in_case_and_not_profilefact(client, db_session):
@@ -218,7 +230,11 @@ def test_current_consultation_overrides_profile_fact_for_question_boundary(clien
     db_session.commit()
 
     service = SkinNextQuestionService(db_session)
-    assert service.get_question(case, {"concerns": "sun_protection"}) is None
+    # Current request input overrides the ProfileFact value for projection,
+    # but it is not a persisted answer owned by this Case.
+    question = service.get_question(case, {"concerns": "sun_protection"})
+    assert question is not None
+    assert question["mode"] == "MISSING_INPUT"
     profile = ProfileFactContextService(db_session).build(
         case, {"concerns": "sun_protection"}
     )
@@ -303,3 +319,20 @@ def test_frozen_scoring_formula_is_unchanged():
     assert result["final_score"] == 1.0
     assert result["confidence"] == 1.0
     assert result["eligibility"] == "ELIGIBLE"
+
+
+def test_expanded_skin_menu_uses_existing_canonical_need_vocabulary():
+    expected = {
+        "ضدآفتاب": "sun_protection",
+        "آبرسان": "hydration",
+        "خشکی پوست": "dry_skin",
+        "لک صورت": "brightening",
+        "پوست حساس": "sensitivity",
+        "ضدچروک": "anti_aging",
+        "کنترل چربی": "oil_control",
+        "جوش": "acne_care",
+        "ترمیم سد پوستی": "barrier_repair",
+        "پاکسازی": "cleansing",
+    }
+    for phrase, canonical_id in expected.items():
+        assert map_phrase_to_canonical(phrase) == canonical_id

@@ -48,6 +48,7 @@ class RecommendationDTO:
     evidence_score: Optional[float] = None
     evidence_refs: Optional[list] = None
     warnings: Optional[list] = None
+    pk_completeness: Optional[dict] = None
     exclusion_reasons: Optional[list] = None
     availability: Optional[str] = None
     price: Optional[int] = None
@@ -107,6 +108,8 @@ class ProductKnowledgeDTO:
     product_id: str
     ingredients: Optional[str] = None
     ingredient_roles: Optional[str] = None
+    other_attributes: Optional[str] = None
+    domain_evidence_status: Optional[str] = None
     claimed_benefits: Optional[str] = None
     known_use_cases: Optional[str] = None
     contraindications: Optional[str] = None
@@ -122,6 +125,7 @@ class ProductKnowledgeDTO:
 @dataclass
 class ConflictEntryDTO:
     field: Optional[str] = None
+    market_region: Optional[str] = None
     values: List[str] = None
     evidence_ids: List[str] = None
     severity: str = "HIGH"

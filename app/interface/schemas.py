@@ -164,6 +164,11 @@ class ResolveConflictRequest(BaseModel):
     resolution: str
 
 
+class EvidenceReclassifyRequest(BaseModel):
+    field: str
+    reason: str
+
+
 class ResearchAssertion(BaseModel):
     claim: str
     source_type: str
@@ -190,6 +195,8 @@ class ProductKnowledgeResponse(BaseModel):
     product_id: str
     ingredients: Optional[str] = None
     ingredient_roles: Optional[str] = None
+    other_attributes: Optional[str] = None
+    domain_evidence_status: Optional[str] = None
     claimed_benefits: Optional[str] = None
     known_use_cases: Optional[str] = None
     contraindications: Optional[str] = None
@@ -205,6 +212,7 @@ class ProductKnowledgeResponse(BaseModel):
 
 class ConflictEntryResponse(BaseModel):
     field: Optional[str] = None
+    market_region: Optional[str] = None
     values: List[str] = []
     evidence_ids: List[str] = []
     severity: str = "HIGH"
@@ -212,8 +220,8 @@ class ConflictEntryResponse(BaseModel):
 
 
 class ProductCreate(BaseModel):
-    """P4 P0: client cannot inject lifecycle/governance state."""
-    product_id: str
+    """Product identity intake; backend generates product_id when omitted."""
+    product_id: Optional[str] = None
     brand: str
     product_name: str
     product_line: str  # Product Line V1 — required operator classification
@@ -221,7 +229,6 @@ class ProductCreate(BaseModel):
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
     barcode_gtin: Optional[str] = None
-    market_region: Optional[str] = None
     country_of_origin: Optional[str] = None
     packaging_version: Optional[str] = None
     knowledge_use_cases: Optional[str] = None
@@ -242,7 +249,6 @@ class ProductUpdate(BaseModel):
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
     barcode_gtin: Optional[str] = None
-    market_region: Optional[str] = None
     country_of_origin: Optional[str] = None
     packaging_version: Optional[str] = None
     category_id: Optional[str] = None
@@ -259,7 +265,6 @@ class DuplicateCheckRequest(BaseModel):
     variant: Optional[str] = None
     size_value: Optional[float] = None
     size_unit: Optional[str] = None
-    market_region: Optional[str] = None
     packaging_version: Optional[str] = None
 
 

@@ -1,6 +1,7 @@
 """WP-INTAKE-KNOWLEDGE-COMPLETION-001 — approved Evidence rebuild coverage."""
 from __future__ import annotations
 
+import json
 import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
@@ -9,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from app.models.base import Base
 from app.models.evidence import Evidence
 from app.models.product import Product
+from app.models.product_knowledge import ProductKnowledge
 from app.services.product_knowledge_service import ProductKnowledgeService
 
 
@@ -95,7 +97,12 @@ def test_non_approved_evidence_does_not_populate_completion_fields(db, qa_status
     )
 
     knowledge = ProductKnowledgeService(db).update_from_evidence("P-KC-001")
-    assert knowledge.usage_instructions is None
+    if qa_status == "PENDING":
+        assert knowledge is None
+        assert db.query(ProductKnowledge).filter_by(product_id="P-KC-001").one_or_none() is None
+    else:
+        assert knowledge is not None
+        assert knowledge.usage_instructions is None
 
 
 def test_conflicting_evidence_does_not_populate_completion_fields(db):
@@ -184,3 +191,21 @@ def test_manufacturer_claim_field_requires_explicit_manufacturer_claim_type(
         assert "fragrance-free" in knowledge.manufacturer_claims
     else:
         assert knowledge.manufacturer_claims is None
+
+
+
+def test_other_attributes_field_rebuilds_structured_catch_all(db):
+    _product(db)
+    _evidence(
+        db,
+        product_id="P-KC-001",
+        evidence_id="E-OTHER-ATTRIBUTES",
+        field="other_attributes",
+        claim="سایر ویژگی‌ها: ویژگی مستند فاقد باکس اختصاصی",
+    )
+
+    knowledge = ProductKnowledgeService(db).update_from_evidence("P-KC-001")
+
+    assert json.loads(knowledge.other_attributes) == {
+        "سایر ویژگی‌ها": "ویژگی مستند فاقد باکس اختصاصی"
+    }

@@ -98,7 +98,7 @@ These domains must not be silently merged.
 | Domain | What it is | What it is not |
 |---|---|---|
 | User Input | what the introducer typed or selected | not Research, not Approval |
-| Product Master (identity/commercial) | governed Product row: `product_id`, brand, name, size, barcode, region, packaging | not Research Draft |
+| Product Master (identity/commercial) | governed Product row: `product_id`, brand, name, size, barcode, packaging | not Research Draft |
 | Research Draft | structured AI output, source-traceable, editable | not Product status, not PO approval |
 | Evidence | attached records on `product_id` with QA/conflict/status | not automatic Product QA |
 | Product Knowledge | structured knowledge bound to `product_id` | not manufacturer marketing copy copied as fact |
@@ -153,7 +153,6 @@ Optional (existing model; do not invent extra required columns in V1):
 - `variant`
 - `size_value` / `size_unit`
 - `barcode_gtin`
-- `market_region`
 - `packaging_version`
 
 Free-text introduction (as already used by the panel) is allowed as a **helper to fill User Input**. It is not Research Draft and must not invent medical claims.

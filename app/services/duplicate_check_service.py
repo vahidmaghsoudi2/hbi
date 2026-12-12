@@ -49,7 +49,6 @@ class DuplicateCheckService:
             "variant": payload.get("variant"),
             "size_value": payload.get("size_value"),
             "size_unit": payload.get("size_unit"),
-            "market_region": payload.get("market_region"),
             "packaging_version": payload.get("packaging_version"),
         }
 

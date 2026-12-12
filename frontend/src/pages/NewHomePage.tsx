@@ -1,5 +1,5 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   listSellableProducts,
   listManageableProducts,
@@ -7,8 +7,13 @@ import {
   pilotOperatorToken,
   pilotPoToken,
   customerIntake,
+  saveCaseConsultation,
+  getCaseConsultation,
   createGuest,
   generateRecommendations,
+  getSkinNextQuestion,
+  answerSkinNextQuestion,
+  listRecommendationsByCase,
   listInternalEvaluationsByCase,
   createSale,
   getTotalSales,
@@ -24,11 +29,14 @@ import {
 } from "../api/client";
 import ProductIntakePanel from "./ProductIntakePanel";
 import ProductReviewPanel from "./ProductReviewPanel";
+import SkinProductEncyclopedia from "./SkinProductEncyclopedia";
+import SkinProblemBank from "./SkinProblemBank";
 import type {
   ProductDTO,
   RecommendationDTO,
   PilotTokenRequest,
   CustomerIntakeRequest,
+  SkinConsultationContext,
   GuestCreateRequest,
   CustomerSearchResult,
   SaleDTO,
@@ -40,24 +48,25 @@ import type {
 const CONCERN_OPTIONS = [
   { id: "spf", value: "ضدآفتاب", label: "ضدآفتاب / SPF" },
   { id: "hydrate", value: "آبرسان", label: "آبرسانی پوست" },
+  { id: "dryness", value: "خشکی پوست", label: "خشکی و کم‌آبی پوست" },
   { id: "spot", value: "لک صورت", label: "لک و تیرگی" },
   { id: "sensitive", value: "پوست حساس", label: "حساسیت / قرمزی" },
-  { id: "hair", value: "مراقبت مو", label: "مراقبت مو" },
-  { id: "scalp", value: "پوست سر", label: "پوست سر" },
-  { id: "antiage", value: "ضدچروک", label: "ضدچروک" },
-  { id: "oil", value: "کنترل چربی", label: "پوست چرب" },
+  { id: "antiage", value: "ضدچروک", label: "خطوط ریز و چین‌وچروک" },
+  { id: "oil", value: "کنترل چربی", label: "کنترل چربی و براقیت" },
+  { id: "acne", value: "جوش", label: "جوش و آکنه" },
+  { id: "barrier", value: "ترمیم سد پوستی", label: "تقویت سد دفاعی پوست" },
+  { id: "cleansing", value: "پاکسازی", label: "پاکسازی پوست" },
 ] as const;
 
 const SKIN_OPTIONS = ["خشک", "چرب", "مختلط", "معمولی", "حساس"] as const;
 const CONSULTATION_LINES = [{ id: "SKIN", label: "پوست" }] as const;
 const INITIAL_RECOMMENDATION_LIMIT = 5;
 
-type Panel = "home" | "consult" | "previous" | "profile" | "catalog" | "review" | "intake" | "results" | "sales" | "about";
-type MainSection = "home" | "customers" | "consultation" | "sales" | "products" | "inventory" | "purchases" | "reports";
+type Panel = "home" | "consult" | "previous" | "profile" | "catalog" | "review" | "intake" | "results" | "sales" | "about" | "skin-encyclopedia" | "skin-problems";
+type MainSection = "home" | "customers" | "consultation" | "sales" | "products" | "inventory" | "purchases" | "reports" | "encyclopedia" | "skin-knowledge";
 type PageView = "main" | "section" | "content";
 
 export default function NewHomePage() {
-  const navigate = useNavigate();
   const [active, setActive] = useState<Panel>("home");
   const [pageView, setPageView] = useState<PageView>("main");
   const [mainSection, setMainSection] = useState<MainSection>("home");
@@ -72,6 +81,11 @@ export default function NewHomePage() {
   const [concerns, setConcerns] = useState<string[]>([]);
   const [skin, setSkin] = useState<string[]>([]);
   const [note, setNote] = useState("");
+  const [affectedAreas, setAffectedAreas] = useState("");
+  const [symptomDuration, setSymptomDuration] = useState("");
+  const [symptomSeverity, setSymptomSeverity] = useState<number | "">("");
+  const [aggravatingFactors, setAggravatingFactors] = useState("");
+  const [currentProducts, setCurrentProducts] = useState("");
   const [busy, setBusy] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +120,7 @@ export default function NewHomePage() {
   const [dashboardLoading, setDashboardLoading] = useState(false);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [dashboardSales, setDashboardSales] = useState<SalesReportDTO | null>(null);
+  const [dashboardSalesMonth, setDashboardSalesMonth] = useState<SalesReportDTO | null>(null);
   const [dashboardInventory, setDashboardInventory] = useState<InventoryReportRow[] | null>(null);
   const [dashboardLowStock, setDashboardLowStock] = useState<InventoryReportRow[] | null>(null);
   const [dashboardMovements, setDashboardMovements] = useState<StockMovementDTO[] | null>(null);
@@ -235,6 +250,7 @@ export default function NewHomePage() {
     const adminToken = sessionStorage.getItem("hbi_admin_access_token");
     if (!adminToken) {
       setDashboardSales(null);
+      setDashboardSalesMonth(null);
       setDashboardInventory(null);
       setDashboardLowStock(null);
       setDashboardMovements(null);
@@ -246,18 +262,21 @@ export default function NewHomePage() {
     setDashboardError(null);
     const results = await Promise.allSettled([
       getSalesPeriod("today", adminToken),
+      getSalesPeriod("month", adminToken),
       getInventoryReport(adminToken),
       getLowStockReport(5, adminToken),
-      getStockMovements(adminToken, { limit: 5 }),
+      getStockMovements(adminToken, { limit: 8 }),
     ]);
     let failed = 0;
     if (results[0].status === "fulfilled") setDashboardSales(results[0].value);
     else { setDashboardSales(null); failed += 1; }
-    if (results[1].status === "fulfilled") setDashboardInventory(results[1].value);
+    if (results[1].status === "fulfilled") setDashboardSalesMonth(results[1].value);
+    else { setDashboardSalesMonth(null); failed += 1; }
+    if (results[2].status === "fulfilled") setDashboardInventory(results[2].value);
     else { setDashboardInventory(null); failed += 1; }
-    if (results[2].status === "fulfilled") setDashboardLowStock(results[2].value);
+    if (results[3].status === "fulfilled") setDashboardLowStock(results[3].value);
     else { setDashboardLowStock(null); failed += 1; }
-    if (results[3].status === "fulfilled") setDashboardMovements(results[3].value);
+    if (results[4].status === "fulfilled") setDashboardMovements(results[4].value);
     else { setDashboardMovements(null); failed += 1; }
     setDashboardError(failed ? `${failed} بخش از خلاصه عملیاتی بارگذاری نشد؛ جزئیات را در گزارش‌ها بررسی کنید.` : null);
     setDashboardLoading(false);
@@ -267,11 +286,24 @@ export default function NewHomePage() {
     if (active === "home") void refreshDashboard();
   }, [active, refreshDashboard]);
 
-  const concernsText = useMemo(() => {
-    const parts = [...concerns, ...skin.map((s) => `پوست ${s}`)];
-    if (note.trim()) parts.push(note.trim());
-    return parts.join(", ");
-  }, [concerns, skin, note]);
+  const concernsText = useMemo(() => concerns.join(", "), [concerns]);
+
+  useEffect(() => {
+    if (active !== "consult" || !caseId || !token) return;
+    let cancelled = false;
+    getCaseConsultation(caseId, token).then(({ consultation_context }) => {
+      if (cancelled || !consultation_context) return;
+      setAffectedAreas(consultation_context.affected_areas.join(", "));
+      setSymptomDuration(consultation_context.duration ?? "");
+      setSymptomSeverity(consultation_context.severity ?? "");
+      setAggravatingFactors(consultation_context.aggravating_factors.join(", "));
+      setCurrentProducts(consultation_context.current_products.join(", "));
+      setNote(consultation_context.notes ?? "");
+    }).catch(() => {
+      // A missing/older consultation payload must not block the intake form.
+    });
+    return () => { cancelled = true; };
+  }, [active, caseId, token]);
 
   function toggleIn(list: string[], value: string, setter: (v: string[]) => void) {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
@@ -360,6 +392,11 @@ export default function NewHomePage() {
       setConcerns(customer.concerns ? customer.concerns.split(",").map((x) => x.trim()).filter(Boolean) : []);
       setSkin(customer.skin_profile ? customer.skin_profile.split(",").map((x) => x.trim()).filter(Boolean) : []);
       setNote("");
+    setAffectedAreas("");
+    setSymptomDuration("");
+    setSymptomSeverity("");
+    setAggravatingFactors("");
+    setCurrentProducts("");
       setRecs([]);
       setRecDone(false);
       setShowAllRecommendations(false);
@@ -423,11 +460,6 @@ export default function NewHomePage() {
       return;
     }
     setPageView(mainSection === "home" ? "main" : "section");
-  }
-
-  function logout() {
-    sessionStorage.clear();
-    navigate("/login", { replace: true });
   }
 
   async function ensureSession(displayName: string, concernsForGuest: string) {
@@ -502,14 +534,22 @@ export default function NewHomePage() {
     let cancelled = false;
     void (async () => {
       try {
-        // The operator UI reads internal evaluation history through the
-        // role-protected endpoint; the ordinary customer endpoint stays eligible-only.
-        const operatorToken = await ensureProductSession();
-        if (!operatorToken) throw new Error("نشست اپراتور در دسترس نیست.");
-        const list = await listInternalEvaluationsByCase(storedCaseId, operatorToken);
+        // Customer-visible recommendations are authoritative for the results view.
+        const publicList = await listRecommendationsByCase(storedCaseId, token);
         if (cancelled) return;
-        setRecs(Array.isArray(list) ? list : []);
+        setRecs(Array.isArray(publicList) ? publicList : []);
         setRecDone(true);
+
+        // Operator evaluations are optional enrichment; failures must preserve public results.
+        try {
+          const operatorToken = await ensureProductSession();
+          if (!operatorToken) return;
+          const evaluations = await listInternalEvaluationsByCase(storedCaseId, operatorToken);
+          if (cancelled) return;
+          if (Array.isArray(evaluations)) setRecs(evaluations);
+        } catch {
+          // Keep the customer-visible list when operator access is unavailable.
+        }
       } catch {
         if (cancelled) return;
         setRecs([]);
@@ -534,7 +574,7 @@ export default function NewHomePage() {
         family_name: name.trim(),
         mobile: mobile.trim() || undefined,
         concerns: concernsText || undefined,
-        consent: 0,
+        // No consent decision is collected in this form; preserve existing consent.
         skin_profile: skin.length ? skin.join(",") : undefined,
         guest: false,
         open_case: false,
@@ -581,10 +621,11 @@ export default function NewHomePage() {
     if (!name.trim()) return setError("نام الزامی است.");
     if (!mobile.trim()) return setError("شماره موبایل الزامی است.");
     if (!consultationLine) return setError("ابتدا لاین مشاوره را انتخاب کنید.");
-    if (!concernsText) return setError("حداقل یک موضوع یا نوع پوست را انتخاب کنید.");
+    if (!concernsText) return setError("حداقل یک موضوع مشاوره را انتخاب کنید.");
     setBusy(true);
     try {
-      const currentToken = await ensureSession(name.trim(), concernsText);
+      // Case-scoped concerns must not be written during guest bootstrap.
+      const currentToken = await ensureSession(name.trim(), "");
       sessionStorage.setItem("hbi_concerns", concernsText);
       const intake = (await customerIntake(
         {
@@ -592,7 +633,7 @@ export default function NewHomePage() {
           family_name: name.trim(),
           mobile: mobile.trim() || undefined,
           concerns: concernsText,
-          consent: 0,
+          // Omitted consent means no new decision; backend preserves existing consent.
           skin_profile: skin.length ? skin.join(",") : undefined,
           case_type: consultationLine,
           guest: false,
@@ -608,23 +649,59 @@ export default function NewHomePage() {
       if (!newCaseId) throw new Error("پرونده مشاوره ساخته نشد.");
       sessionStorage.setItem("hbi_case_id", newCaseId);
       setCaseId(newCaseId);
-      setStatusMsg("مراجعه ثبت شد. در حال دریافت پیشنهاد…");
-      const list = await generateRecommendations(
-        { case_id: newCaseId, customer_profile: { concerns: concernsText, skin_type: skin.join(",") || undefined } },
+      const consultationContext: SkinConsultationContext = {
+        affected_areas: affectedAreas.split(/[،,\n]/).map((value) => value.trim()).filter(Boolean),
+        duration: symptomDuration.trim() || null,
+        severity: symptomSeverity === "" ? null : symptomSeverity,
+        aggravating_factors: aggravatingFactors.split(/[،,\n]/).map((value) => value.trim()).filter(Boolean),
+        current_products: currentProducts.split(/[،,\n]/).map((value) => value.trim()).filter(Boolean),
+        notes: note.trim() || null,
+      };
+      await saveCaseConsultation(newCaseId, consultationContext, currentToken);
+      setStatusMsg("اطلاعات مراجعه در پرونده ذخیره شد. در حال دریافت پیشنهاد…");
+      // Every selected Need must first be captured as explicit Case-owned evidence.
+      const nextQuestion = await getSkinNextQuestion(newCaseId, currentToken);
+      if (nextQuestion.status !== "QUESTION_REQUIRED" || !nextQuestion.question) {
+        throw new Error("سؤال ثبت شواهد مشاوره برای این پرونده در دسترس نیست.");
+      }
+      await answerSkinNextQuestion(
+        newCaseId,
+        nextQuestion.question.question_id,
+        concerns,
         currentToken
       );
-      const operatorToken = await ensureProductSession();
-      const evaluations = operatorToken
-        ? await listInternalEvaluationsByCase(newCaseId, operatorToken)
-        : list;
-      const eligibleCount = (Array.isArray(evaluations) ? evaluations : []).filter(
+      const list = await generateRecommendations(
+        {
+          case_id: newCaseId,
+          customer_profile: {
+            concerns: concernsText,
+            skin_profile: skin.join(",") || undefined,
+            operator_notes: note.trim() || undefined,
+          },
+        },
+        currentToken
+      );
+      const publicList = Array.isArray(list) ? list : [];
+      const eligibleCount = publicList.filter(
         (r) => (r.eligibility_status ?? r.eligibility ?? "").trim().toUpperCase() === "ELIGIBLE"
       ).length;
-      setRecs(Array.isArray(evaluations) ? evaluations : []);
+
+      // Publish customer-visible results immediately; operator access is optional.
+      setRecs(publicList);
       setShowAllRecommendations(false);
       setRecDone(true);
       setStatusMsg(eligibleCount ? `${eligibleCount} پیشنهاد واجد شرایط آماده است.` : "پیشنهاد واجد شرایطی با شواهد کافی یافت نشد.");
       setActive("results");
+
+      try {
+        const operatorToken = await ensureProductSession();
+        if (operatorToken) {
+          const evaluations = await listInternalEvaluationsByCase(newCaseId, operatorToken);
+          if (Array.isArray(evaluations)) setRecs(evaluations);
+        }
+      } catch {
+        // Operator enrichment must not fail a completed customer consultation.
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -779,10 +856,10 @@ export default function NewHomePage() {
             </div>
           </div>
           <div className="pro-actions" style={{ alignItems: "center", justifyContent: "flex-end" }}>
+            <Link className="pro-btn-secondary" to="/hair/specialist-preview">نمای متخصص رنگ مو</Link>
             {pageView !== "main" ? (
               <button type="button" className="pro-btn-secondary" onClick={() => { setError(null); setReturnToDashboard(false); setReturnToCatalog(false); setPageView("main"); }}>منوی اصلی</button>
             ) : null}
-            <button type="button" className="pro-btn-secondary" onClick={logout}>خروج از حساب مدیر</button>
             {pageView === "content" && !(mainSection === "home" && active === "home" && !returnToDashboard) ? (
               <button type="button" className="pro-btn-secondary" onClick={backToNavigation}>
                 {returnToDashboard ? "بازگشت به داشبورد" : returnToCatalog ? "بازگشت به فهرست محصولات" : mainSection === "home" ? "بازگشت به منوی اصلی" : "بازگشت به بخش"}
@@ -825,10 +902,11 @@ export default function NewHomePage() {
               <article className="pro-product-card"><h2>مشتریان</h2><p className="pro-muted">پروفایل، جست‌وجو و سابقهٔ خرید مشتری.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("customers")}>ورود به مشتریان</button></article>
               <article className="pro-product-card"><h2>مشاوره</h2><p className="pro-muted">ثبت مسئله، بررسی نیاز و مشاهده پیشنهادهای واجد شرایط.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("consultation")}>ورود به مشاوره</button></article>
               <article className="pro-product-card"><h2>فروش</h2><p className="pro-muted">ثبت فروش؛ مشاوره پیش‌نیاز فروش مستقیم نیست.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("sales")}>ورود به فروش</button></article>
-              <article className="pro-product-card"><h2>مدیریت محصولات</h2><p className="pro-muted">فهرست، ورود اطلاعات و بررسی QA؛ مستقل از ورود فیزیکی موجودی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>ورود به مدیریت محصولات</button></article>
-              <article className="pro-product-card"><h2>کالا و موجودی</h2><p className="pro-muted">مشاهده موجودی و گردش‌های انبار؛ جدا از مدیریت اطلاعات و تأیید محصول.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("inventory")}>ورود به کالا و موجودی</button></article>
-              <article className="pro-product-card"><h2>خرید</h2><p className="pro-muted">ثبت خرید و ورود فیزیکی موجودی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("purchases")}>ورود به خرید</button></article>
+              <article className="pro-product-card"><h2>مدیریت محصولات</h2><p className="pro-muted">فهرست کالاها نقطهٔ شروع است؛ ورود، تکمیل ویژگی‌ها و پروندهٔ همان محصول در یک جریان واحد — جدا از ورود فیزیکی موجودی.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("products")}>ورود به مدیریت محصولات</button></article>
+              <article className="pro-product-card"><h2>کالا و موجودی</h2><p className="pro-muted">عملیات انبار و گردش موجودی؛ تعریف و تکمیل مشخصات محصول در «مدیریت محصولات» انجام می‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("inventory")}>ورود به کالا و موجودی</button></article>
+              <article className="pro-product-card"><h2>خرید</h2><p className="pro-muted">جریان تأمین و ورود فیزیکی موجودی؛ مشخصات محصول اینجا تعریف نمی‌شود. Stock-In طبق Backend فقط برای محصول تأییدشده مجاز است.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("purchases")}>ورود به خرید</button></article>
               <article className="pro-product-card"><h2>حسابداری و گزارش‌ها</h2><p className="pro-muted">گزارش فروش و مالی؛ گزارش موجودی و گردش کالا در بخش «کالا و موجودی» قرار دارد.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("reports")}>ورود به حسابداری و گزارش‌ها</button></article>
+              <article className="pro-product-card"><h2>دانشنامه</h2><p className="pro-muted">دسترسی مرکزی به دانش پوست، مو، ادکلن، رنگ مو، آرایش، ابزار و سایر موضوعات.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("encyclopedia")}>ورود به دانشنامه</button></article>
             </div>
           </section>
         )}
@@ -839,10 +917,10 @@ export default function NewHomePage() {
               <h1 id="section-menu-title">{({
                 customers: "مشتریان", consultation: "مشاوره", sales: "فروش",
                 products: "مدیریت محصولات", inventory: "کالا و موجودی", purchases: "خرید",
-                reports: "حسابداری و گزارش‌ها", home: "خانه و داشبورد",
+                reports: "حسابداری و گزارش‌ها", home: "خانه و داشبورد", encyclopedia: "دانشنامه", "skin-knowledge": "دانش پوست",
               } as Record<MainSection, string>)[mainSection]}</h1>
             </div>
-            <p className="pro-lead">فقط عملیات مربوط به این حوزه در این صفحه قرار دارد.</p>
+            <p className="pro-lead">{mainSection === "skin-knowledge" ? "ویژگی محصولات پوستی و مشکلات پوستی دو مرجع مستقل‌اند؛ رابطهٔ مستند میان آن‌ها فقط از ProductProblemLink موجود پیروی می‌کند. این صفحه صرفاً مسیر دسترسی را سامان می‌دهد و داده‌ها را تکثیر نمی‌کند." : "فقط عملیات مربوط به این حوزه در این صفحه قرار دارد."}</p>
             <div className="pro-product-grid">
               {mainSection === "customers" ? <>
                 <article className="pro-product-card"><h2>جست‌وجو و سابقه</h2><p className="pro-muted">یافتن مشتری و مشاهدهٔ سابقهٔ خرید.</p><button type="button" className="pro-btn-primary" onClick={() => go("previous")}>بازکردن جست‌وجوی مشتری</button></article>
@@ -854,9 +932,8 @@ export default function NewHomePage() {
               </> : null}
               {mainSection === "sales" ? <article className="pro-product-card"><h2>ثبت فروش مستقیم</h2><p className="pro-muted">ثبت فروش بدون الزام به مشاورهٔ قبلی؛ نمایش آخرین فروش پس از ثبت.</p><button type="button" className="pro-btn-primary" onClick={() => go("sales")}>بازکردن ثبت فروش</button></article> : null}
               {mainSection === "products" ? <>
-                <article className="pro-product-card"><h2>فهرست کالاها</h2><p className="pro-muted">فهرست مدیریتی واحد برای مشاهدهٔ کالاها، ورود به پرونده و انتخاب محصول برای بررسی QA.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>بازکردن فهرست کالاها</button></article>
-                <article className="pro-product-card"><h2>ورود و ویرایش محصول</h2><p className="pro-muted">ثبت مشخصات محصول؛ جدا از موجودی فیزیکی.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>ورود و ویرایش محصول</button></article>
-                <article className="pro-product-card"><h2>بررسی و تأیید QA</h2><p className="pro-muted">ابتدا محصول را از فهرست مدیریتی انتخاب کنید؛ پروندهٔ QA برای محصول مشخص باز می‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>انتخاب محصول برای QA</button></article>
+                <article className="pro-product-card"><h2>فهرست کالاها</h2><p className="pro-muted">نقطهٔ شروع مدیریت محصول: مشاهدهٔ کالاها و ورود به پرونده یا تکمیل همان محصول. منوی مستقل QA وجود ندارد.</p><button type="button" className="pro-btn-primary" onClick={() => go("catalog")}>بازکردن فهرست کالاها</button></article>
+                <article className="pro-product-card"><h2>ورود محصول جدید</h2><p className="pro-muted">ایجاد پیش‌نویس کاری (DRAFT) با مشخصات و ویژگی‌های همان محصول؛ موجودی فیزیکی اینجا ثبت نمی‌شود.</p><button type="button" className="pro-btn-primary" onClick={() => { setEditProduct(null); go("intake"); }}>شروع ورود محصول</button></article>
               </> : null}
               {mainSection === "inventory" ? <>
                 <article className="pro-product-card"><h2>موجودی کالا</h2><p className="pro-muted">موجودی قابل مشاهده و ارزش‌گذاری‌شده بر پایه آخرین قیمت خرید ثبت‌شده.</p><Link to="/inventory?section=inventory" className="pro-btn-primary">بازکردن گزارش موجودی</Link></article>
@@ -868,42 +945,35 @@ export default function NewHomePage() {
                 <article className="pro-product-card"><h2>گزارش فروش</h2><p className="pro-muted">خلاصه فروش روز جاری.</p><Link to="/accounting?section=sales" className="pro-btn-primary">بازکردن گزارش فروش</Link></article>
                 <article className="pro-product-card"><h2>گزارش مالی</h2><p className="pro-muted">خلاصه گزارش مالی موجود.</p><Link to="/accounting?section=finance-report" className="pro-btn-primary">بازکردن گزارش مالی</Link></article>
               </> : null}
+              {mainSection === "encyclopedia" ? <>
+                <article className="pro-product-card"><h2>دانش پوست</h2><p className="pro-muted">ورود به دو مسیر مستقل و مرتبط: ویژگی محصولات پوستی و مشکلات پوستی. داده‌های هیچ‌کدام در این منو کپی یا بازسازی نمی‌شوند.</p><button type="button" className="pro-btn-primary" onClick={() => openMainSection("skin-knowledge")}>ورود به دانش پوست</button></article>
+                <article className="pro-product-card"><h2>دانش مو</h2><p className="pro-muted">صفحهٔ مستقل دانش مو هنوز آماده نیست.</p><button type="button" className="pro-btn-secondary" disabled>هنوز صفحه ندارد</button></article>
+                <article className="pro-product-card"><h2>دانش ادکلن</h2><p className="pro-muted">صفحهٔ دانش ادکلن هنوز آماده نیست.</p><button type="button" className="pro-btn-secondary" disabled>هنوز صفحه ندارد</button></article>
+                <article className="pro-product-card"><h2>رنگ مو</h2><p className="pro-muted">موضوع رنگ مو از دانش عمومی مو جدا نگه داشته می‌شود؛ صفحه هنوز آماده نیست.</p><button type="button" className="pro-btn-secondary" disabled>هنوز صفحه ندارد</button></article>
+                <article className="pro-product-card"><h2>آرایش</h2><p className="pro-muted">صفحهٔ دانش آرایش هنوز آماده نیست.</p><button type="button" className="pro-btn-secondary" disabled>هنوز صفحه ندارد</button></article>
+                <article className="pro-product-card"><h2>ابزار</h2><p className="pro-muted">صفحهٔ دانش ابزار هنوز آماده نیست.</p><button type="button" className="pro-btn-secondary" disabled>هنوز صفحه ندارد</button></article>
+                <article className="pro-product-card"><h2>سایر</h2><p className="pro-muted">موضوعات دانشنامه‌ای خارج از دسته‌های بالا؛ این مورد با نوع محصول OTHER یکی نیست.</p><button type="button" className="pro-btn-secondary" disabled>هنوز صفحه ندارد</button></article>
+              </> : null}
+              {mainSection === "skin-knowledge" ? <>
+                <article className="pro-product-card"><h2>ویژگی محصولات پوستی</h2><p className="pro-muted">فهرست مرکزی پژوهش هفت محصول، ترکیبات اعلام‌شده، ادعاهای سازنده، محدودیت شواهد و موارد نیازمند بررسی. این پرونده‌ها به معنی ثبت محصول در سیستم یا تأیید QA نیستند.</p><button type="button" className="pro-btn-primary" onClick={() => { setActive("skin-encyclopedia"); setPageView("content"); }}>مشاهده ویژگی محصولات</button><p><a href="https://github.com/vahidmaghsoudi2/hbi/blob/master/docs/homepage/encyclopedia/skin/PRODUCTS.md" target="_blank" rel="noreferrer">دفتر پژوهش هفت محصول P1–P7</a></p></article>
+                <article className="pro-product-card"><h2>مشکلات پوستی</h2><p className="pro-muted">مرور داخلی و فقط‌خواندنی شش مدخل منتخب پایلوت از بانک مرجع P01–P61؛ Map و Working Records منبع اصلی باقی می‌مانند.</p><button type="button" className="pro-btn-primary" onClick={() => { setActive("skin-problems"); setPageView("content"); }}>ورود به بانک مشکلات پوستی</button><p><a href="https://github.com/vahidmaghsoudi2/hbi/blob/master/docs/product-intake-knowledge-registry/SKIN_PROBLEM_BANK_WORKSPACE_INDEX.md" target="_blank" rel="noreferrer">فهرست عملیاتی و سوابق بانک در GitHub</a></p></article>
+                </> : null}
             </div>
           </section>
         )}
 
+        {pageView === "content" && active === "skin-encyclopedia" && <SkinProductEncyclopedia onBack={() => { setActive("home"); setPageView("section"); setMainSection("skin-knowledge"); }} />}
+        {pageView === "content" && active === "skin-problems" && <SkinProblemBank onBack={() => { setActive("home"); setPageView("section"); setMainSection("skin-knowledge"); }} />}
+
         {pageView === "content" && active === "home" && (
           <section className="pro-panel">
-            <h1>داشبورد HBI</h1>
-            <p className="pro-lead">میانبرهای عملیات در اولویت‌اند. خلاصه‌ها و هشدارهای زیر از APIهای مدیریتی خوانده می‌شوند؛ دادهٔ ناموجود به‌صورت عدد ساختگی نمایش داده نمی‌شود.</p>
+            <h1>صفحه اول (داشبورد) - نمای کلی</h1>
+            <p className="pro-lead">میانبرهای عملیات در اولویت‌اند. خلاصه‌ها و هشدارها فقط از دادهٔ زندهٔ API مدیریتی خوانده می‌شوند؛ عدد ساختگی نمایش داده نمی‌شود.</p>
 
-            <section aria-labelledby="dashboard-actions-title">
-              <h2 id="dashboard-actions-title">اقدام سریع</h2>
-              <div className="pro-product-grid">
-                <article className="pro-product-card">
-                  <h3>فروش مستقیم</h3>
-                  <p className="pro-muted">ثبت فروش، مستقل از پروندهٔ مشاوره.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("sales"); }}>ثبت فروش</button>
-                </article>
-                <article className="pro-product-card">
-                  <h3>مشتریان</h3>
-                  <p className="pro-muted">جست‌وجو، ایجاد پروفایل و سابقهٔ خرید.</p>
-                  <div className="pro-actions">
-                    <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("previous"); }}>جست‌وجوی مشتری</button>
-                    <button type="button" className="pro-btn-secondary" onClick={() => { setReturnToDashboard(true); startNewCustomer(); }}>مشتری جدید</button>
-                  </div>
-                </article>
-                <article className="pro-product-card">
-                  <h3>مشاوره</h3>
-                  <p className="pro-muted">ثبت مسئله، بررسی نیاز و مشاهده پیشنهادهای واجد شرایط.</p>
-                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("consult"); }}>شروع مشاوره</button>
-                </article>
-              </div>
-            </section>
-
-            <section aria-labelledby="dashboard-summary-title">
+            {/* وضعیت عملیات - KPI cards matching diagram */}
+            <section aria-labelledby="dashboard-kpi-title">
               <div className="pro-section-head">
-                <h2 id="dashboard-summary-title">خلاصهٔ عملیات</h2>
+                <h2 id="dashboard-kpi-title">وضعیت عملیات</h2>
                 <button type="button" className="pro-btn-secondary" onClick={() => void refreshDashboard()} disabled={dashboardLoading}>
                   {dashboardLoading ? "در حال دریافت…" : "نوسازی داده‌ها"}
                 </button>
@@ -912,60 +982,155 @@ export default function NewHomePage() {
               <div className="pro-product-grid">
                 <article className="pro-product-card">
                   <h3>فروش امروز</h3>
-                  <p className="pro-summary">{dashboardSales ? dashboardSales.sale_count.toLocaleString("fa-IR") : "—"} تراکنش</p>
-                  <p className="pro-muted">{dashboardSales ? dashboardSales.revenue_toman.toLocaleString("fa-IR") + " تومان درآمد ثبت‌شده" : "دادهٔ فروش در دسترس نیست."}</p>
-                  <Link to="/accounting?section=sales" className="pro-btn-secondary">گزارش فروش</Link>
+                  <p className="pro-summary">
+                    {dashboardSales ? dashboardSales.revenue_toman.toLocaleString("fa-IR") : "—"}{" "}
+                    <span className="pro-muted">تومان</span>
+                  </p>
+                  <p className="pro-muted">
+                    {dashboardSales ? `${dashboardSales.sale_count.toLocaleString("fa-IR")} تراکنش` : "دادهٔ فروش در دسترس نیست."}
+                  </p>
                 </article>
                 <article className="pro-product-card">
-                  <h3>موجودی انبار</h3>
-                  <p className="pro-summary">{dashboardInventory ? dashboardInventory.length.toLocaleString("fa-IR") : "—"} ردیف موجودی</p>
-                  <p className="pro-muted">{dashboardInventory ? "بر اساس گزارش موجودی فعلی." : "دادهٔ موجودی در دسترس نیست."}</p>
-                  <Link to="/inventory?section=inventory" className="pro-btn-secondary">گزارش موجودی</Link>
+                  <h3>فروش این ماه</h3>
+                  <p className="pro-summary">
+                    {dashboardSalesMonth ? dashboardSalesMonth.revenue_toman.toLocaleString("fa-IR") : "—"}{" "}
+                    <span className="pro-muted">تومان</span>
+                  </p>
+                  <p className="pro-muted">
+                    {dashboardSalesMonth ? `${dashboardSalesMonth.sale_count.toLocaleString("fa-IR")} تراکنش` : "دادهٔ فروش ماهانه در دسترس نیست."}
+                  </p>
                 </article>
                 <article className="pro-product-card">
-                  <h3>هشدار موجودی کم</h3>
-                  <p className="pro-summary">{dashboardLowStock ? dashboardLowStock.length.toLocaleString("fa-IR") : "—"} قلم</p>
-                  <p className="pro-muted">آستانهٔ هشدار: موجودی ثبت‌شده ≤ ۵؛ بر پایهٔ گزارش رسمی موجودی کم.</p>
-                  <Link to="/inventory?section=low-stock" className="pro-btn-secondary">کمبود موجودی</Link>
+                  <h3>موجودی کم</h3>
+                  <p className="pro-summary">
+                    {dashboardLowStock ? dashboardLowStock.length.toLocaleString("fa-IR") : "—"}{" "}
+                    <span className="pro-muted">کالا</span>
+                  </p>
+                  <p className="pro-muted">
+                    {dashboardLowStock === null
+                      ? "گزارش موجودی کم در دسترس نیست."
+                      : dashboardLowStock.length === 0
+                        ? "طبق آستانهٔ ۵ موردی ثبت نشده است."
+                        : "قلم با موجودی ≤ ۵"}
+                  </p>
+                </article>
+                <article className="pro-product-card">
+                  <h3>اقلام در گزارش موجودی</h3>
+                  <p className="pro-summary">
+                    {dashboardInventory ? dashboardInventory.length.toLocaleString("fa-IR") : "—"}
+                  </p>
+                  <p className="pro-muted">
+                    {dashboardInventory ? "بر اساس گزارش موجودی فعلی." : "دادهٔ موجودی در دسترس نیست."}
+                  </p>
                 </article>
               </div>
             </section>
 
-            <section aria-labelledby="dashboard-alerts-title">
-              <h2 id="dashboard-alerts-title">موارد نیازمند توجه</h2>
+            {/* میانبرهای عملیات سریع */}
+            <section aria-labelledby="dashboard-actions-title" style={{ marginTop: "1.5rem" }}>
+              <div className="pro-section-head"><h2 id="dashboard-actions-title">میانبرهای عملیات سریع</h2><span className="pro-muted">دسترسی مستقیم به عملیات اصلی</span></div>
+              <div className="pro-product-grid">
+                <article className="pro-product-card">
+                  <h3>ثبت فروش مستقیم</h3>
+                  <p className="pro-muted">ثبت فروش مستقل از مشاوره.</p>
+                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("sales"); }}>ثبت فروش</button>
+                </article>
+                <article className="pro-product-card">
+                  <h3>مشاوره جدید</h3>
+                  <p className="pro-muted">ثبت مسئله و بررسی نیاز مشتری.</p>
+                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); go("consult"); }}>شروع مشاوره</button>
+                </article>
+                <article className="pro-product-card">
+                  <h3>ثبت مشتری جدید</h3>
+                  <p className="pro-muted">ایجاد پروفایل مشتری.</p>
+                  <button type="button" className="pro-btn-primary" onClick={() => { setReturnToDashboard(true); startNewCustomer(); }}>مشتری جدید</button>
+                </article>
+                <article className="pro-product-card">
+                  <h3>ثبت خرید / ورود کالا</h3>
+                  <p className="pro-muted">ورود فیزیکی موجودی.</p>
+                  <Link to="/purchase" className="pro-btn-primary">بازکردن خرید</Link>
+                </article>
+              </div>
+            </section>
+
+            {/* نیازمند توجه — فقط موارد برگشتی از گزارش زنده */}
+            <section aria-labelledby="dashboard-alerts-title" style={{ marginTop: "1.5rem", borderTop: "1px solid #dce2eb", paddingTop: "1rem" }}>
+              <div className="pro-section-head">
+                <h2 id="dashboard-alerts-title">نیازمند توجه</h2>
+                <span className="pro-muted">فقط موارد واقعی گزارش موجودی</span>
+              </div>
               <div className="pro-product-card">
                 {dashboardLowStock === null ? (
-                  <p className="pro-muted">هشدار موجودی کم قابل تأیید نیست؛ گزارش موجودی در دسترس نیست.</p>
+                  <p className="pro-muted" role="status">گزارش کمبود موجودی دریافت نشده است؛ وضعیت کمبود نامشخص است.</p>
                 ) : dashboardLowStock.length === 0 ? (
-                  <p className="pro-muted">طبق آستانهٔ ۵، موردی در گزارش موجودی کم ثبت نشده است.</p>
+                  <p className="pro-muted">طبق گزارش زنده، قلمی با موجودی ≤ ۵ ثبت نشده است.</p>
                 ) : (
                   <>
-                    <p role="status">{dashboardLowStock.length.toLocaleString("fa-IR")} قلم با موجودی ≤ ۵ نیازمند بررسی است.</p>
+                    <p><strong>{dashboardLowStock.length.toLocaleString("fa-IR")}</strong> قلم با موجودی کم (آستانهٔ گزارش: ۵)</p>
+                    <ul className="pro-ol" style={{ marginBottom: "0.75rem" }}>
+                      {dashboardLowStock.slice(0, 5).map((row) => (
+                        <li key={row.inventory_id}>
+                          <strong>{row.product_id}</strong> — موجودی قابل عرضه: {row.quantity_available.toLocaleString("fa-IR")}
+                          {row.stock_status ? <span className="pro-muted"> · {row.stock_status}</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                    {dashboardLowStock.length > 5 ? (
+                      <p className="pro-muted">و { (dashboardLowStock.length - 5).toLocaleString("fa-IR") } قلم دیگر.</p>
+                    ) : null}
                     <Link to="/inventory?section=low-stock" className="pro-btn-primary">بازکردن کمبود موجودی</Link>
                   </>
                 )}
-                <p className="pro-muted">وضعیت پذیرش و QA محصول در این داشبورد عددگذاری نشده؛ API مدیریتیِ تأییدشده برای خلاصهٔ چرخهٔ محصول هنوز احراز نشده است.</p>
+                <p className="pro-muted" style={{ marginTop: "0.75rem", marginBottom: 0 }}>
+                  مشاوره‌های ناتمام و محصولات در انتظار QA نمایش داده نمی‌شوند؛ endpoint تجمیعی قابل استفاده در این داشبورد موجود نیست.
+                </p>
               </div>
             </section>
 
-            <section aria-labelledby="dashboard-activity-title">
-              <h2 id="dashboard-activity-title">آخرین گردش‌های انبار</h2>
+            {/* فعالیت‌های اخیر — گردش زنده انبار */}
+            <section aria-labelledby="dashboard-activity-title" style={{ marginTop: "1.5rem", borderTop: "1px solid #dce2eb", paddingTop: "1rem" }}>
+              <div className="pro-section-head">
+                <h2 id="dashboard-activity-title">فعالیت‌های اخیر</h2>
+                <span className="pro-muted">گردش‌های زندهٔ انبار · حداکثر ۸ رکورد</span>
+              </div>
               <div className="pro-product-card">
                 {dashboardMovements === null ? (
                   <p className="pro-muted">گردش اخیر در دسترس نیست؛ گزارش گردش کالا را در بخش «کالا و موجودی» بررسی کنید.</p>
                 ) : dashboardMovements.length === 0 ? (
                   <p className="pro-muted">گردشی برای نمایش ثبت نشده است.</p>
                 ) : (
-                  <ul className="pro-ol">
-                    {dashboardMovements.map((movement) => (
-                      <li key={movement.movement_id}>
-                        {movement.movement_type} · {movement.product_id} · تغییر {movement.quantity_delta.toLocaleString("fa-IR")} · موجودی پس از عملیات {movement.quantity_after.toLocaleString("fa-IR")}
-                        {movement.created_at ? ` · ${new Date(movement.created_at).toLocaleString("fa-IR")}` : ""}
-                      </li>
-                    ))}
-                  </ul>
+                  <div style={{ overflowX: "auto" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.92rem" }}>
+                      <thead>
+                        <tr style={{ textAlign: "right", borderBottom: "1px solid #dce2eb" }}>
+                          <th style={{ padding: "6px 8px" }}>نوع</th>
+                          <th style={{ padding: "6px 8px" }}>عنوان</th>
+                          <th style={{ padding: "6px 8px" }}>تاریخ</th>
+                          <th style={{ padding: "6px 8px" }}>وضعیت</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {dashboardMovements.map((movement) => (
+                          <tr key={movement.movement_id} style={{ borderBottom: "1px solid #eef1f6" }}>
+                            <td style={{ padding: "6px 8px" }}>{movement.movement_type || "گردش"}</td>
+                            <td style={{ padding: "6px 8px" }}>
+                              {movement.product_id} · تغییر {movement.quantity_delta?.toLocaleString("fa-IR")}
+                            </td>
+                            <td style={{ padding: "6px 8px" }}>
+                              {movement.created_at ? new Date(movement.created_at).toLocaleDateString("fa-IR") : "—"}
+                            </td>
+                            <td style={{ padding: "6px 8px" }}>
+                              موجودی پس از: {movement.quantity_after?.toLocaleString("fa-IR") ?? "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
-                <Link to="/inventory?section=stock-flow" className="pro-btn-secondary">گردش اخیر</Link>
+                <div style={{ marginTop: "0.75rem" }}>
+                  <Link to="/inventory?section=stock-flow" className="pro-btn-secondary">مشاهده همه گردش‌ها</Link>
+                </div>
               </div>
             </section>
           </section>
@@ -1097,7 +1262,33 @@ export default function NewHomePage() {
                 </div>
               </fieldset>
               <fieldset className="pro-fieldset">
-                <legend>۵) توضیح</legend>
+                <legend>۵) جزئیات مشکل پوستی</legend>
+                <div className="pro-grid-2">
+                  <div>
+                    <label className="pro-label" htmlFor="affected-areas">محل درگیری</label>
+                    <input id="affected-areas" className="pro-input" value={affectedAreas} onChange={(e) => setAffectedAreas(e.target.value)} placeholder="مثلاً گونه، پیشانی، چانه" />
+                  </div>
+                  <div>
+                    <label className="pro-label" htmlFor="symptom-duration">مدت مشاهده مشکل</label>
+                    <input id="symptom-duration" className="pro-input" value={symptomDuration} onChange={(e) => setSymptomDuration(e.target.value)} placeholder="مثلاً دو هفته، چند ماه" />
+                  </div>
+                  <div>
+                    <label className="pro-label" htmlFor="symptom-severity">شدت از نگاه مشتری (۰ تا ۱۰)</label>
+                    <select id="symptom-severity" className="pro-input" value={symptomSeverity} onChange={(e) => setSymptomSeverity(e.target.value === "" ? "" : Number(e.target.value))}>
+                      <option value="">ثبت نشده</option>
+                      {Array.from({ length: 11 }, (_, index) => <option key={index} value={index}>{index}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="pro-label" htmlFor="aggravating-factors">عوامل تشدیدکننده</label>
+                    <input id="aggravating-factors" className="pro-input" value={aggravatingFactors} onChange={(e) => setAggravatingFactors(e.target.value)} placeholder="با ویرگول جدا کنید" />
+                  </div>
+                </div>
+                <label className="pro-label" htmlFor="current-products">محصولات فعلی مصرفی</label>
+                <textarea id="current-products" className="pro-input pro-textarea" value={currentProducts} onChange={(e) => setCurrentProducts(e.target.value)} rows={2} placeholder="نام محصولات را با ویرگول جدا کنید" />
+              </fieldset>
+              <fieldset className="pro-fieldset">
+                <legend>۶) توضیحات تکمیلی</legend>
                 <textarea className="pro-input pro-textarea" value={note} onChange={(e) => setNote(e.target.value)} rows={3} placeholder="نکته اختیاری…" />
                 {concernsText ? (
                   <p className="pro-summary">
@@ -1161,7 +1352,7 @@ export default function NewHomePage() {
         {pageView === "content" && active === "catalog" && (
           <section className="pro-panel">
             <div className="pro-panel-head">
-              <h1>محصولات</h1>
+              <h1>فهرست کالاها</h1>
               <button type="button" className="pro-btn-secondary" onClick={() => void loadProducts()}>
                 نوسازی
               </button>
@@ -1204,7 +1395,7 @@ export default function NewHomePage() {
                         go("review");
                       }}
                     >
-                      بررسی پرونده
+                      پرونده و بررسی
                     </button>
                   </div>
                 </article>
@@ -1443,3 +1634,4 @@ export default function NewHomePage() {
     </div>
   );
 }
+

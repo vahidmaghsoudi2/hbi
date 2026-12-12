@@ -5,6 +5,7 @@
 import type {
   CaseCreateRequest,
   CaseDTO,
+  SkinConsultationContext,
   CustomerIntakeRequest,
   CustomerSearchResult,
   GuestCreateRequest,
@@ -12,6 +13,8 @@ import type {
   ProductDTO,
   RecommendationDTO,
   RecommendationRequest,
+  ConsultationOutputDTO,
+  ExplainableSuitabilityDTO,
   TokenPair,
   SaleCreateRequest,
   SaleDTO,
@@ -22,12 +25,18 @@ import type {
   FinancialSummaryDTO,
   StockMovementDTO,
   EvidenceDTO,
+  ProductKnowledgeDTO,
+  ProductKnowledgeCompletenessDTO,
   MutationLogDTO,
   DuplicateCheckRequest,
   DuplicateCheckResponse,
   DuplicateCheckOperatorDecisionRequest,
   DuplicateCheckOperatorDecisionResponse,
   ResearchAssertionRequest,
+  HairSpecialistPreviewRequest,
+  HairSpecialistPreviewResponse,
+  HairDialogueTurnRequest,
+  HairDialogueTurnResponse,
 } from "../types/api";
 
 const BASE = import.meta.env?.VITE_API_BASE ?? "/api/v1";
@@ -103,6 +112,24 @@ export function listCasesByCustomer(
   return request<CaseDTO[]>(`/cases/customer/${customerId}`, {}, token);
 }
 
+export function saveCaseConsultation(
+  caseId: string,
+  body: SkinConsultationContext,
+  token: string
+): Promise<{ case_id: string; consultation_context: SkinConsultationContext }> {
+  return request(`/cases/${encodeURIComponent(caseId)}/consultation`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  }, token);
+}
+
+export function getCaseConsultation(
+  caseId: string,
+  token: string
+): Promise<{ case_id: string; consultation_context: SkinConsultationContext | null }> {
+  return request(`/cases/${encodeURIComponent(caseId)}/consultation`, {}, token);
+}
+
 /** Active customer profile — requires the active customer token. */
 /** Search existing customers by name — requires an authenticated operational/customer access token. */
 export function searchCustomers(query: string, token: string): Promise<CustomerSearchResult[]> {
@@ -132,12 +159,73 @@ export function generateRecommendations(
   );
 }
 
+export interface SkinNextQuestionResponse {
+  case_id: string;
+  status: "QUESTION_REQUIRED" | "NO_QUESTION";
+  question: null | {
+    question_id: string;
+    options: Array<{ value: string; label: string }>;
+  };
+}
+
+export function getSkinNextQuestion(
+  caseId: string,
+  token: string
+): Promise<SkinNextQuestionResponse> {
+  return request<SkinNextQuestionResponse>(
+    `/recommendations/next-question/${encodeURIComponent(caseId)}`,
+    {},
+    token
+  );
+}
+
+export function answerSkinNextQuestion(
+  caseId: string,
+  questionId: string,
+  answers: string[],
+  token: string
+): Promise<Record<string, unknown>> {
+  return request<Record<string, unknown>>(
+    `/recommendations/next-question/${encodeURIComponent(caseId)}/answer`,
+    {
+      method: "POST",
+      body: JSON.stringify({ question_id: questionId, answer: answers }),
+    },
+    token
+  );
+}
+
 export function listRecommendationsByCase(
   caseId: string,
   token: string
 ): Promise<RecommendationDTO[]> {
   return request<RecommendationDTO[]>(
     `/recommendations/case/${caseId}`,
+    {},
+    token
+  );
+}
+
+/** Read-only structured output for the customer's current consultation. */
+export function getConsultationOutput(
+  caseId: string,
+  token: string
+): Promise<ConsultationOutputDTO> {
+  return request<ConsultationOutputDTO>(
+    `/recommendations/case/${encodeURIComponent(caseId)}/consultation-output`,
+    {},
+    token
+  );
+}
+
+/** Read-only explainability for one P01-P61 ProductProblemLink problem scope. */
+export function getExplainableSuitability(
+  caseId: string,
+  problemId: string,
+  token: string
+): Promise<ExplainableSuitabilityDTO> {
+  return request<ExplainableSuitabilityDTO>(
+    `/recommendations/case/${encodeURIComponent(caseId)}/suitability/${encodeURIComponent(problemId)}`,
     {},
     token
   );
@@ -183,6 +271,16 @@ export function getProductEvidence(
   token: string
 ): Promise<EvidenceDTO[]> {
   return request<EvidenceDTO[]>(`/evidence/?product_id=${encodeURIComponent(productId)}`, {}, token);
+}
+
+/** Read the existing QA-eligible ProductKnowledge projection. Read-only. */
+export function getProductKnowledge(productId: string, token: string): Promise<ProductKnowledgeDTO> {
+  return request<ProductKnowledgeDTO>(`/evidence/knowledge/${encodeURIComponent(productId)}`, {}, token);
+}
+
+/** Server-evaluated, product-scoped PK completeness report. Read-only. */
+export function getProductKnowledgeCompleteness(productId: string, token: string): Promise<ProductKnowledgeCompletenessDTO> {
+  return request<ProductKnowledgeCompletenessDTO>(`/evidence/knowledge/${encodeURIComponent(productId)}/completeness`, {}, token);
 }
 
 /** Create source-traceable research assertions; they remain PENDING/UNKNOWN until reviewed. */
@@ -375,10 +473,6 @@ export function approveProduct(productId: string, token: string): Promise<Produc
   return request<ProductDTO>(`/products/${encodeURIComponent(productId)}/approve`, { method: "POST" }, token);
 }
 
-export function activateProduct(productId: string, token: string): Promise<ProductDTO> {
-  return request<ProductDTO>(`/products/${encodeURIComponent(productId)}/activate`, { method: "POST" }, token);
-}
-
 export function rejectProduct(productId: string, reason: string, token: string): Promise<ProductDTO> {
   return request<ProductDTO>(`/products/${encodeURIComponent(productId)}/reject`, {
     method: "POST",
@@ -543,5 +637,30 @@ export function getStockMovements(
     `/inventory/movements${suffix ? `?${suffix}` : ""}`,
     {},
     adminToken
+  );
+}
+
+
+/** Internal, read-only, synthetic-only Hair specialist preview. */
+export function previewHairSpecialist(
+  body: HairSpecialistPreviewRequest,
+  adminToken: string,
+): Promise<HairSpecialistPreviewResponse> {
+  return request<HairSpecialistPreviewResponse>(
+    "/hair/specialist-preview",
+    { method: "POST", body: JSON.stringify(body) },
+    adminToken,
+  );
+}
+
+/** Stateless synthetic-only dialogue transition. */
+export function runHairDialogueTurn(
+  body: HairDialogueTurnRequest,
+  internalToken: string,
+): Promise<HairDialogueTurnResponse> {
+  return request<HairDialogueTurnResponse>(
+    "/hair/dialogue/turn",
+    { method: "POST", body: JSON.stringify(body) },
+    internalToken,
   );
 }
