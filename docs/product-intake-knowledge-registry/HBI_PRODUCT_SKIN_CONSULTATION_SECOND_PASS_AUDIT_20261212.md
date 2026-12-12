@@ -400,3 +400,16 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 - **PR #669 / SHA `0fdb2d1948b7b8edf148dc96b9b9937861df5ea0`:** HBI CI SUCCESS و Auto Tasks SUCCESS، اما Pilot Browser Proof **FAILURE**؛ 12 تست موفق و 16 تست ناموفق، شامل Homepage navigation/customer isolation، Product Intake، Skin Encyclopedia و Skin Problem Bank. این شکست‌ها متعلق به branch mixed-scope و SHA آن هستند؛ نباید به‌عنوان وضعیت Master تعبیر شوند، اما خطر Merge کل branch را تأیید می‌کنند.
 
 **نتیجه اصلاح‌شده:** #680 تنها مسیر محدود با exact-head CI و Browser موفق است، اما هنوز rebase/merge نشده؛ #685 ناقص و browser-failing است؛ #669 mixed-scope و browser-failing است. هیچ‌کدام را به‌جای Master یا مجوز Merge فرض نکنید.
+
+
+### 10.7 Lifecycle gate discovered in PR #599 — Product approval is not stock receipt
+
+PR #599 is MERGED and its implementation is part of Master:
+- Product DRAFT creation with zero-quantity Inventory is permitted as a working record; it is not sellable and not a consultation candidate.
+- QA_REVIEW + PO APPROVE transitions directly to ACTIVE; a separate manual Activate action/endpoint was removed.
+- Stock-In rejects any Product not ACTIVE.
+- PR #322 separately gates candidate admission on sellable quantity (available minus reserved).
+- ACTIVE and sellable stock are commercial/lifecycle eligibility gates only. They do not prove ProductKnowledge completeness, Evidence QA, ProductProblemLink SUPPORTED, clinical suitability, or Recommendation eligibility.
+- The full target in PR #598 is still Draft/unmerged; PR #599 implements only the lifecycle/Stock-In portion, not the whole dossier-first target.
+
+This source closes an important gap in the previous source inventory: the product-to-consultation path has lifecycle and stock admission gates in addition to ProductKnowledge, Evidence and ProductProblemLink gates.
