@@ -425,3 +425,12 @@ A further cross-check of PR #571 and PR #582 exposes a limitation directly relev
 - PR #678 made market metadata non-authoritative for decision gating, but that does not make variant/formula/package-version distinctions irrelevant.
 
 Therefore a product/problem assertion cannot be treated as evidence-supported for a current variant solely because an Evidence row exists for the same Product ID. Exact version applicability must be known or remain UNKNOWN/blocked under current policy.
+
+
+### 10.9 Issue #585 / PR #589 — bulk identity intake is not consultation completion
+
+- Issue #585 is CLOSED and explicitly clarifies that 100–500 rows is a future scalability requirement, not an instruction to import 100–500 products now.
+- PR #589 is MERGED: operator-run resumable Skin-only Product identity intake through existing APIs, with DuplicateCheck, snapshot-bound human decisions, dry-run, per-row checkpointing, and fail-closed UNKNOWN_OUTCOME recovery.
+- It creates only Product DRAFT/PENDING/NEEDS_REVIEW with zero-stock anchor; it does not import Evidence, approve ProductKnowledge, perform QA, activate, create recommendation eligibility, Stock-In or change stock quantity.
+- Issue #585 explicitly says this utility does not complete or replace the seven-product Product Intake → Research/Evidence → ProductKnowledge → Skin Consultation path; governing mission remains #283.
+- Use #589 only as an existing authorized utility; it is not a second Homepage intake system and not Product↔Problem mapping.
