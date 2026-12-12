@@ -13,10 +13,10 @@
 
 ## 1. قاعده مرجعیت
 
-از زمان پذیرش این سند:
+از زمان پذیرش این سند، برای جلوگیری از تعارض مرجعیت: #403 مرجع بالادستی برنامه و ترتیب فازها، #406 مرجع roadmap تخصصی Product Knowledge، #276 مرجع راهبردی Skin Intake، و #283 tracker عملیاتی Intake/G8 باقی می‌مانند. #683 نقش registry و reconciliation cross-domain را دارد. سپس:
 
 1. برای دامنه یکپارچه Product Gallery ↔ Skin Problem Bank ↔ Consultation، ابتدا به **Issue #683 و همین سند** مراجعه کنید.
-2. Issue/PRهای قدیمی، تاریخچه، مدرک تصمیم، سابقه پیاده‌سازی یا پیشنهاد باز هستند؛ به‌تنهایی مرجع اجرایی روز نیستند.
+2. Issue/PRها فقط مطابق disposition صریح همین سند نقش می‌گیرند؛ برخی منابع قدیمی صرفاً provenance هستند، اما #403 همچنان مرجع بالادستی برنامه و ترتیب فازها و #406 مرجع جاری roadmap تخصصی Product Characteristics & Capabilities باقی می‌مانند.
 3. فایل‌های canonical دامنه‌ای (قرارداد Intake، Map و Working Records بانک مشکلات، کد و تست‌های Master) همچنان منبع داده/قرارداد تخصصی خود هستند. این سند جایگزین محتوای آن‌ها یا بانک‌های موجود نمی‌شود؛ نقش و تقدم آن‌ها را مشخص می‌کند.
 4. هیچ قابلیت branch-only یا unmerged را قابلیت Master تلقی نکنید.
 5. وضعیت‌ها را تفکیک کنید: **DESIGNED ≠ IMPLEMENTED IN MASTER ≠ TESTED ON EXACT HEAD ≠ OPERATIONALLY VERIFIED ≠ PO ACCEPTED**.
@@ -132,8 +132,8 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #293 | REC-V1 و comments قدیمی Problem Bank | بخش Problem Bank آن historical است؛ محتوای یکتا فقط به‌عنوان provenance |
 | #294 | Skin Discovery Foundation | Historical discovery charter؛ latest recorded gate: 0 verified customer-language sources; corpus creation BLOCKED / NOT AUTHORIZED; absence in repo is not proof of absence externally |
 | #396 | Source audit/retirement tracker | قواعد provenance و controlled retirement حفظ شوند |
-| #403 | Unified three-domain roadmap | از نظر cross-domain authority با Issue #683 و این سند جایگزین می‌شود |
-| #406 | Product Characteristics & Capabilities roadmap | منبع تخصصی تاریخی و provenance تصمیم‌های Product Knowledge؛ front door یکپارچه از #683 است |
+| #403 | Unified three-domain roadmap | مرجع بالادستی برنامه و ترتیب فازها باقی می‌ماند؛ #683 فقط registry و reconciliation cross-domain است و آن را supersede نمی‌کند |
+| #406 | Product Characteristics & Capabilities roadmap | مرجع جاری نقشه‌راه تخصصی تیم Product Characteristics & Capabilities؛ #683 فقط ثبت و تطبیق cross-domain را انجام می‌دهد و جایگزین آن نیست |
 | #398 | Product registration/barcode | مرجع تخصصی همان قابلیت؛ از ساخت مسیر موازی پرهیز شود |
 | #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ مستقل از ProductKnowledge/Problem mapping |
 | #410 | Red-team stale-source audit | provenance قواعد navigation و authority |
