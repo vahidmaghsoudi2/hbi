@@ -389,3 +389,14 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 6. Product dossier، Encyclopedia read-only، Intake UI skeleton و P1c test-only Evidence submit چهار قابلیت متفاوت‌اند؛ هیچ‌کدام جای دیگری را پر نمی‌کند.
 
 **Disposition دور چهارم:** SOURCE AUDIT COMPLETE FOR THE ABOVE PR LINEAGE; no code, schema, DB, product, ProductKnowledge, Evidence, QA, Inventory, Recommendation, lifecycle, merge, or deployment action performed.
+
+
+### 10.6 Exact-head test read-back — اصلاح وضعیت #680/#685/#669
+
+نتایج GitHub Actions برای SHAهای دقیق branchها نیز خوانده شد؛ متن بدنه PR به‌تنهایی مبنا قرار نگرفت:
+
+- **PR #680 / SHA `e9d55c46738503ebe7015267ffbba1858222dc2b`:** HBI CI SUCCESS، Auto Tasks SUCCESS، Pilot Browser Proof SUCCESS. این نتیجه دقیقاً برای همان SHA است؛ branch فعلی همچنان 4 ahead / 1 behind است و نتیجه به SHA بعد از rebase منتقل نمی‌شود.
+- **PR #685 / SHA `873057c9d267743a965b0fbe7796efc9b7c290af`:** HBI CI SUCCESS، اما Pilot Browser Proof **FAILURE**. 25 تست موفق و 4 تست ناموفق. یکی از خطاهای روشن، نبود heading «ویرایش محصول» پس از کلیک ویرایش است؛ بدنه PR خودش نیز ناقص بودن ProductIntakePanel را اعلام می‌کند. بنابراین CI سبز آن را قابل Merge نمی‌کند.
+- **PR #669 / SHA `0fdb2d1948b7b8edf148dc96b9b9937861df5ea0`:** HBI CI SUCCESS و Auto Tasks SUCCESS، اما Pilot Browser Proof **FAILURE**؛ 12 تست موفق و 16 تست ناموفق، شامل Homepage navigation/customer isolation، Product Intake، Skin Encyclopedia و Skin Problem Bank. این شکست‌ها متعلق به branch mixed-scope و SHA آن هستند؛ نباید به‌عنوان وضعیت Master تعبیر شوند، اما خطر Merge کل branch را تأیید می‌کنند.
+
+**نتیجه اصلاح‌شده:** #680 تنها مسیر محدود با exact-head CI و Browser موفق است، اما هنوز rebase/merge نشده؛ #685 ناقص و browser-failing است؛ #669 mixed-scope و browser-failing است. هیچ‌کدام را به‌جای Master یا مجوز Merge فرض نکنید.
