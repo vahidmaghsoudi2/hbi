@@ -290,3 +290,41 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - #266 قرارداد workflow طراحی شده، اما implementation authorization ندارد؛ seller role، explicit decision surface و unified persistent Case audit timeline از شکاف‌های گزارش‌شده‌اند.
 - OutcomeAssessment اثبات نتیجه واقعی محصول نیست؛ همچنان باید به‌عنوان داده گزارش‌شده/مشاهده‌شده با provenance حفظ شود.
 - هیچ‌یک از این مرجع‌ها مجوز تغییر scoring، recommendation eligibility، stock, sale یا automation نیستند.
+
+
+## 12. Smart Product Intake و V1.1 — مرجع زنده و وضعیت شاخه‌های مرتبط
+
+### 12.1 مرجع مرکزی اختصاصی Intake
+- **PR #677** مرجع مرکزی زنده Smart Product Intake است: `docs/homepage/product-management/SMART_PRODUCT_INTAKE/README.md`. این PR عمداً Draft و unmerged می‌ماند و دستور PO آن است که مراحل بعدی در همان سند/همان PR ثبت شوند؛ PR/Issue جداگانه برای هر مرحله ساخته نشود.
+- دامنه اولویت‌دار آن SKIN و HAIR COLOR است؛ لاین‌های HAIR غیررنگ، BEAUTY، TOOLS و OTHER فعلاً skeleton-only هستند.
+- PR #684 نباید محتوای آن را کپی یا جایگزین کند؛ PR #684 فقط registry/reconciliation بین Product Intake، Problem Bank و Consultation است.
+- Compare فعلی PR #677 با Master: 25 ahead / 1 behind، diverged؛ baseline متن سند 73c315 قدیمی است و هنگام ادامه همان PR باید تازه شود. Merge همچنان ممنوع است.
+
+### 12.2 no-guess identity defaults — مسیرها را یکی نکنید
+| PR | وضعیت فعلی | Disposition |
+|---|---|---|
+| #680 | OPEN/DRAFT/UNMERGED؛ 4 ahead / 1 behind؛ exact-head `e9d55c46738503ebe7015267ffbba1858222dc2b` تست‌های CI/Browser موفق | کاندیدای محدود برای nullable variant/size؛ باید با Master فعلی reconcile و exact-head checks دوباره اجرا شود؛ Merge نیازمند مجوز جداگانه است |
+| #685 | OPEN/DRAFT؛ 8 ahead / 0 behind؛ فایل ProductIntakePanel طبق بدنه PR ناقص/truncated است | proposal تکراری/ناقص؛ Merge یا transplant کد ممنوع؛ اسناد یکتا فقط پس از تطبیق با #677/#680 حفظ شوند |
+| #669 | OPEN/DRAFT؛ 40 ahead / 26 behind؛ mixed-scope و 17 فایل | wholesale merge/cherry-pick ممنوع؛ حاوی Homepage، Sales/Customer، Purchase/FX، Launcher، Intake و taxonomy؛ فقط کار یکتای هر حوزه پس از بررسی جداگانه قابل استخراج است |
+
+**قاعده:** در PR #680 preset صریح SKIN1004 با 50 ml حفظ می‌شود؛ حذف default عمومی نباید داده مستند محصول خاص را پاک کند. هیچ صفر، variant یا unit پیش‌فرضی برای هویت نامعلوم جایگزین نشود.
+
+### 12.3 Homepage و PRهای مرتبط
+- PR #674 در 2026-12-10 واقعاً MERGED شده؛ merge commit `73c31587dd9fd6559b8180a0b7832330f494513a`. HP-06 داشبورد اکنون در Master است.
+- `docs/HOMEPAGE_COMPLETION_LEDGER.md` در Master هنوز وضعیت «merge pending» برای HP-06 را نشان می‌دهد؛ این status stale است و باید در مسیر Homepage به‌روزرسانی شود، نه با سند موازی در این PR.
+- HP-05 در PR #596 به معنی حذف دکمه logout مدیر است؛ HP-05 در PR #395 به معنی Sales customer-search state isolation است. این دو شناسه collision دارند و نباید فقط با شماره HP به هم ارجاع داده شوند.
+- PR #395 همچنان OPEN/DRAFT/UNMERGED و 25 ahead / 352 behind است؛ Homepage SSOT آن branch-only است.
+- PR #598 Stage 3 target documentation هنوز OPEN/DRAFT/UNMERGED و 20 ahead / 85 behind است؛ target dossier-first است، نه runtime.
+- PR #602 MERGED فقط IA/navigation را تغییر داده و full dossier UI را خارج از scope اعلام کرده است.
+- PR #647 CLOSED/UNMERGED و 42 ahead / 85 behind است؛ Product Dossier UI آن Master behavior نیست.
+
+### 12.4 Skin intake UI و Encyclopedia — تفکیک قابلیت‌ها
+- PR #455 MERGED: selector و UI skeleton نه template پوست در ProductIntakePanel؛ انتخاب template local-only است و template field به API/persistence ارسال نمی‌شود؛ boxها disabled هستند.
+- PR #456–#464 MERGED: اسناد field contract برای 9 template؛ اسناد به‌تنهایی runtime save نیستند.
+- PR #466 CLOSED/UNMERGED: mapping مستندات box→form؛ نه قابلیت اجرایی مستقل.
+- PR #468 CLOSED/UNMERGED و توسط #469 superseded.
+- PR #469 MERGED: P1c Evidence boxes فقط برای `TEST-P1C-001` موجود و SKIN؛ فقط فیلدهای matrix-OK و source-bound؛ no product create/QA/activation. Live POST/read-back عمومی برای محصولات واقعی اثبات نشده است.
+- PR #474 MERGED: read-only Skin Product Encyclopedia detail؛ نمایش Product identity، Evidence و ProductKnowledge؛ با Product Dossier عملیاتی یکی نیست.
+- PR #478/#537 نیز مرز Evidence draft و read-only GET را حفظ می‌کنند؛ GET نباید ProductKnowledge row ایجاد کند.
+
+**نتیجه:** Skin template UI skeleton، P1c test-only Evidence submit، read-only Encyclopedia، و Product Dossier target چهار سطح جدا هستند. هیچ‌کدام را به‌عنوان قابلیت یکپارچه و کامل دیگر معرفی نکنید.
