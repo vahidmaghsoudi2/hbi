@@ -164,7 +164,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - #471، #478، #537، #571، #582: نمایش/اتصال Evidence، read-only Encyclopedia، ProductKnowledge gap disclosures و Acceptance Reports؛ همگی در Master، با مرزهای فوق.
 - #589: bulk intake runner؛ قابلیت اپراتوری مستقل، نه جایگزین مسیر Homepage.
 - PR #395: Homepage single-source ledger + HP-05؛ هنوز OPEN/DRAFT/UNMERGED و compare فعلی 25 ahead / 352 behind، diverged؛ مستندات branch-only را مرجع Master تلقی نکنید.
-- PR #431: UI اتصال exact-GTIN lookup؛ OPEN/UNMERGED، 11 ahead / 354 behind، diverged؛ CI/browser ثبت‌شده برای head قدیمی است.
+- PR #431: UI اتصال exact-GTIN lookup؛ OPEN/UNMERGED، 11 ahead / 354 behind، diverged؛ HBI CI، Auto Tasks و Browser Proof روی HEAD فعلی fbb4c912 موفق‌اند، اما شاخه 11 ahead / 354 behind و diverged است.
 - PR #647: Product Dossier Stage 4 UI؛ CLOSED/UNMERGED، 42 ahead / 85 behind، diverged؛ تست‌های mock-based آن runtime dossier را ثابت نمی‌کنند.
 - PR #429: backend exact-GTIN lookup؛ MERGED و موجود در Master.
 - PR #387: same-source evidence ambiguity classification؛ MERGED و موجود در Master، بدون پاک کردن conflict.
