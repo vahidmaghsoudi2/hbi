@@ -114,7 +114,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #276 | Strategic Skin Product Intake baseline | Historical/strategic; نه وضعیت Runtime |
 | #283 | Product Intake/G8 operational tracker | فقط سابقه و tracker تخصصی Intake؛ G8 در تاریخچه BLOCKED/NOT VERIFIED بوده و این سند آن را تغییر نمی‌دهد |
 | #293 | REC-V1 و comments قدیمی Problem Bank | بخش Problem Bank آن historical است؛ محتوای یکتا فقط به‌عنوان provenance |
-| #294 | Skin Discovery Foundation | Historical discovery charter؛ customer-language gate مستقل |
+| #294 | Skin Discovery Foundation | Historical discovery charter؛ latest recorded gate: 0 verified customer-language sources; corpus creation BLOCKED / NOT AUTHORIZED; absence in repo is not proof of absence externally |
 | #396 | Source audit/retirement tracker | قواعد provenance و controlled retirement حفظ شوند |
 | #403 | Unified three-domain roadmap | از نظر cross-domain authority با Issue #683 و این سند جایگزین می‌شود |
 | #406 | Product Characteristics & Capabilities roadmap | منبع تخصصی تاریخی و provenance تصمیم‌های Product Knowledge؛ front door یکپارچه از #683 است |
@@ -170,6 +170,14 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #608 | OPEN/DRAFT؛ 8 ahead / 85 behind؛ diverged | مستندات Encyclopedia و ProductKnowledge؛ تصمیم PO در #406 معتبر است، اما PR هنوز در Master نیست. |
 | #680 | OPEN/DRAFT؛ 4 ahead / 1 behind؛ diverged؛ exact-head checks SUCCESS | اصلاح nullable identity defaults در Product Intake؛ قبل از Merge باید با یک commit جدید Master reconcile شود؛ قابلیت هنوز در Master فعلی قطعی نیست. |
 | #661 | OPEN/UNMERGED | نسخه #662 جایگزین شده؛ فقط provenance تاریخی. |
+| #295 | OPEN/DRAFT؛ 1 ahead / 481 behind؛ based on old master | Phase 2 Customer Language criteria; provenance only. Issue #294 آخرین گیت را صفر منبع تأییدشده و corpus creation را BLOCKED/NOT AUTHORIZED ثبت کرده؛ این PR منبع واقعی مشتری یا مجوز جمع‌آوری نیست. |
+| #304 / #307 | OPEN/DRAFT؛ به‌ترتیب 2/1 ahead و هر دو 481 behind | Working drafts قدیمی S04 و S06؛ NOT BASELINE و نه پذیرش Problem/Need؛ از مسیر فعال خارج، فقط provenance. |
+| #405 | OPEN؛ 2 ahead / 378 behind؛ diverged/dirty | اصلاح مستندات قدیمی ROADMAP_THREE_DOMAINS؛ با #683 و این سند جایگزین می‌شود. |
+| #412 | OPEN/DRAFT؛ 6 ahead / 376 behind | Dry-skin evidence packet؛ DRAFT / NOT ACCEPTED؛ مدرک پذیرفته‌شده یا P01/P02 Need eligibility نیست. |
+| #416 | OPEN/DRAFT؛ 9 ahead / 366 behind؛ diverged/dirty | S01 evidence/intake proposal؛ شواهد و contract proposal برای بازبینی انسانی؛ نه مجوز اجرا یا پذیرش. |
+| #473 | OPEN/DRAFT؛ 12 ahead / 319 behind | Status index S04–S10؛ گزارش ساختاری تاریخی، نه تأیید پزشکی/مشاوره. |
+| #520 | OPEN؛ 13 ahead / 196 behind | Roadmap v3.4 با 76 activity؛ شاخه قدیمی و وضعیت‌های زمان‌دار؛ برای cross-domain authority از #683 پیروی شود. |
+| #521 | OPEN؛ 2 ahead / 196 behind | Skin selector UI filter؛ جایگزین #476 اعلام شده اما شاخه stale و unmerged است؛ Runtime capability در Master فقط از کد فعلی اثبات شود. |
 
 **بررسی دقیق branch-only در PR #670:** در `ProblemNeedMappingService` دو allowlist `EVIDENCE_PACKET_READY_REFERENCES` و `PO_ACCEPTANCE_READY_PROBLEM_IDS` عمداً خالی‌اند؛ بنابراین هیچ P-code به‌طور پیش‌فرض برای proposal یا PO acceptance آماده نیست. سرویس فقط exact immutable packet reference ثبت‌شده برای همان P-code را می‌پذیرد، P01/P02 را برای PO acceptance مسدود می‌کند و separation of duties را با actor ID اعمال می‌کند. این‌ها طراحی fail-closed در branch هستند، نه قابلیت Master. صف پژوهشی/worksheet مربوط به P03/P05/P07/P15 یا desk research به‌تنهایی packet مستقلِ تکمیل و پذیرفته‌شده محسوب نمی‌شوند؛ هیچ P-code را از روی نام فایل یا یادداشت پژوهشی ready اعلام نکنید.
 
