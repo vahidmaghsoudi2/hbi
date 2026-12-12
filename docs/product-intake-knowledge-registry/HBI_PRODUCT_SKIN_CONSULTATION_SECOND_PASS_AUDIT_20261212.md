@@ -581,3 +581,12 @@ A further GitHub inventory check found a newer, explicit Product Owner workspace
 - **PR #411** seven-product research continuity ledger is OPEN/UNMERGED, 5 ahead / 196 behind, diverged; preserve as history only.
 - **PR #608** documentation alignment for the Approved Encyclopedia decision is OPEN/DRAFT/UNMERGED, 8 ahead / 85 behind, diverged. HBI CI passes; Pilot Browser Proof fails. The PO decision #406 comment 6989651765 is binding regardless of this unmerged documentation branch.
 - Do not merge/replay these branches wholesale. The six-product acceptance path and source-of-truth language must be reconciled under #406/#283 before local snapshot or runtime actions.
+
+
+### 9.12 P7 Anua scope exception and ProductKnowledge claim-reference mapping
+
+- Issue #406 execution update 2026-12-09 explicitly keeps P7 Anua in active consultation scope under current conditions. Preserve existing Evidence rows and QA/conflict states; do not reopen the earlier representation discussion or perform cleanup. This is a PO scope decision, not a bypass of runtime ACTIVE/identity/QA/stock gates and not authorization to mutate Evidence.
+- The same #406 update states ProductKnowledge.evidence_refs stores claim_id values. Correct read-back path is Evidence ID → claim_id → ProductKnowledge reference; do not compare Evidence IDs alone.
+- Current completeness reporter evaluates only five fields: ingredients, known_use_cases, usage_instructions, contraindications and evidence_refs. It does not certify every ProductKnowledge field, all Evidence rows or consultation readiness.
+- PR #594 P5 ISDIN now uses the current Mexico manufacturer page: 22% visible spot-intensity reduction and a 30-subject evaluation (ages 35–65, 84 days). Previous 31-subject / 15%-area wording is not present on the current page and is superseded. These are still MANUFACTURER_CLAIM / UNVERIFIED, not independent evidence.
+- PR #594 P1 COSRX PO reference is 200 ml; its manifest still says 150 ml while its contract test expects 200 ml. Physical package/GTIN/formula match remains UNKNOWN until the actual unit is checked.
