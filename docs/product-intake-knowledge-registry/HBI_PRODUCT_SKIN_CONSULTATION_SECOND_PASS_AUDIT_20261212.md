@@ -535,3 +535,17 @@ PR #489 is MERGED and fixes navigation to Encyclopedia → Skin Knowledge → Pr
 - live ProductProblemLink relationship rendering is outside that PR's scope.
 
 Therefore the Homepage having separate Product Features and Skin Problems destinations is navigation only. It does not prove a live product↔problem relationship view/editor. PR #471 product characteristics detail, #493/#509 read-only Problem Bank and #489 navigation are separate surfaces, not one completed link-management workflow.
+
+
+### 9.9 Living Smart Product Intake workspace — #677 and no-guess branch #685
+
+A further GitHub inventory check found a newer, explicit Product Owner workspace that was not in the earlier source list:
+
+- **PR #677 — «ورود هوشمند محصولات — مرجع مرکزی استانداردسازی»** is OPEN/DRAFT/UNMERGED by explicit PO instruction. Its only PR diff is two documentation files: the new 94 KB living guide at `docs/homepage/product-management/SMART_PRODUCT_INTAKE/README.md` and one link in the existing Product Management README. It is the central working document for SKIN and HAIR COLOR intake, with other lines only at skeleton stage. It explicitly requires all future Intake-specific findings to be appended to this same guide/PR; do not create another Intake workspace or duplicate its field matrices. Current HEAD `f56bea6e5e8c72361c14c31bafeb2f8f0cccf07c` is 25 ahead / 1 behind Master; its HBI CI and Browser Proof passed, but the PO explicitly says keep Draft and do not merge.
+- PR #677 section 40.2 confirms a real current-Master identity defect: generic new drafts default to `variant=clear`, `size_value=50`, `size_unit=ml`; edit hydration also converts null/absent values to `clear / 50 ml`; create/update send the default values. These are not facts about an arbitrary product. Backend ProductCreate and frontend request contracts already permit nullable identity values, so this is not evidence that a new schema/API is required.
+- The guide records a product-specific exception: the existing SKIN1004 preset has a sourced 50 ml value and must not be erased by removing generic defaults.
+- **PR #685** is the no-guess patch proposal, OPEN/DRAFT/UNMERGED. Its current patch changes unknown size from 50 ml to numeric `0` and blank unit; save() still sends `size_value: draft.size_value` and substitutes `"ml"` for a blank unit. Thus zero/blank are still sent as a fabricated size/unit, not NULL/omission. It also removes the SKIN1004 50 ml preset, contrary to #677's explicit preservation rule. Its brand parser still falls back to the first capitalized Latin token when no explicit brand marker exists. These are semantic defects in the candidate patch even though exact-head CI and Browser workflows report success. Do not merge or transplant #685 as-is.
+- #685 current HEAD `fbd2175284c3db647f4d71f1299af2cdf6aee984`, 9 ahead / 0 behind; exact-head CI and Browser succeeded. Green tests do not resolve the data-contract defects above.
+- The current authorized workstream is #677; #685 is a bounded implementation candidate only. PR #684 remains a cross-domain registry and must only point to #677, not duplicate its intake specification or continue its implementation.
+
+**Required next step for the Intake workstream:** continue in PR #677's existing guide. Reconcile the no-guess implementation proposal with nullable ProductCreate/ProductUpdate semantics, preserve the known SKIN1004 preset, prove duplicate-fingerprint behavior for NULL/blank values, and require explicit PO authorization before any runtime code change. This audit made no such code change.
