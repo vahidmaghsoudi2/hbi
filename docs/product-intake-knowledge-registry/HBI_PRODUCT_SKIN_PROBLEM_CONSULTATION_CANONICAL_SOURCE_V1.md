@@ -429,3 +429,11 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - PR #411 (seven-product research continuity ledger) is OPEN/UNMERGED, 5 ahead / 196 behind and diverged; preserve as history only, not current product scope.
 - PR #608 (Encyclopedia-primary source-of-truth documentation alignment) is OPEN/DRAFT/UNMERGED, 8 ahead / 85 behind and diverged; HBI CI passed, Browser Proof failed. PO decision #406 comment 6989651765 remains binding even though #608's documentation branch is not Master.
 - These branches must not be merged/replayed wholesale. Reconcile the six-product acceptance path and source-of-truth language under #406/#283 before any implementation or local snapshot action.
+
+
+### 4.9 ProductKnowledge read-back contract: claim_id, not Evidence ID; limited completeness fields
+- Issue #406 execution update (2026-12-09) states ProductKnowledge.evidence_refs stores claim_id values. Any reconciliation must follow Evidence ID → claim_id → ProductKnowledge reference; comparing Evidence IDs alone is insufficient.
+- The current completeness reporter evaluates only five fields: ingredients, known_use_cases, usage_instructions, contraindications and evidence_refs. It does not certify every ProductKnowledge field, all Evidence rows, or consultation readiness.
+- A successful completeness report is therefore a limited structural check, not independent evidence QA or proof of product/problem suitability.
+- PR #594's current P5 ISDIN claim capture is updated to the current Mexico manufacturer page: 22% reduction in visible spot intensity and a 30-subject evaluation (ages 35–65, 84 days). The previous 31-subject / 15%-area wording is not present on the current page and is superseded; all current figures remain MANUFACTURER_CLAIM / UNVERIFIED, not independent evidence.
+- PR #594 P1 COSRX reference is 200 ml by PO decision #406; its manifest still says 150 ml, while the test expects 200 ml. Keep the PO reference distinct from physical package/GTIN verification and do not promote the manifest as accepted until corrected.
