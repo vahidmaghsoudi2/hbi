@@ -1,4 +1,6 @@
 from typing import Optional, Any, Dict, List
+import json
+import uuid
 from collections import defaultdict
 import time
 from datetime import datetime
@@ -8,6 +10,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_db, get_current_customer_id
+from app.core.authorization import require_any_role
+from app.models.user_role import ROLE_EDITOR, ROLE_ADMIN
 from app.core.audit import audit_event
 from app.interface.facades import CustomerFacade
 from app.services.customer_service import CustomerService
@@ -112,6 +116,109 @@ def _customer_public(c) -> Dict[str, Any]:
         "concerns": getattr(c, "concerns", None),
         "skin_profile": getattr(c, "skin_profile", None),
     }
+
+
+class OperatorCustomerProfileRequest(BaseModel):
+    profile: Dict[str, Any] = Field(default_factory=dict)
+    reason: Optional[str] = None
+
+
+def _operator_profile_document(raw: Optional[str]) -> Dict[str, Any]:
+    if not raw:
+        return {"schema_version": 1, "current": {}, "history": []}
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        parsed = None
+    if isinstance(parsed, dict) and parsed.get("schema_version") == 1 and isinstance(parsed.get("history"), list):
+        parsed.setdefault("current", {})
+        return parsed
+    # Preserve pre-existing free-text observations instead of overwriting them.
+    return {
+        "schema_version": 1,
+        "current": {},
+        "history": [],
+        "legacy_observations": raw,
+    }
+
+
+@router.get("/operator-search")
+async def operator_search_customer(
+    mobile: str = Query(..., min_length=5),
+    family_name: str = Query(..., min_length=1),
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    """Internal operator lookup. Both mobile and family name must match."""
+    digits = "".join(ch for ch in mobile if ch.isdigit())
+    if len(digits) < 10:
+        raise HTTPException(status_code=422, detail="A valid mobile number is required")
+    svc = CustomerService(db)
+    customer = svc.find_by_mobile(mobile.strip())
+    if customer is None:
+        # Match digit-normalized mobile values for legacy formatting differences.
+        candidates = db.query(__import__("app.models.customer", fromlist=["Customer"]).Customer).all()
+        customer = next(
+            (c for c in candidates if "".join(ch for ch in (c.mobile or "") if ch.isdigit()) == digits),
+            None,
+        )
+    supplied_family = family_name.strip().casefold()
+    if customer is None or not customer.family_name or customer.family_name.strip().casefold() != supplied_family:
+        return {"found": False, "customer": None}
+    return {"found": True, "customer": _customer_public(customer)}
+
+
+@router.get("/operator/{target_customer_id}/profile")
+async def get_operator_customer_profile(
+    target_customer_id: str,
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    from app.models.customer import Customer
+    customer = db.get(Customer, target_customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    return {
+        "customer": _customer_public(customer),
+        "profile": _operator_profile_document(customer.observations),
+    }
+
+
+@router.put("/operator/{target_customer_id}/profile")
+async def save_operator_customer_profile(
+    target_customer_id: str,
+    data: OperatorCustomerProfileRequest,
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    from app.models.customer import Customer
+    customer = db.get(Customer, target_customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    operator_id = operator[0]
+    document = _operator_profile_document(customer.observations)
+    previous = document.get("current", {})
+    snapshot = {
+        "profile_version_id": "CP-" + uuid.uuid4().hex,
+        "saved_at": datetime.utcnow().isoformat() + "Z",
+        "actor_id": operator_id,
+        "reason": data.reason,
+        "profile": data.profile,
+    }
+    document["history"].append(snapshot)
+    document["current"] = data.profile
+    customer.observations = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+    db.add(customer)
+    db.commit()
+    audit_event(
+        "customer_profile_saved",
+        customer_id=operator_id,
+        path=f"/api/v1/customers/operator/{target_customer_id}/profile",
+        outcome="ok",
+        detail=snapshot["profile_version_id"],
+        extra={"target_customer_id": target_customer_id, "previous_profile_present": bool(previous)},
+    )
+    return {"customer_id": target_customer_id, "profile": document, "saved_version": snapshot["profile_version_id"]}
 
 
 def _looks_like_mobile(value: Optional[str]) -> bool:
