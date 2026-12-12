@@ -200,7 +200,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #523 | OPEN/UNMERGED؛ read-only snapshot exporter | ابزار پیشنهادی؛ اجرای محلی/DB از این سند اثبات نمی‌شود. |
 | #411 | OPEN/UNMERGED؛ یک فایل پژوهش continuity؛ 5 ahead / 196 behind؛ diverged | فقط provenance پژوهش هفت محصول؛ merge مستقیم روی شاخه stale ممنوع. |
 | #504 | OPEN tracker؛ 9 ahead / 205 behind؛ diverged/dirty | acceptance tracker هفت‌محصولی؛ کد قدیمی آن نباید re-merge شود؛ فقط گیت پذیرش/شواهد تاریخی. |
-| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged | manifest manufacturer/package جدیدتر؛ P1–P5/P7 assertions پیشنهادی و P6 با صفر assertion پشتیبانی‌شده حفظ شده است؛ این dossier retired نیست. |
+| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged | 25-assertion manifest پیشنهادی؛ P1–P5/P7 فعال و P6=0 assertion تاریخی؛ P6 از active scope بازنشسته است. آخرین exact-head HBI CI/Auto FAILED و Browser SUCCESS؛ manifest size با PO decision/test تعارض دارد. |
 | #608 | OPEN/DRAFT؛ 8 ahead / 85 behind؛ diverged | مستندات Encyclopedia و ProductKnowledge؛ تصمیم PO در #406 معتبر است، اما PR هنوز در Master نیست. |
 | #680 | OPEN/DRAFT؛ 4 ahead / 1 behind؛ diverged؛ exact-head checks SUCCESS | اصلاح nullable identity defaults در Product Intake؛ قبل از Merge باید با یک commit جدید Master reconcile شود؛ قابلیت هنوز در Master فعلی قطعی نیست. |
 | #661 | OPEN/UNMERGED | نسخه #662 جایگزین شده؛ فقط provenance تاریخی. |
@@ -403,3 +403,12 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - Issue #175 remains the current pointer for a complete Home Page 0→100 operational E2E, but its accepted report is pinned to an old Master SHA and empty local SQLite runtime. D1/D2 fixes were merged later; they do not prove a fresh full current-Master cross-flow. Current operational acceptance remains NOT PROVEN.
 - Issue #266 / G-O1 has a later reality audit and contract draft (comment #5836416697); it records missing seller role, unified decision entity, persistent unified Case audit timeline and seller-facing decision surface. It is design/provenance only and explicitly does not authorize implementation.
 - Issue #321 / merged PR #322 establishes sellable-stock candidate admission (available minus reserved). This is only a commercial admission gate, not suitability or evidence acceptance.
+
+
+### 12.8 Skin V1 active scope, P6 retirement and COSRX size conflict (PO source #406)
+- The controlling PO decision in Issue #406 comment 7562945071 sets active Skin V1 scope to six products: P1–P5 and P7. Clinique P6 is RETIRED from active gallery/catalog/consultation because it was sold and will not return.
+- P6 may retain only the minimum historical identity/audit trace. It is not an active ProductKnowledge completion target; do not continue its historical dossier or transfer replacement-product claims/formula. PR #594's P6=0 assertion row is historical only, not active.
+- The PO-directed branch `work/skin-v1-retired-catalog-20261209` is unmerged and has no CI; no production lifecycle/archive transition was performed. Therefore removal from active views is a target decision, not verified Master/runtime completion.
+- Issue #504 remains OPEN as a seven-product E2E acceptance tracker and must be reconciled to the six active products; it cannot be closed until a fresh read-only snapshot and isolated E2E acceptance are completed.
+- **COSRX size CONFLICT:** Issue #406 comment 7563677367 records PO-confirmed 200 ml reference size. PR #594's current manifest and body say 150 ml PO-confirmed, while its current test expects the 200 ml string. The exact-head test on PR #594 SHA `6b5840a1a2f2ef9153f7634a47a921e790a926ac` fails on this mismatch (1 failed, 1080 passed); HBI Auto Tasks also fails, Browser Proof succeeds. PR #594 is 21 ahead / 86 behind and diverged. Do not select or overwrite a size from inference; reconcile the manifest to the controlling PO decision and physical package/GTIN evidence before use.
+- PR #594 remains OPEN/DRAFT/UNMERGED and is the current 25-assertion manifest proposal, not accepted ProductKnowledge/Evidence and not live read-back. Its P6 zero-assertion row is compatible only as historical trace.
