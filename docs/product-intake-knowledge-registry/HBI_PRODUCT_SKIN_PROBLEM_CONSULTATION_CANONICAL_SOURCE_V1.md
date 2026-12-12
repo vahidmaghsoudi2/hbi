@@ -305,7 +305,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | PR | وضعیت فعلی | Disposition |
 |---|---|---|
 | #680 | OPEN/DRAFT/UNMERGED؛ 4 ahead / 1 behind؛ exact-head `e9d55c46738503ebe7015267ffbba1858222dc2b` تست‌های CI/Browser موفق | کاندیدای محدود برای nullable variant/size؛ exact-head HBI CI، Auto Tasks و Browser Proof روی SHA ثبت‌شده موفق‌اند؛ اما branch فعلی 4 ahead / 1 behind است و پس از reconcile/rebase باید exact-head checks دوباره اجرا شوند؛ Merge نیازمند مجوز جداگانه است |
-| #685 | OPEN/DRAFT؛ 8 ahead / 0 behind؛ فایل ProductIntakePanel طبق بدنه PR ناقص/truncated است | proposal تکراری/ناقص؛ HBI CI روی SHA ثبت‌شده موفق ولی Pilot Browser Proof با 4 failure / 25 pass ناموفق؛ Merge یا transplant کد ممنوع؛ اسناد یکتا فقط پس از تطبیق با #677/#680 حفظ شوند |
+| #685 | OPEN/DRAFT؛ 9 ahead / 0 behind؛ exact-head CI و Browser SUCCESS | کد از نظر معنا هنوز ناقص: size_value=0، blank unit در payload به ml تبدیل می‌شود، preset صریح SKIN1004 50 ml در فیلد حفظ نمی‌شود و brand fallback heuristic است؛ merge نکنید و مسیر محدود #680 را مبنا قرار دهید |
 | #669 | OPEN/DRAFT؛ 40 ahead / 26 behind؛ mixed-scope و 17 فایل | wholesale merge/cherry-pick ممنوع؛ حاوی Homepage، Sales/Customer، Purchase/FX، Launcher، Intake و taxonomy؛ Pilot Browser Proof در SHA ثبت‌شده 16 failure / 12 pass دارد؛ فقط کار یکتای هر حوزه پس از بررسی جداگانه قابل استخراج است |
 
 **قاعده:** در PR #680 preset صریح SKIN1004 با 50 ml حفظ می‌شود؛ حذف default عمومی نباید داده مستند محصول خاص را پاک کند. هیچ صفر، variant یا unit پیش‌فرضی برای هویت نامعلوم جایگزین نشود.
@@ -412,3 +412,12 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - Issue #504 remains OPEN as a seven-product E2E acceptance tracker and must be reconciled to the six active products; it cannot be closed until a fresh read-only snapshot and isolated E2E acceptance are completed.
 - **COSRX size CONFLICT:** Issue #406 comment 7563677367 records PO-confirmed 200 ml reference size. PR #594's current manifest and body say 150 ml PO-confirmed, while its current test expects the 200 ml string. The exact-head test on PR #594 SHA `6b5840a1a2f2ef9153f7634a47a921e790a926ac` fails on this mismatch (1 failed, 1080 passed); HBI Auto Tasks also fails, Browser Proof succeeds. PR #594 is 21 ahead / 86 behind and diverged. Do not select or overwrite a size from inference; reconcile the manifest to the controlling PO decision and physical package/GTIN evidence before use.
 - PR #594 remains OPEN/DRAFT/UNMERGED and is the current 25-assertion manifest proposal, not accepted ProductKnowledge/Evidence and not live read-back. Its P6 zero-assertion row is compatible only as historical trace.
+
+
+## Current PO scope correction — P6 retirement and COSRX size mismatch
+
+- Issue #406 comment 7562945071 is the controlling PO decision: active Skin V1 = P1–P5 and P7 (six products); Clinique P6 is RETIRED from active gallery/catalog/consultation. Retain only minimum historical/audit trace; no further P6 dossier completion or replacement-claim transfer.
+- PR #594 retains a P6 zero-assertion historical row; treat it as audit history only, never active product scope. The separate branch work/skin-v1-retired-catalog-20261209 is unmerged and no production archive transition was performed, so active-view removal is not runtime-verified.
+- PR #504 remains an open seven-product acceptance tracker; it must be reconciled to the six active IDs but remain open until fresh read-only snapshot and isolated E2E acceptance are completed.
+- COSRX P1 has a material size mismatch: #406 comment 7563677367 says PO-confirmed 200 ml reference size; PR #594 manifest and body say 150 ml; its exact-head test expects 200 ml and fails because the manifest says 150 ml. Mark size as CONFLICT pending PO/physical-package/GTIN reconciliation; do not write either value to Product Master from this audit.
+- PR #594 exact current head 6b5840a1a2f2ef9153f7634a47a921e790a926ac: 21 ahead / 86 behind; HBI CI and Auto Tasks FAILURE; Pilot Browser Proof SUCCESS. Failure: 1 manifest test failed (1080 passed) because expected 200 ml string is absent; the same failure appears in strict test/Auto Tasks. PR remains Draft/unmerged.
