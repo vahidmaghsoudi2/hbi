@@ -52,7 +52,7 @@
 - ثبت هویت/بارکد/کالای گالری: Issue #398 و قابلیت‌های جاری Product Intake.
 - خرید و انبار/Stock-In: Issue #402؛ مسیر تجاری مستقل و پس از وجود Product ID.
 - Product Intake taxonomy: `docs/homepage/product-management/SKIN_INTAKE_TEMPLATE_FORMS_V1.md`؛ ۹ دسته موجود. تصمیم PO قبلی: Serum قالب مستقل نیست و بر اساس کارکرد اصلی در یکی از دسته‌های موجود قرار می‌گیرد؛ serum فقط form/descriptor است.
-- Homepage product-management IA: PR #602 ادغام‌شده؛ فهرست کالاها نقطه ورود اصلی و پرونده محصول مسیر dossier است. این PR به‌تنهایی تکمیل UI یکپارچه یا ProductProblemLink UI را اثبات نمی‌کند.
+- Homepage product-management IA: PR #602 ادغام‌شده؛ فهرست کالاها نقطه ورود اصلی است و از آن اقدامات پرونده/ویرایش در IA پیش‌بینی شده‌اند. PR #602 صریحاً تکمیل full dossier UI یا ProductProblemLink UI را ادعا نمی‌کند؛ تلاش Stage 4 در PR #647 بسته و ادغام‌نشده مانده است.
 - Skin intake templates: PR #452 ادغام‌شده و سند ۹ template در Master؛ PR #449 نسخه قبلی است که بسته شد و ادغام نشد. مرجع جاری همان فایل template است، نه PR قدیمی.
 - PR #589 ادغام‌شده، ابزار bulk intake اپراتوری برای 100–500 ردیف از طریق API موجود است؛ این ابزار مسیر موازی Homepage نیست و نباید بدون WP/تصمیم مجزا جایگزین مسیر موردنظر گالری شود.
 - اطلاعات نامعلوم variant/size/unit نباید با پیش‌فرض ساختگی پر شود؛ PR #680 در تاریخ ممیزی Draft و unmerged است و فقط در صورت revalidation باید وضعیت آن به‌روز شود.
@@ -187,7 +187,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #523 | OPEN/UNMERGED؛ read-only snapshot exporter | ابزار پیشنهادی؛ اجرای محلی/DB از این سند اثبات نمی‌شود. |
 | #411 | OPEN/UNMERGED؛ یک فایل پژوهش continuity؛ 5 ahead / 196 behind؛ diverged | فقط provenance پژوهش هفت محصول؛ merge مستقیم روی شاخه stale ممنوع. |
 | #504 | OPEN tracker؛ 9 ahead / 205 behind؛ diverged/dirty | acceptance tracker هفت‌محصولی؛ کد قدیمی آن نباید re-merge شود؛ فقط گیت پذیرش/شواهد تاریخی. |
-| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged | manifest manufacturer/package با P1–P5/P7 active و P6 retired؛ باید با Master فعلی تطبیق داده شود پیش از هر مصرف جدید. |
+| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged | manifest manufacturer/package جدیدتر؛ P1–P5/P7 assertions پیشنهادی و P6 با صفر assertion پشتیبانی‌شده حفظ شده است؛ این dossier retired نیست. |
 | #608 | OPEN/DRAFT؛ 8 ahead / 85 behind؛ diverged | مستندات Encyclopedia و ProductKnowledge؛ تصمیم PO در #406 معتبر است، اما PR هنوز در Master نیست. |
 | #680 | OPEN/DRAFT؛ 4 ahead / 1 behind؛ diverged؛ exact-head checks SUCCESS | اصلاح nullable identity defaults در Product Intake؛ قبل از Merge باید با یک commit جدید Master reconcile شود؛ قابلیت هنوز در Master فعلی قطعی نیست. |
 | #661 | OPEN/UNMERGED | نسخه #662 جایگزین شده؛ فقط provenance تاریخی. |
