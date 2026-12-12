@@ -525,3 +525,13 @@ PR #599 MERGED و در Master است:
 | #406 / #594 / #504 / #650 | شش محصول فعال P1–P5/P7؛ P6 تاریخی/بازنشسته؛ manifest/tracker هفت‌محصولی نیازمند reconciliation |
 
 **Disposition دور سوم:** مستندات ممیزی تکمیل شد؛ هیچ کد، schema، API، DB، Product، Evidence، ProductKnowledge، QA، lifecycle، Inventory، Recommendation یا داده عملیاتی تغییر نکرده است. PRها merge نشده‌اند و هیچ وضعیت عملیاتی جدیدی تأیید نشده است.
+
+
+### 10.10 PR #489 — adjacent Homepage destinations do not implement Product↔Problem links
+
+PR #489 is MERGED and fixes navigation to Encyclopedia → Skin Knowledge → Product Features / Skin Problems. It explicitly states:
+- product-feature research and the P01–P61 Problem Bank remain separate sources;
+- ProductProblemLink is the sole relationship source; known_use_cases and skin_goals are not substitutes;
+- live ProductProblemLink relationship rendering is outside that PR's scope.
+
+Therefore the Homepage having separate Product Features and Skin Problems destinations is navigation only. It does not prove a live product↔problem relationship view/editor. PR #471 product characteristics detail, #493/#509 read-only Problem Bank and #489 navigation are separate surfaces, not one completed link-management workflow.
