@@ -421,3 +421,11 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - PR #504 remains an open seven-product acceptance tracker; it must be reconciled to the six active IDs but remain open until fresh read-only snapshot and isolated E2E acceptance are completed.
 - COSRX P1 has a material size mismatch: #406 comment 7563677367 says PO-confirmed 200 ml reference size; PR #594 manifest and body say 150 ml; its exact-head test expects 200 ml and fails because the manifest says 150 ml. Mark size as CONFLICT pending PO/physical-package/GTIN reconciliation; do not write either value to Product Master from this audit.
 - PR #594 exact current head 6b5840a1a2f2ef9153f7634a47a921e790a926ac: 21 ahead / 86 behind; HBI CI and Auto Tasks FAILURE; Pilot Browser Proof SUCCESS. Failure: 1 manifest test failed (1080 passed) because expected 200 ml string is absent; the same failure appears in strict test/Auto Tasks. PR remains Draft/unmerged.
+
+
+### 12.10 Six-product acceptance tooling and Encyclopedia alignment branches are not Master
+- PR #504 (seven-product E2E acceptance) is OPEN/UNMERGED, 9 ahead / 205 behind and diverged. Its exact-head CI/Auto/Browser checks are green on an old branch, but the tracker scope is stale against #406's six active products.
+- PR #523 (read-only seven-product snapshot exporter) is OPEN/UNMERGED, 13 ahead / 86 behind and diverged. HBI CI/Auto Tasks pass on its exact head, but Pilot Browser Proof fails. The exporter is not present in current Master; do not assume it is available locally or use its seven-product scope without reconciliation.
+- PR #411 (seven-product research continuity ledger) is OPEN/UNMERGED, 5 ahead / 196 behind and diverged; preserve as history only, not current product scope.
+- PR #608 (Encyclopedia-primary source-of-truth documentation alignment) is OPEN/DRAFT/UNMERGED, 8 ahead / 85 behind and diverged; HBI CI passed, Browser Proof failed. PO decision #406 comment 6989651765 remains binding even though #608's documentation branch is not Master.
+- These branches must not be merged/replayed wholesale. Reconcile the six-product acceptance path and source-of-truth language under #406/#283 before any implementation or local snapshot action.
