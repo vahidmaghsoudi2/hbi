@@ -337,12 +337,14 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 - Issue #283 برای WP محدود nullable defaults مجوز implementation ثبت کرده، اما merge authorization جداست و PR #680 صریحاً Draft/Do not merge است.
 - **Disposition:** بهترین مبنای فنیِ محدود برای ادامه، پس از reconcile/rebase مجاز و اجرای مجدد تست‌ها؛ نه قابلیت موجود در Master و نه مجوز Merge.
 
-**PR #685 — duplicate/incomplete proposal**
-- OPEN / DRAFT؛ 8 commits ahead / 0 behind در زمان ممیزی.
-- موضوع آن همان no-guess defaults و V1.1 alignment است؛ دو سند patch/matrix اضافه می‌کند.
-- متن PR صریحاً می‌گوید فایل `ProductIntakePanel.tsx` به علت محدودیت حجم ناقص/truncated شده و نباید Merge شود؛ باید فایل از Master بازگردانده و سه تغییر جراحی‌شده از patch spec اعمال شود.
-- این scope با #680 و §40 در PR #677 همپوشانی دارد. تست‌های exact-head سبز یا آماده‌بودن کد از آن اثبات نشده است.
-- **Disposition:** مرجع اجرایی یا کاندیدای Merge نیست؛ duplicate/incomplete proposal. هیچ فایل ناقصی از آن transplant نشود. محتوای یکتای اسنادش فقط پس از تطبیق با #677/#680 حفظ شود.
+**PR #685 — proposal هم‌پوشان با اشکال معنایی**
+- OPEN / DRAFT؛ HEAD فعلی `fbd2175284c3db647f4d71f1299af2cdf6aee984`، 9 ahead / 0 behind.
+- HBI CI و Pilot Browser Proof روی همین HEAD هر دو SUCCESS هستند؛ شکست Browser در SHA قدیمی‌تر `873057c9d267743a965b0fbe7796efc9b7c290af` (4 failure / 25 pass) دیگر وضعیت HEAD فعلی نیست.
+- بدنه PR هنوز هشدار می‌دهد فایل ProductIntakePanel ناقص/truncated است؛ اما diff فعلی فقط 16 addition و 16 deletion در این فایل دارد، پس آن هشدار از آخرین diff عقب است.
+- اشکال معنایی همچنان پابرجاست: EMPTY و legacy hydration از `size_value=0` استفاده می‌کنند؛ buildIdentitySnapshot صفر را مقدار معتبر می‌گیرد؛ create/update payload مقدار 0 را می‌فرستد و blank unit را به `ml` تبدیل می‌کند. در نتیجه UNKNOWN به صفر میلی‌لیتر تبدیل می‌شود، نه null.
+- P4 research preset، متن intro را با 50 ml پر می‌کند اما فیلدهای Draft را با size_value=0 و size_unit خالی می‌گذارد؛ بنابراین 50 ml مستند در identity payload حفظ نمی‌شود.
+- پس از حذف فهرست برندهای سخت‌کدشده، fallback هنوز اولین عبارت لاتین Capitalized را به‌عنوان Brand می‌گیرد؛ این heuristic هویت قطعی نیست و باید suggestion-only/اپراتورمحور باشد.
+- این scope با #680 و #677 همپوشانی دارد. **Disposition:** سبز بودن تست‌ها، صحت معنایی را ثابت نمی‌کند؛ #685 را به‌عنوان راه‌حل no-guess نپذیرید و کدش را transplant نکنید. #680 مبنای فنی محدودتر است، پس از rebase/retest مجاز و حفظ 50 ml مستند P4.
 
 **PR #669 — mixed-scope branch**
 - OPEN / DRAFT؛ compare فعلی **40 ahead / 26 behind** و 17 فایل در diff.
@@ -396,10 +398,10 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 نتایج GitHub Actions برای SHAهای دقیق branchها نیز خوانده شد؛ متن بدنه PR به‌تنهایی مبنا قرار نگرفت:
 
 - **PR #680 / SHA `e9d55c46738503ebe7015267ffbba1858222dc2b`:** HBI CI SUCCESS، Auto Tasks SUCCESS، Pilot Browser Proof SUCCESS. این نتیجه دقیقاً برای همان SHA است؛ branch فعلی همچنان 4 ahead / 1 behind است و نتیجه به SHA بعد از rebase منتقل نمی‌شود.
-- **PR #685 / SHA `873057c9d267743a965b0fbe7796efc9b7c290af`:** HBI CI SUCCESS، اما Pilot Browser Proof **FAILURE**. 25 تست موفق و 4 تست ناموفق. یکی از خطاهای روشن، نبود heading «ویرایش محصول» پس از کلیک ویرایش است؛ بدنه PR خودش نیز ناقص بودن ProductIntakePanel را اعلام می‌کند. بنابراین CI سبز آن را قابل Merge نمی‌کند.
+- **PR #685 / SHA `873057c9d267743a965b0fbe7796efc9b7c290af` (prior):** Browser Proof FAILED (4/29). **Current SHA `fbd2175284c3db647f4d71f1299af2cdf6aee984`:** HBI CI و Browser Proof هر دو SUCCESS؛ با این حال کد هنوز صفر/میلی‌لیتر و brand heuristic را به‌عنوان داده وارد می‌کند و preset P4=50 ml را در فیلد نگه نمی‌دارد. پس green tests آن را قابل پذیرش نمی‌کند.
 - **PR #669 / SHA `0fdb2d1948b7b8edf148dc96b9b9937861df5ea0`:** HBI CI SUCCESS و Auto Tasks SUCCESS، اما Pilot Browser Proof **FAILURE**؛ 12 تست موفق و 16 تست ناموفق، شامل Homepage navigation/customer isolation، Product Intake، Skin Encyclopedia و Skin Problem Bank. این شکست‌ها متعلق به branch mixed-scope و SHA آن هستند؛ نباید به‌عنوان وضعیت Master تعبیر شوند، اما خطر Merge کل branch را تأیید می‌کنند.
 
-**نتیجه اصلاح‌شده:** #680 تنها مسیر محدود با exact-head CI و Browser موفق است، اما هنوز rebase/merge نشده؛ #685 ناقص و browser-failing است؛ #669 mixed-scope و browser-failing است. هیچ‌کدام را به‌جای Master یا مجوز Merge فرض نکنید.
+**نتیجه اصلاح‌شده:** #680 تنها مسیر محدود با nullable semantics درست و exact-head CI/Browser موفق است، اما هنوز 4 ahead / 1 behind و نیازمند reconcile/retest است؛ #685 exact-head سبز اما از نظر داده‌ای نادرست است؛ #669 mixed-scope و browser-failing است. هیچ‌کدام را به‌جای Master یا مجوز Merge فرض نکنید.
 
 
 ### 10.7 Lifecycle gate discovered in PR #599 — Product approval is not stock receipt
@@ -560,3 +562,13 @@ A further GitHub inventory check found a newer, explicit Product Owner workspace
 - **#321 / PR #322**: sellable-stock candidate admission is implemented and merged. It is a commercial availability gate; it must not be confused with ProductProblemLink, evidence fit, suitability, or clinical acceptance.
 
 **Disposition:** the Encyclopedia decision, cross-domain seller workflow contract and current-master E2E verification are separate governance/runtime layers. They belong in the source map but must not be combined into a new intake or relationship implementation.
+
+
+### 9.10 PO decision reconciliation — P6 retirement, six active products, and COSRX size CONFLICT
+
+- Issue #406 comment 7562945071 is the controlling PO decision: active Skin V1 scope is P1–P5 and P7 (six products). Clinique P6 is RETIRED from active gallery/catalog/consultation because it has been sold and will not return.
+- P6 may retain minimum historical identity/audit trace only. It is not an active ProductKnowledge completion target; do not continue its historical dossier or transfer replacement-product claims/formula. PR #594's P6=0 assertion row is historical trace, not active scope.
+- The branch `work/skin-v1-retired-catalog-20261209` was recorded as an unmerged code proposal without CI; no production lifecycle/archive transition was performed. Thus removal from active views is a target decision, not verified Master/runtime completion.
+- PR #504 remains OPEN as a seven-product E2E acceptance tracker and must be reconciled to six active products. It must not be closed until a fresh read-only snapshot and isolated E2E acceptance are complete.
+- **COSRX size CONFLICT:** Issue #406 comment 7563677367 says the PO-confirmed reference size is 200 ml. PR #594 current manifest and body say 150 ml; its exact-head test expects the 200 ml string and fails because the manifest says 150 ml. Official source-page size and physical gallery package identity are not the same proof. Do not select or write either size from inference; retain CONFLICT until the PO decision and physical package/GTIN are reconciled.
+- PR #594 current HEAD `6b5840a1a2f2ef9153f7634a47a921e790a926ac` is 21 ahead / 86 behind and diverged. HBI CI and Auto Tasks fail; Pilot Browser Proof succeeds. The test failure is 1 failed / 1080 passed: manifest expects 150 ml while assertion expects 200 ml. The branch remains OPEN/DRAFT/UNMERGED and is not accepted ProductKnowledge/Evidence or live DB read-back.
