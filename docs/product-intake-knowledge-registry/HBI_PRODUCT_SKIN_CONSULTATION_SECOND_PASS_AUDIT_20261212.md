@@ -83,7 +83,7 @@ Issue #90 کل زنجیره Customer → Case → Problem/Need → Evidence → 
 | #262 / PR #267 | Research Draft و Evidence Enrichment | پژوهش ورودی ProductKnowledge است، نه جایگزین Product Master یا QA. PR #267 ادغام شده است. |
 | #268 | Evidence Trust Trace / Recommendation Explanation | منبع تخصصی برای ردیابی Evidence تا خروجی Recommendation. |
 | #283 | Product Intake/G8 | پیش‌نیاز اثبات ورود محصول واقعی و Read-back عملیاتی. |
-| #293/#294 | Problem Bank execution و Customer Language foundation | بخش‌های تاریخی/محدود؛ #294 آخرین گیت ثبت‌شده صفر منبع Customer Language تأییدشده و توقف corpus creation را گزارش می‌کند. |
+| #293 / #294 | #293: REC-V1 Recommendation execution plan؛ #294: Skin Discovery / Customer Language Foundation | #293 را با Problem Bank execution یکی نگیرید؛ #294 آخرین گیت ثبت‌شده صفر منبع Customer Language تأییدشده و توقف corpus creation را گزارش می‌کند. |
 | #352 | Homepage IA baseline و route audit | منبع نزدیک به مسیر واقعی Homepage؛ باید از Product Management IA و Consultation UI تفکیک شود. |
 | #386 | جلوگیری از duplicate assertions و false evidence conflicts | مرتبط با کیفیت Evidence ورودی ProductKnowledge و در نتیجه اعتمادپذیری هر ProductProblemLink. |
 | #403/#406 | Roadmapهای Product Knowledge و سه‌دامنه | منابع بالادستی/تاریخی که باید با #683 و قراردادهای دامنه‌ای تطبیق داده شوند. |
@@ -157,7 +157,7 @@ Issue #255 و PR #257 قرارداد Longitudinal Outcome Context را ثبت ک
 | PR | وضعیت GitHub | یافته و disposition |
 |---|---|---|
 | #45 | MERGED | F2 Decision State و تولید Need از Factors؛ مبنای تاریخی. Need mapping فعلی باید با GAP-05 L1 و Master جاری خوانده شود. |
-| #68 (Issue mission) | CLOSED | GAP-05 L1 implementation/verification؛ قواعد deterministic normalization و عدم حدس. |
+| Issue #68 | CLOSED | GAP-05 L1 implementation/verification؛ قواعد deterministic normalization و عدم حدس. |
 | #93 | بررسی در زنجیره #90 | Mission B gallery/outcome/override integration؛ پذیرفته‌شده با residualهای runtime در #90. |
 | #130 | MERGED | ادغام پروفایل قدیمی با consultation؛ پس از ProfileFact context و اصلاحات #222/#513، منبع تاریخی است. |
 | #193/#194 | MERGED | ProfileFact contract و implementation. |
