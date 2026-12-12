@@ -394,3 +394,12 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - #677 current HEAD `f56bea6e5e8c72361c14c31bafeb2f8f0cccf07c` is 25 ahead / 1 behind; exact-head CI/Browser passed, but explicit PO instruction remains Draft/do not merge.
 - #685 current HEAD `fbd2175284c3db647f4d71f1299af2cdf6aee984` is 9 ahead / 0 behind; exact-head CI/Browser passed, but this does not establish semantic correctness or PO authorization.
 - Any future work must continue in #677 and reconcile nullable identity semantics, duplicate fingerprinting, and preservation of product-specific sourced values before implementation. No runtime change is authorized by this audit.
+
+
+### 11.5 Encyclopedia, seller workflow and current Home E2E authorities
+
+- PO decision #406 comment #6989651765 (2026-11-18) is binding: Approved Encyclopedia is the primary editable/curated reference for approved product knowledge; original package/manufacturer/scientific sources remain preserved; Evidence is traceability/support, not a parallel knowledge bank or extra pillar; ProductKnowledge remains the single operational runtime product-knowledge store. Target flow: `Approved Encyclopedia → Evidence / Source Traceability → ProductKnowledge → Consultation`.
+- PR #608 is the documentation-alignment branch for this decision, OPEN/DRAFT/UNMERGED, 8 ahead / 85 behind and diverged; HBI CI succeeded but Pilot Browser Proof failed. The PO decision itself remains authoritative; the PR is not Master.
+- Issue #175 remains the current pointer for a complete Home Page 0→100 operational E2E, but its accepted report is pinned to an old Master SHA and empty local SQLite runtime. D1/D2 fixes were merged later; they do not prove a fresh full current-Master cross-flow. Current operational acceptance remains NOT PROVEN.
+- Issue #266 / G-O1 has a later reality audit and contract draft (comment #5836416697); it records missing seller role, unified decision entity, persistent unified Case audit timeline and seller-facing decision surface. It is design/provenance only and explicitly does not authorize implementation.
+- Issue #321 / merged PR #322 establishes sellable-stock candidate admission (available minus reserved). This is only a commercial admission gate, not suitability or evidence acceptance.
