@@ -161,6 +161,11 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #594 | OPEN/DRAFT؛ product manifest | پژوهش منبع‌دار؛ وضعیت Evidence/QA را خودکار ارتقا نمی‌دهد. |
 | #598 | OPEN/DRAFT؛ Homepage target IA | سند هدف؛ Runtime proof نیست. |
 | #523 | OPEN/UNMERGED؛ read-only snapshot exporter | ابزار پیشنهادی؛ اجرای محلی/DB از این سند اثبات نمی‌شود. |
+| #411 | OPEN/UNMERGED؛ یک فایل پژوهش continuity؛ 5 ahead / 196 behind؛ diverged | فقط provenance پژوهش هفت محصول؛ merge مستقیم روی شاخه stale ممنوع. |
+| #504 | OPEN tracker؛ 9 ahead / 205 behind؛ diverged/dirty | acceptance tracker هفت‌محصولی؛ کد قدیمی آن نباید re-merge شود؛ فقط گیت پذیرش/شواهد تاریخی. |
+| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged | manifest manufacturer/package با P1–P5/P7 active و P6 retired؛ باید با Master فعلی تطبیق داده شود پیش از هر مصرف جدید. |
+| #608 | OPEN/DRAFT؛ 8 ahead / 85 behind؛ diverged | مستندات Encyclopedia و ProductKnowledge؛ تصمیم PO در #406 معتبر است، اما PR هنوز در Master نیست. |
+| #680 | OPEN/DRAFT؛ 4 ahead / 1 behind؛ diverged؛ exact-head checks SUCCESS | اصلاح nullable identity defaults در Product Intake؛ قبل از Merge باید با یک commit جدید Master reconcile شود؛ قابلیت هنوز در Master فعلی قطعی نیست. |
 | #661 | OPEN/UNMERGED | نسخه #662 جایگزین شده؛ فقط provenance تاریخی. |
 
 **بررسی دقیق branch-only در PR #670:** در `ProblemNeedMappingService` دو allowlist `EVIDENCE_PACKET_READY_REFERENCES` و `PO_ACCEPTANCE_READY_PROBLEM_IDS` عمداً خالی‌اند؛ بنابراین هیچ P-code به‌طور پیش‌فرض برای proposal یا PO acceptance آماده نیست. سرویس فقط exact immutable packet reference ثبت‌شده برای همان P-code را می‌پذیرد، P01/P02 را برای PO acceptance مسدود می‌کند و separation of duties را با actor ID اعمال می‌کند. این‌ها طراحی fail-closed در branch هستند، نه قابلیت Master. صف پژوهشی/worksheet مربوط به P03/P05/P07/P15 یا desk research به‌تنهایی packet مستقلِ تکمیل و پذیرفته‌شده محسوب نمی‌شوند؛ هیچ P-code را از روی نام فایل یا یادداشت پژوهشی ready اعلام نکنید.
