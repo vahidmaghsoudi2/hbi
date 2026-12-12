@@ -70,7 +70,7 @@
 - PR #582 ادغام‌شده، Acceptance Report فقط‌خواندنی را ارائه می‌کند؛ Evidence QA، Product identity، Product QA و lifecycle را جدا نگه می‌دارد.
 - PR #666 ادغام‌شده، متن کامل claim را در ProductKnowledge حفظ می‌کند؛ ادغام این اصلاح فنی، Evidence QA یا refresh عملیاتی ProductKnowledge را ثابت نمی‌کند.
 - PR #650 ادغام‌شده، baseline مستند هفت Product ID را ثبت کرده؛ snapshot آن تاریخ‌دار و provenance-limited است و نباید به‌عنوان وضعیت زنده گالری استفاده شود.
-- PR #532 ادغام‌شده، نسخه قبلی manifest هفت محصول را در Master ثبت کرد؛ PR #594 نسخه جدیدترِ unmerged است و نباید به‌جای Master فرض شود. در PR #594، P6 Clinique حذف یا retire نشده: dossier حفظ شده ولی assertionهای پشتیبانی‌شده آن صفر است، چون URL رسمی تاریخی به محصول جایگزین redirect می‌شود.
+- PR #532 ادغام‌شده، نسخه قبلی manifest هفت محصول را در Master ثبت کرد؛ PR #594 نسخه جدیدترِ unmerged است و نباید به‌جای Master فرض شود. تصمیم جدیدتر PO در #406 (2026-12-09) P6 Clinique را از active gallery/catalog/consultation بازنشسته می‌کند؛ dossier تاریخی می‌تواند برای audit حفظ شود، اما active scope نیست. PR #594 نیز صفر assertion برای P6 دارد.
 - یادداشت محلی 2026-12-10 در PR #594 اختلاف مهمی ثبت می‌کند: فایل محلی 24 assertion دارد و P6 هنوز 3 assertion نگه داشته، درحالی‌که قرارداد #594 تعداد 25 assertion در P1–P5/P7 و صفر assertion برای P6 می‌خواهد. DB محلی فقط candidate بوده و هیچ query/read-back موفقی ارائه نشده؛ بنابراین نه آن فایل و نه DB محلی، مرجع پذیرش یا وضعیت زنده گالری نیستند.
 
 ### 3.3 Skin Problem Bank
@@ -195,7 +195,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #668 | OPEN/UNMERGED؛ 10 ahead / 26 behind؛ diverged/dirty | مقایسه با #670 و #678؛ بدون merge مستقیم. |
 | #522 | OPEN/UNMERGED؛ 4 ahead / 196 behind؛ stale base | migration fix فقط اگر Master فعلی شکاف واقعی داشته باشد دوباره طراحی شود. |
 | #539 | OPEN/UNMERGED؛ base شاخه Hair Color؛ exact-head CI تأییدنشده | خارج از مسیر اجرایی این دامنه؛ cherry-pick ممنوع تا بررسی مستقل. |
-| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged | نسخه جدید manifest با 25 assertion در P1–P5/P7؛ P6 Clinique به‌عنوان dossier canonical حفظ شده اما صفر assertion پشتیبانی‌شده دارد؛ ادغام‌نشده و پیش از مصرف باید با Master تطبیق داده شود. |
+| #594 | OPEN/DRAFT؛ 21 ahead / 86 behind؛ diverged؛ current HEAD HBI CI و Auto Tasks FAILURE، Browser SUCCESS | manifest پیشنهادی 25 assertion برای P1–P5/P7 و صفر برای P6؛ P6 dossier تاریخی است اما طبق تصمیم PO در #406 از active gallery/catalog/consultation بازنشسته شده؛ PR ادغام‌نشده است. یادداشت محلی 24 assertion/سه P6 دارد و DB query ناموفق بوده؛ قابل استفاده برای intake/QA نیست. |
 | #598 | OPEN/DRAFT؛ Homepage target IA | سند هدف؛ Runtime proof نیست. |
 | #523 | OPEN/UNMERGED؛ read-only snapshot exporter | ابزار پیشنهادی؛ اجرای محلی/DB از این سند اثبات نمی‌شود. |
 | #411 | OPEN/UNMERGED؛ یک فایل پژوهش continuity؛ 5 ahead / 196 behind؛ diverged | فقط provenance پژوهش هفت محصول؛ merge مستقیم روی شاخه stale ممنوع. |
@@ -368,3 +368,19 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - PR #489 states ProductProblemLink is the sole relationship source; known_use_cases and skin_goals are not substitutes.
 - The PR explicitly excludes live rendering of ProductProblemLink relationships in UI. Therefore two menu destinations being adjacent does not mean users can see or manage product↔problem links in Homepage.
 - PR #441 is earlier navigation history; #489 is the later merged structure. PR #471 exposes read-only product characteristics, while #493/#509 expose read-only Problem Bank. These surfaces do not together constitute a live relationship editor.
+
+
+
+### 11.3 Third-pass corrections — Homepage, commercial lines, GTIN, Evidence and active Skin V1 scope
+
+- **#340 commercial gallery lines:** the six business lines (Skin, Hair, Beauty, Fragrance, Tools, Other) are not the same thing as the six active Skin V1 products. Master Product.product_line permits SKIN/HAIR/BEAUTY/TOOLS/OTHER; Category.category_id separately permits BOOST/HAIR/BEAUTY/TOOLS/PERFUME/OTHER. Do not infer BOOST→SKIN or PERFUME→product_line. #340 remains OPEN; route mapping, persisted runtime distribution and COGS attribution remain unresolved.
+- **#352 / PR #395 Homepage:** NewHomePage is the active Master implementation. PR #395 is OPEN/DRAFT/UNMERGED, 25 ahead / 352 behind and diverged; its Homepage SSOT file is branch-only. Exact-head workflows succeeded but do not establish merge readiness or current-master runtime proof.
+- **#398 / PR #429 / #431 GTIN:** backend exact-GTIN lookup is in Master via merged #429. The current ProductIntakePanel has a manual GTIN field and DuplicateCheck but no call to the exact lookup endpoint. PR #431's UI integration remains OPEN/UNMERGED, 11 ahead / 354 behind and diverged; historical green checks are for an older SHA.
+- **#386 / PR #387 Evidence conflict:** PR #387 is MERGED. Same-source wording ambiguity is reported as REVIEW_REQUIRED/NEEDS_REVIEW while persisted conflict_status=CONFLICT remains fail-closed. Different/missing source identity remains HIGH/UNRESOLVED. Issue #386 and G8 pilot remain BLOCKED/NOT VERIFIED; no live evidence rows were changed.
+- **#599 / #322 lifecycle and candidate admission:** PR #599 is MERGED; PO approval at QA_REVIEW transitions directly to ACTIVE, and Stock-In requires ACTIVE. PR #322 separately requires sellable stock (available minus reserved) for candidate admission. These are commercial/lifecycle gates, not ProductProblemLink support or clinical suitability.
+- **#493 Problem Bank UI:** the Master UI reads the local Map and Working Records, parses and displays P01–P61 read-only, with search/filter and pinned source blobs. It does not create Need, clinical acceptance, ProductProblemLink or Recommendation. The old PR description's six-record pilot wording is narrower than the current Master component behavior; current code is the operational reference.
+- **#406 latest PO decision (2026-12-09):** active Skin Consultation V1 scope is P1–P5 and P7 (six products). P6 Clinique is retired from active gallery/catalog/consultation; preserve only the historical identity/audit trace required. PR #594's historical dossier retention with zero assertions is compatible with this retirement, not evidence that P6 remains active.
+- **#594 / #504 / #650 reconciliation:** #594 remains OPEN/DRAFT/UNMERGED at HEAD `6b5840a1a2f2ef9153f7634a47a921e790a926ac`, 21 ahead / 86 behind; current-head HBI CI and Auto Tasks failed, Browser Proof succeeded. Its proposed manifest is 25 assertions for P1–P5/P7 and zero P6. The local 2026-12-10 manifest is 24 assertions with three P6 rows and its DB query failed; neither is an accepted read-back. #504 still describes a seven-product acceptance tracker and must be reconciled with the newer six-active-product PO decision in #406. #650 is historical baseline only.
+- **Homepage/Problem navigation boundary:** #489 provides the navigation structure and #493 the read-only Problem Bank page; the separate Skin Product Encyclopedia reads Product/ProductKnowledge/Evidence/Completeness. Neither page's existence proves a live ProductProblemLink UI or recommendation bridge.
+
+No implementation, data mutation, QA decision, lifecycle change, stock operation, merge or deployment was performed by this audit.
