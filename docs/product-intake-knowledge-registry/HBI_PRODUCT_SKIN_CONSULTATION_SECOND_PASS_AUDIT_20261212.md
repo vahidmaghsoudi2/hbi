@@ -434,3 +434,94 @@ Therefore a product/problem assertion cannot be treated as evidence-supported fo
 - It creates only Product DRAFT/PENDING/NEEDS_REVIEW with zero-stock anchor; it does not import Evidence, approve ProductKnowledge, perform QA, activate, create recommendation eligibility, Stock-In or change stock quantity.
 - Issue #585 explicitly says this utility does not complete or replace the seven-product Product Intake → Research/Evidence → ProductKnowledge → Skin Consultation path; governing mission remains #283.
 - Use #589 only as an existing authorized utility; it is not a second Homepage intake system and not Product↔Problem mapping.
+
+
+
+---
+
+## 9. ممیزی دور سوم — Homepage، Product Gallery، Evidence و چرخه‌عمر محصول
+
+**دامنه:** تطبیق Issueهای #340/#352/#386/#398/#402/#406 و PRهای #322/#387/#395/#429/#431/#452/#493/#599 با کد Master و وضعیت فعلی GitHub.
+
+### 9.1 شش لاین تجاری گالری با شش محصول فعال پوست یکی نیست
+
+Issue #340 شش لاین تجاری موردنظر PO را ثبت می‌کند: پوست، مو، آرایشی، ادکلن و عطر، ابزار و متفرقه. اما مدل‌های فعلی Master قرارداد یکسانی ندارند:
+
+- `Product.product_line`: فقط `SKIN, HAIR, BEAUTY, TOOLS, OTHER`؛ nullable برای legacy، اما در مسیر ایجاد محصول operator باید انتخاب کند.
+- `Category.category_id`: فقط `BOOST, HAIR, BEAUTY, TOOLS, PERFUME, OTHER`.
+- بنابراین `Product Line` و `Category` دو مفهوم و دو allowlist مستقل‌اند؛ `BOOST → SKIN` یا `PERFUME → product_line` را نمی‌توان بدون تصمیم/قرارداد صریح فرض کرد.
+- UI Intake فعلی پنج Product Line دارد و انتخاب آن را از متن/AI/category حدس نمی‌زند.
+- Issue #340 همچنان OPEN است. شواهد کامنت‌های آن هنوز نگاشت شش لاین، فیلترهای شش‌گانه، دادهٔ واقعی runtime و policy محاسبه COGS را اثبات نمی‌کنند. Gross Profit تا تعیین مبنای هزینه/مرجوعی/تخفیف و attribution معتبر باید unavailable بماند.
+
+این شش لاین تجاری با «شش محصول فعال Skin V1» که در تصمیم #406 ثبت شده‌اند، دو شمارش مستقل‌اند و نباید با هم خلط شوند.
+
+### 9.2 Homepage: کد Master فعال است، اما مرجع اجرایی یکپارچه branch-only مانده
+
+- Homepage فعال Master، `frontend/src/pages/NewHomePage.tsx` است؛ Home قدیمی نباید دوباره فعال/ممیزی اجرایی شود.
+- کد Master مسیرهای Product Intake، Product Review، Skin Product Encyclopedia و Skin Problem Bank را mount/import می‌کند.
+- Issue #352 فقط pointer و تاریخچه تصمیم‌های PO است؛ مرجع اجرایی واحد را به سندی در PR #395 ارجاع می‌دهد.
+- PR #395 اکنون OPEN/DRAFT/UNMERGED است؛ HEAD `d55eec509af6807dabf5e1f2e15a2c139653486f` در برابر Master `31ff501d5751872638be985630060d93955bb766`، 25 ahead / 352 behind و diverged است. فایل Homepage SSOT در Master نیست. CI/Auto Tasks/Browser روی همین head موفق‌اند، اما به‌دلیل divergence شدید، آن نتایج merge-readiness یا current-master runtime proof نیستند.
+- در PR #395 بدنه، HP-05 فقط جداسازی state جست‌وجوی مشتری در Sales است؛ HP-07 نیز فقط source/service contract دارد و endpoint runtime تأیید نشده است. شماره HP-05 در PRهای دیگر معنای متفاوت دارد؛ ارجاع فقط با شماره کافی نیست.
+
+**Disposition:** از ساخت Homepage SSOT یا issue/branch موازی خودداری شود. مسیر مجاز، reconciliation همان PR #395 با Master جاری و تصمیم PO است؛ این ممیزی آن را rebase یا merge نکرده است.
+
+### 9.3 Barcode / GTIN: Backend موجود، UI رسمی هنوز متصل نیست
+
+- PR #429 MERGED: endpoint نقش‌محافظت‌شدهٔ exact GTIN lookup در Product Master موجود است؛ MATCH / NO_MATCH / INVALID و بدون Product/QA/lifecycle/Inventory/DuplicateCheckAudit mutation.
+- Master فعلی `ProductIntakePanel.tsx` فیلد دستی `barcode_gtin` و DuplicateCheck دارد، اما در فایل فعلی فراخوانی endpoint `/products/by-gtin/{gtin}` یا helper کلاینتی آن یافت نشد.
+- PR #431 OPEN/UNMERGED: UI lookup را به همان فرم Intake متصل می‌کند؛ HEAD `fbb4c9123733a89fd1f1e5a9f944326564e8bf27`، 11 ahead / 354 behind و diverged. نتایج سبز ثبت‌شده برای HEAD قدیمی `30de698a08a25fed84a77c4a5fd890546afd61cd` است و برای HEAD فعلی قابل استفاده نیست.
+
+**نتیجه:** ورود دستی GTIN و DuplicateCheck در Master موجود است؛ جست‌وجوی read-only GTIN از UI فعلی هنوز اثبات نشده. Camera/OCR/visual recognition نیز در دامنهٔ این مسیر پیاده‌سازی نشده است.
+
+### 9.4 Evidence conflict: اصلاح PR #387 درست fail-closed باقی مانده
+
+- Issue #386 هنوز OPEN و G8 آن BLOCKED / NOT VERIFIED است.
+- PR #387 MERGED؛ تفاوت متن ادعاها از همان URL/source type/claim type را به `REVIEW_REQUIRED / NEEDS_REVIEW` طبقه‌بندی می‌کند، اما `conflict_status=CONFLICT` را حفظ می‌کند.
+- Master فعلی `EvidenceService.detect_conflicts()` همین رفتار را دارد: یکسان بودن منبع، اثبات semantic equivalence نیست؛ گروه مبهم برای review علامت می‌خورد و downstream ProductKnowledge/EvidenceReadiness همچنان blocked می‌ماند.
+- برای source reference خالی یا منبع متفاوت، وضعیت HIGH / UNRESOLVED حفظ می‌شود.
+- PR #387 هیچ Evidence زندهٔ پایلوت را اصلاح یا رد نکرده و Issue #386 نیز مجوز پاک‌سازی داده یا QA promotion نیست.
+
+**نتیجه:** PR #387 کد طبقه‌بندی را اصلاح کرده، اما G8 pilot و رکوردهای Evidence مربوطه همچنان NOT VERIFIED هستند. این مورد را نباید به‌عنوان نقص حل‌نشدهٔ کد تشخیص تکرار گزارش کرد؛ residual عملیاتی/داده‌ای جداگانه است.
+
+### 9.5 Product lifecycle و ورود به Consultation candidate — مرجع جدیدتر PR #599
+
+PR #599 MERGED و در Master است:
+- Product DRAFT با Inventory anchor صفر، رکورد کاری است؛ sellable یا consultation candidate نیست.
+- تصمیم PO در #406: `QA_REVIEW + APPROVE → ACTIVE`؛ مرحله Activate جداگانه حذف شده است.
+- Stock-In فقط برای Product با `status=ACTIVE` مجاز است.
+- PR #322 نیز candidate admission را بر اساس sellable quantity (available minus reserved) محدود می‌کند.
+- این گیت تجاری فقط اجازه ورود به ارزیابی را می‌دهد؛ نه ProductKnowledge را تأیید می‌کند، نه ProductProblemLink را SUPPORTED، و نه suitability را ثابت می‌کند.
+
+### 9.6 اصلاح وضعیت Clinique P6 و تعارض tracker هفت‌محصولی
+
+تصمیم جدیدتر PO در Issue #406، کامنت 2026-12-09، دامنه فعال Skin Consultation V1 را **P1–P5 و P7 (شش محصول)** تعیین می‌کند و P6 Clinique را از active gallery/catalog/consultation بازنشسته می‌داند. این تصمیم از یادداشت قدیمی‌تر که P6 را صرفاً dossier تاریخی با صفر assertion توصیف می‌کرد، دقیق‌تر است:
+
+- P6 به‌عنوان هویت/دossier تاریخی برای audit قابل نگهداری است؛ اما active product scope نیست.
+- PR #594 OPEN/DRAFT/UNMERGED، manifest پیشنهادی 25 assertion برای P1–P5/P7 و صفر assertion برای P6 دارد. در متن PR هنوز dossier تاریخی را canonical نگه می‌دارد؛ این با retired بودن از active scope تعارض ندارد.
+- PR #594 HEAD فعلی `6b5840a1a2f2ef9153f7634a47a921e790a926ac`، 21 ahead / 86 behind و diverged است؛ HBI CI و Auto Tasks روی همین HEAD FAILURE و Pilot Browser Proof SUCCESS است. نتایج قدیمی‌تر سبز، این HEAD را تأیید نمی‌کنند.
+- یادداشت محلی 2026-12-10 همان PR، فایل محلی را 24 assertion و سه assertion P6 نشان می‌دهد؛ اجرای query دیتابیس شکست خورده و هیچ read-back موفقی وجود ندارد. این فایل محلی، manifest canonical یا DB عملیاتی محسوب نمی‌شود.
+- PR #504 همچنان tracker پذیرش هفت‌محصولی است؛ باید با تصمیم جدیدتر شش محصول فعال در #406 reconciliation شود. تا آن زمان، هیچ‌یک از trackerهای هفت‌محصولی را معادل پذیرش فعال شش‌محصولی نگیرید.
+- PR #650 یک baseline تاریخی هفت Product ID است، نه مجوز فعال نگه‌داشتن P6 در Gallery یا مشاوره.
+
+### 9.7 Skin Problem Bank UI: داخلی و read-only؛ اما Product link نیست
+
+- PR #493 MERGED و کد فعلی `SkinProblemBank.tsx` از Map و Working Records داخل repository استفاده می‌کند؛ parser همهٔ رکوردهای P01–P61 را می‌خواند، جست‌وجو/فیلتر و نمایش read-only دارد و در runtime برای دریافت داده به GitHub/API درخواست نمی‌فرستد.
+- فایل component، SHAهای blob منبع Map و Working Records را pin می‌کند؛ این SHAها با blobهای فعلی Master تطبیق دارند.
+- متن قدیمی PR #493 که UI را فقط شش مورد پایلوت معرفی می‌کرد، با کد فعلی که `parsed.records` کامل را فیلتر و نمایش می‌دهد یکسان نیست؛ برای قابلیت جاری، کد Master ملاک است. با این حال parser/fixture test جایگزین Browser/Admin Runtime Acceptance نیست.
+- `SkinProductEncyclopedia.tsx` پرونده‌های Product/ProductKnowledge/Evidence/Completeness را نمایش می‌دهد؛ مسیر UI فعلی، صفحهٔ مستقل بانک مشکلات است. PR #489 نیز صریحاً گفته UI زندهٔ ProductProblemLink در آن PR نیست.
+
+**نتیجه:** دو مقصد در Homepage وجود دارند، اما وجود هر دو صفحه، اتصال عملیاتی Product ↔ P-code یا مسیر Recommendation را اثبات نمی‌کند.
+
+### 9.8 منابع و وضعیت‌هایی که باید به مرجع Canonical اضافه/اصلاح شوند
+
+| منبع | نتیجه دور سوم |
+|---|---|
+| #340 | شش لاین تجاری؛ mapping Product Line/Category و COGS unresolved |
+| #352 / #395 | Homepage pointer موجود؛ SSOT branch-only، PR diverged |
+| #386 / #387 | طبقه‌بندی ambiguity اصلاح‌شده؛ conflict همچنان blocking و G8 NOT VERIFIED |
+| #398 / #429 / #431 | backend GTIN موجود؛ UI lookup در PR باز و بسیار stale |
+| #452 / #493 / #489 | templates و Problem Bank UI در Master؛ ProductProblemLink UI وجودش اثبات نشده |
+| #599 / #322 | PO approval → ACTIVE؛ Stock-In و sellable stock گیت‌های جدا |
+| #406 / #594 / #504 / #650 | شش محصول فعال P1–P5/P7؛ P6 تاریخی/بازنشسته؛ manifest/tracker هفت‌محصولی نیازمند reconciliation |
+
+**Disposition دور سوم:** مستندات ممیزی تکمیل شد؛ هیچ کد، schema، API، DB، Product، Evidence، ProductKnowledge، QA، lifecycle، Inventory، Recommendation یا داده عملیاتی تغییر نکرده است. PRها merge نشده‌اند و هیچ وضعیت عملیاتی جدیدی تأیید نشده است.
