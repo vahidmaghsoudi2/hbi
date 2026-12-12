@@ -127,6 +127,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #37 | Recommendation Parameter Weighting | OPEN؛ وزن/درصد/فرمول و نقش پارامترها NOT APPROVED؛ هر اتصال تازه نباید scoring weight ایجاد کند |
 | #329 | Product Intake ↔ Inventory ↔ Accounting/Sales audit | historical audit با SHA قدیمی؛ فقط provenance، وضعیت جاری از Master و Issueهای تخصصی خوانده شود |
 | #276 | Strategic Skin Product Intake baseline | Historical/strategic; نه وضعیت Runtime |
+| #278 | Historical Product Intake reconciliation | CLOSED / SUPERSEDED؛ خود Issue صریحاً #283 را تنها مرجع جاری Intake/G8 معرفی می‌کند؛ فقط provenance تاریخی |
 | #283 | Product Intake/G8 operational tracker | فقط سابقه و tracker تخصصی Intake؛ G8 در تاریخچه BLOCKED/NOT VERIFIED بوده و این سند آن را تغییر نمی‌دهد |
 | #293 | REC-V1 و comments قدیمی Problem Bank | بخش Problem Bank آن historical است؛ محتوای یکتا فقط به‌عنوان provenance |
 | #294 | Skin Discovery Foundation | Historical discovery charter؛ latest recorded gate: 0 verified customer-language sources; corpus creation BLOCKED / NOT AUTHORIZED; absence in repo is not proof of absence externally |
