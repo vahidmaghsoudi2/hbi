@@ -136,7 +136,13 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #406 | Product Characteristics & Capabilities roadmap | مرجع جاری نقشه‌راه تخصصی تیم Product Characteristics & Capabilities؛ #683 فقط ثبت و تطبیق cross-domain را انجام می‌دهد و جایگزین آن نیست |
 | #398 | Product registration/barcode | backend exact-GTIN lookup در PR #429 merged؛ UI lookup در PR #431 هنوز OPEN/UNMERGED است؛ از ساخت مسیر موازی پرهیز شود |
 | #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ شامل gap ثبت‌شده receipt replay/idempotency؛ مستقل از ProductKnowledge/Problem mapping |
-| #410 | Red-team stale-source audit | provenance قواعد navigation و authority |\n| #321 / PR #322 | Sellable-stock candidate admission | PR #322 MERGED؛ stock admission gate است، نه suitability/QA gate |\n| #340 | Product-line gallery & accounting attribution | OPEN؛ Product.product_line با Category.category_id یکی نیست؛ mapping و COGS policy حل‌نشده |\n| #352 / PR #395 | Homepage IA single source | #352 pointer/PO decision history؛ PR #395 OPEN/DRAFT/UNMERGED و branch diverged؛ سند آن در Master نیست |\n| #175 | Homepage E2E mission | baseline تاریخی؛ full current-master cross-flow E2E هنوز باید جداگانه اثبات شود |\n| #266 | Unified Seller Workflow Contract | design/proposal provenance؛ implementation authorization ندارد؛ seller role/decision surface/audit timeline gapها باید حفظ شوند |\n| #386 / PR #387 | Same-source Evidence conflict classification | PR #387 MERGED؛ ambiguity به review می‌رود اما conflict persisted و blocking می‌ماند |
+| #410 | Red-team stale-source audit | provenance قواعد navigation و authority |
+| #321 / PR #322 | Sellable-stock candidate admission | PR #322 MERGED؛ stock admission gate است، نه suitability/QA gate |
+| #340 | Product-line gallery & accounting attribution | OPEN؛ Product.product_line با Category.category_id یکی نیست؛ mapping و COGS policy حل‌نشده |
+| #352 / PR #395 | Homepage IA single source | #352 pointer/PO decision history؛ PR #395 OPEN/DRAFT/UNMERGED و branch diverged؛ سند آن در Master نیست |
+| #175 | Homepage E2E mission | baseline تاریخی؛ full current-master cross-flow E2E هنوز باید جداگانه اثبات شود |
+| #266 | Unified Seller Workflow Contract | design/proposal provenance؛ implementation authorization ندارد؛ seller role/decision surface/audit timeline gapها باید حفظ شوند |
+| #386 / PR #387 | Same-source Evidence conflict classification | PR #387 MERGED؛ ambiguity به review می‌رود اما conflict persisted و blocking می‌ماند |
 | #667 | درخواست تصمیم PO درباره PR #666 | Issue همچنان OPEN است، درحالی‌که PR #666 قبلاً MERGED شده؛ tracker از نظر وضعیت قدیمی است و باید پس از حفظ provenance به این مرجع ارجاع داده شود. |
 | #667 | تصمیم Merge مربوط به PR #666 | فقط در صورت ارتباط با manifest/claim preservation به‌عنوان سابقه استفاده شود |
 
@@ -155,7 +161,13 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - #658: consultation form + read-only P01–P61; ادغام‌شده؛ به معنی پذیرش P-codes یا Product mapping نیست.
 - #449 (superseded/closed unmerged) و #452 (merged): تثبیت ۹ template پوستی و مسیر واحد Homepage.
 - #471، #478، #537، #571، #582: نمایش/اتصال Evidence، read-only Encyclopedia، ProductKnowledge gap disclosures و Acceptance Reports؛ همگی در Master، با مرزهای فوق.
-- #589: bulk intake runner؛ قابلیت اپراتوری مستقل، نه جایگزین مسیر Homepage.\n- PR #395: Homepage single-source ledger + HP-05؛ هنوز OPEN/DRAFT/UNMERGED و compare فعلی 25 ahead / 352 behind، diverged؛ مستندات branch-only را مرجع Master تلقی نکنید.\n- PR #431: UI اتصال exact-GTIN lookup؛ OPEN/UNMERGED، 11 ahead / 354 behind، diverged؛ CI/browser ثبت‌شده برای head قدیمی است.\n- PR #647: Product Dossier Stage 4 UI؛ CLOSED/UNMERGED، 42 ahead / 85 behind، diverged؛ تست‌های mock-based آن runtime dossier را ثابت نمی‌کنند.\n- PR #429: backend exact-GTIN lookup؛ MERGED و موجود در Master.\n- PR #387: same-source evidence ambiguity classification؛ MERGED و موجود در Master، بدون پاک کردن conflict.\n- PR #322: sellable-stock candidate admission؛ MERGED و موجود در Master.
+- #589: bulk intake runner؛ قابلیت اپراتوری مستقل، نه جایگزین مسیر Homepage.
+- PR #395: Homepage single-source ledger + HP-05؛ هنوز OPEN/DRAFT/UNMERGED و compare فعلی 25 ahead / 352 behind، diverged؛ مستندات branch-only را مرجع Master تلقی نکنید.
+- PR #431: UI اتصال exact-GTIN lookup؛ OPEN/UNMERGED، 11 ahead / 354 behind، diverged؛ CI/browser ثبت‌شده برای head قدیمی است.
+- PR #647: Product Dossier Stage 4 UI؛ CLOSED/UNMERGED، 42 ahead / 85 behind، diverged؛ تست‌های mock-based آن runtime dossier را ثابت نمی‌کنند.
+- PR #429: backend exact-GTIN lookup؛ MERGED و موجود در Master.
+- PR #387: same-source evidence ambiguity classification؛ MERGED و موجود در Master، بدون پاک کردن conflict.
+- PR #322: sellable-stock candidate admission؛ MERGED و موجود در Master.
 - #602: Homepage Product Management IA؛ merged، اما full dossier/relationship UI را اثبات نمی‌کند.
 - #650: baseline تاریخی هفت محصول؛ نه live read-back.
 
