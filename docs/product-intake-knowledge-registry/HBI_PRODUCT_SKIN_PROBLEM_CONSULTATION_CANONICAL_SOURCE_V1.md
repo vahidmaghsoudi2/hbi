@@ -384,3 +384,13 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - **Homepage/Problem navigation boundary:** #489 provides the navigation structure and #493 the read-only Problem Bank page; the separate Skin Product Encyclopedia reads Product/ProductKnowledge/Evidence/Completeness. Neither page's existence proves a live ProductProblemLink UI or recommendation bridge.
 
 No implementation, data mutation, QA decision, lifecycle change, stock operation, merge or deployment was performed by this audit.
+
+
+### 11.4 Smart Product Intake authority — PR #677 and no-guess implementation candidate #685
+
+- PR #677 is the Product Owner-designated living Smart Product Intake workspace. It remains OPEN/DRAFT/UNMERGED by explicit instruction; its guide is `docs/homepage/product-management/SMART_PRODUCT_INTAKE/README.md`. All Intake-specific field matrices, unknown/conflict rules, and subsequent findings must continue there. This cross-domain registry does not replace or duplicate it.
+- #677's current-master audit identifies generic identity defaults `clear / 50 ml` in new draft and edit fallback. These values can fabricate variant/size for products whose package identity is unknown. The existing ProductCreate contract already allows nullable identity fields.
+- PR #685 is a no-guess implementation candidate, not an accepted fix. Its current patch sends numeric `0` for unknown size and substitutes `ml` in create/update payloads, removes the explicitly sourced SKIN1004 50 ml preset, and retains a fallback that guesses Brand from the first capitalized Latin token. Despite green exact-head CI/Browser, these data-integrity defects and the PR's own warning mean it must not be merged as-is.
+- #677 current HEAD `f56bea6e5e8c72361c14c31bafeb2f8f0cccf07c` is 25 ahead / 1 behind; exact-head CI/Browser passed, but explicit PO instruction remains Draft/do not merge.
+- #685 current HEAD `fbd2175284c3db647f4d71f1299af2cdf6aee984` is 9 ahead / 0 behind; exact-head CI/Browser passed, but this does not establish semantic correctness or PO authorization.
+- Any future work must continue in #677 and reconcile nullable identity semantics, duplicate fingerprinting, and preservation of product-specific sourced values before implementation. No runtime change is authorized by this audit.
