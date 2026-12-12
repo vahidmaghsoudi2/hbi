@@ -137,7 +137,8 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 | #398 | Product registration/barcode | backend exact-GTIN lookup در PR #429 merged؛ UI lookup در PR #431 هنوز OPEN/UNMERGED است؛ از ساخت مسیر موازی پرهیز شود |
 | #402 | Purchase/Inventory/Stock-In | مرجع تخصصی عملیات تجاری؛ شامل gap ثبت‌شده receipt replay/idempotency؛ مستقل از ProductKnowledge/Problem mapping |
 | #410 | Red-team stale-source audit | provenance قواعد navigation و authority |
-| #321 / PR #322 | Sellable-stock candidate admission | PR #322 MERGED؛ stock admission gate است، نه suitability/QA gate |\n| PR #599 | Product lifecycle approval / Stock-In guard | MERGED؛ QA_REVIEW + PO APPROVE مستقیم ACTIVE می‌شود؛ Stock-In فقط برای ACTIVE مجاز است |
+| #321 / PR #322 | Sellable-stock candidate admission | PR #322 MERGED؛ stock admission gate است، نه suitability/QA gate |
+| PR #599 | Product lifecycle approval / Stock-In guard | MERGED؛ QA_REVIEW + PO APPROVE مستقیم ACTIVE می‌شود؛ Stock-In فقط برای ACTIVE مجاز است |
 | #340 | Product-line gallery & accounting attribution | OPEN؛ Product.product_line با Category.category_id یکی نیست؛ mapping و COGS policy حل‌نشده |
 | #352 / PR #395 | Homepage IA single source | #352 pointer/PO decision history؛ PR #395 OPEN/DRAFT/UNMERGED و branch diverged؛ سند آن در Master نیست |
 | #175 | Homepage E2E mission | baseline تاریخی؛ full current-master cross-flow E2E هنوز باید جداگانه اثبات شود |
