@@ -18,6 +18,7 @@ from app.services.customer_service import CustomerService
 from app.services.case_service import CaseService
 from app.services.feedback_service import FeedbackService
 from app.models.case import Case
+from app.models.customer import Customer
 
 
 router = APIRouter()
@@ -118,6 +119,20 @@ def _customer_public(c) -> Dict[str, Any]:
     }
 
 
+OPERATOR_PROFILE_SECTIONS = frozenset({
+    "skin_baseline",
+    "skin_concerns",
+    "medical_history",
+    "current_routine",
+    "previous_products_treatments",
+    "lifestyle_environment",
+    "goals_preferences",
+    "photos_documents",
+    "consultations_followups",
+    "data_governance",
+})
+
+
 class OperatorCustomerProfileRequest(BaseModel):
     profile: Dict[str, Any] = Field(default_factory=dict)
     reason: Optional[str] = None
@@ -157,7 +172,7 @@ async def operator_search_customer(
     customer = svc.find_by_mobile(mobile.strip())
     if customer is None:
         # Match digit-normalized mobile values for legacy formatting differences.
-        candidates = db.query(__import__("app.models.customer", fromlist=["Customer"]).Customer).all()
+        candidates = db.query(Customer).all()
         customer = next(
             (c for c in candidates if "".join(ch for ch in (c.mobile or "") if ch.isdigit()) == digits),
             None,
@@ -174,7 +189,6 @@ async def get_operator_customer_profile(
     db: Session = Depends(get_db),
     operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
 ):
-    from app.models.customer import Customer
     customer = db.get(Customer, target_customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -195,6 +209,12 @@ async def save_operator_customer_profile(
     customer = db.get(Customer, target_customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
+    unknown_sections = set(data.profile) - OPERATOR_PROFILE_SECTIONS
+    if unknown_sections:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "Unsupported customer profile sections", "sections": sorted(unknown_sections)},
+        )
     operator_id = operator[0]
     document = _operator_profile_document(customer.observations)
     previous = document.get("current", {})
