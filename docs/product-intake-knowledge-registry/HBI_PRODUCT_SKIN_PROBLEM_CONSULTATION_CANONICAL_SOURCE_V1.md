@@ -405,12 +405,12 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - Issue #321 / merged PR #322 establishes sellable-stock candidate admission (available minus reserved). This is only a commercial admission gate, not suitability or evidence acceptance.
 
 
-### 12.8 Skin V1 active scope, P6 retirement and COSRX size conflict (PO source #406)
+### 12.8 Skin V1 active scope, P6 retirement and COSRX size correction (latest PO confirmation)
 - The controlling PO decision in Issue #406 comment 7562945071 sets active Skin V1 scope to six products: P1–P5 and P7. Clinique P6 is RETIRED from active gallery/catalog/consultation because it was sold and will not return.
 - P6 may retain only the minimum historical identity/audit trace. It is not an active ProductKnowledge completion target; do not continue its historical dossier or transfer replacement-product claims/formula. PR #594's P6=0 assertion row is historical only, not active.
 - The PO-directed branch `work/skin-v1-retired-catalog-20261209` is unmerged and has no CI; no production lifecycle/archive transition was performed. Therefore removal from active views is a target decision, not verified Master/runtime completion.
 - Issue #504 remains OPEN as a seven-product E2E acceptance tracker and must be reconciled to the six active products; it cannot be closed until a fresh read-only snapshot and isolated E2E acceptance are completed.
-- **COSRX size CONFLICT:** Issue #406 comment 7563677367 records PO-confirmed 200 ml reference size. PR #594's current manifest and body say 150 ml PO-confirmed, while its current test expects the 200 ml string. The exact-head test on PR #594 SHA `6b5840a1a2f2ef9153f7634a47a921e790a926ac` fails on this mismatch (1 failed, 1080 passed); HBI Auto Tasks also fails, Browser Proof succeeds. PR #594 is 21 ahead / 86 behind and diverged. Do not select or overwrite a size from inference; reconcile the manifest to the controlling PO decision and physical package/GTIN evidence before use.
+- **COSRX size — PO CORRECTION (2026-12-13):** Product Owner explicitly reconfirmed that COSRX The 6 Peptide Skin Booster Serum is **150 ml**. This supersedes older #406 comments 7562945071 and 7563677367 that recorded 200 ml. Do not retain a live 150/200 ml PO conflict. The actual physical package/GTIN/market/formula match remains a separate verification item.
 - PR #594 remains OPEN/DRAFT/UNMERGED and is the current 25-assertion manifest proposal, not accepted ProductKnowledge/Evidence and not live read-back. Its P6 zero-assertion row is compatible only as historical trace.
 
 
@@ -419,8 +419,7 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - Issue #406 comment 7562945071 is the controlling PO decision: active Skin V1 = P1–P5 and P7 (six products); Clinique P6 is RETIRED from active gallery/catalog/consultation. Retain only minimum historical/audit trace; no further P6 dossier completion or replacement-claim transfer.
 - PR #594 retains a P6 zero-assertion historical row; treat it as audit history only, never active product scope. The separate branch work/skin-v1-retired-catalog-20261209 is unmerged and no production archive transition was performed, so active-view removal is not runtime-verified.
 - PR #504 remains an open seven-product acceptance tracker; it must be reconciled to the six active IDs but remain open until fresh read-only snapshot and isolated E2E acceptance are completed.
-- COSRX P1 has a material size mismatch: #406 comment 7563677367 says PO-confirmed 200 ml reference size; PR #594 manifest and body say 150 ml; its exact-head test expects 200 ml and fails because the manifest says 150 ml. Mark size as CONFLICT pending PO/physical-package/GTIN reconciliation; do not write either value to Product Master from this audit.
-- PR #594 exact current head 6b5840a1a2f2ef9153f7634a47a921e790a926ac: 21 ahead / 86 behind; HBI CI and Auto Tasks FAILURE; Pilot Browser Proof SUCCESS. Failure: 1 manifest test failed (1080 passed) because expected 200 ml string is absent; the same failure appears in strict test/Auto Tasks. PR remains Draft/unmerged.
+- **COSRX P1 size correction (2026-12-13):** controlling PO value is **150 ml**. This supersedes #406 comment 7563677367's older 200 ml note. The historical PR #594 test expectation of 200 ml is stale and needs correction within that existing PR. PR #594's previously recorded exact-head failure is historical; rerun checks after correcting the assertion. Physical package/GTIN/market/formula identity remains independently subject to read-only verification.
 
 
 ### 12.10 Six-product acceptance tooling and Encyclopedia alignment branches are not Master
