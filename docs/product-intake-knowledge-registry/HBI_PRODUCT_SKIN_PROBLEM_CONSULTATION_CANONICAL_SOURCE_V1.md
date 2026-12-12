@@ -52,6 +52,9 @@
 - ثبت هویت/بارکد/کالای گالری: Issue #398 و قابلیت‌های جاری Product Intake.
 - خرید و انبار/Stock-In: Issue #402؛ مسیر تجاری مستقل و پس از وجود Product ID.
 - Product Intake taxonomy: `docs/homepage/product-management/SKIN_INTAKE_TEMPLATE_FORMS_V1.md`؛ ۹ دسته موجود. تصمیم PO قبلی: Serum قالب مستقل نیست و بر اساس کارکرد اصلی در یکی از دسته‌های موجود قرار می‌گیرد؛ serum فقط form/descriptor است.
+- Homepage product-management IA: PR #602 ادغام‌شده؛ فهرست کالاها نقطه ورود اصلی و پرونده محصول مسیر dossier است. این PR به‌تنهایی تکمیل UI یکپارچه یا ProductProblemLink UI را اثبات نمی‌کند.
+- Skin intake templates: PR #452 ادغام‌شده و سند ۹ template در Master؛ PR #449 نسخه قبلی است که بسته شد و ادغام نشد. مرجع جاری همان فایل template است، نه PR قدیمی.
+- PR #589 ادغام‌شده، ابزار bulk intake اپراتوری برای 100–500 ردیف از طریق API موجود است؛ این ابزار مسیر موازی Homepage نیست و نباید بدون WP/تصمیم مجزا جایگزین مسیر موردنظر گالری شود.
 - اطلاعات نامعلوم variant/size/unit نباید با پیش‌فرض ساختگی پر شود؛ PR #680 در تاریخ ممیزی Draft و unmerged است و فقط در صورت revalidation باید وضعیت آن به‌روز شود.
 
 ### 3.2 Product Knowledge و Evidence
@@ -60,6 +63,13 @@
 - Evidence: منبع هر گزاره، claim_type، source_reference، QA/conflict و محدودیت‌ها باید حفظ شوند.
 - تصمیم ثبت‌شده PO درباره دانشنامه: Approved Encyclopedia محل authoring/review دانش تأییدشده است؛ Evidence ردیابی و پشتوانه گزاره است؛ ProductKnowledge تنها بانک عملیاتی محصول است.
 - سندها و manifestهای پژوهشی صرفاً منبع پژوهش‌اند؛ محتوای آن‌ها تا ثبت/Read-back/QA مجاز، به‌طور خودکار به ProductKnowledge یا Evidence تأییدشده تبدیل نمی‌شود.
+- PR #478 ادغام‌شده، Evidence draft را به Product منتخب در Intake متصل می‌کند؛ pending-only Evidence نباید ProductKnowledge را ایجاد/تغییر دهد.
+- PR #471 ادغام‌شده، نمایش پرونده‌های پژوهشی محصول را در دانشنامه فراهم کرده، اما P1–P7 را Product Master/QA-approved/active نمی‌کند.
+- PR #537 ادغام‌شده، GET دانشنامه را read-only کرده و `other_attributes` و `domain_evidence_status` را نمایش می‌دهد؛ GET نباید row بسازد یا داده را تغییر دهد.
+- PR #571 ادغام‌شده، شکاف‌های ProductKnowledge را توضیح می‌دهد؛ نقص عادی دانش به‌تنهایی candidate را حذف نمی‌کند و contraindications بررسی‌نشده نباید «بدون منع» نمایش داده شوند.
+- PR #582 ادغام‌شده، Acceptance Report فقط‌خواندنی را ارائه می‌کند؛ Evidence QA، Product identity، Product QA و lifecycle را جدا نگه می‌دارد.
+- PR #666 ادغام‌شده، متن کامل claim را در ProductKnowledge حفظ می‌کند؛ ادغام این اصلاح فنی، Evidence QA یا refresh عملیاتی ProductKnowledge را ثابت نمی‌کند.
+- PR #650 ادغام‌شده، baseline مستند هفت Product ID را ثبت کرده؛ snapshot آن تاریخ‌دار و provenance-limited است و نباید به‌عنوان وضعیت زنده گالری استفاده شود.
 
 ### 3.3 Skin Problem Bank
 - نقطه ورود و ناوبری: `SKIN_PROBLEM_BANK_WORKSPACE_INDEX.md`
@@ -137,6 +147,11 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 - #509: نمایش P01–P61؛ ادغام‌شده، read-only.
 - #472/#492/#517/#518/#519: readiness و human-intake source research؛ موارد یکتا در #519 ادغام شدند؛ #517/#518 به‌عنوان منابع کاری جداگانه ادغام نشدند.
 - #658: consultation form + read-only P01–P61; ادغام‌شده؛ به معنی پذیرش P-codes یا Product mapping نیست.
+- #449 (superseded/closed unmerged) و #452 (merged): تثبیت ۹ template پوستی و مسیر واحد Homepage.
+- #471، #478، #537، #571، #582: نمایش/اتصال Evidence، read-only Encyclopedia، ProductKnowledge gap disclosures و Acceptance Reports؛ همگی در Master، با مرزهای فوق.
+- #589: bulk intake runner؛ قابلیت اپراتوری مستقل، نه جایگزین مسیر Homepage.
+- #602: Homepage Product Management IA؛ merged، اما full dossier/relationship UI را اثبات نمی‌کند.
+- #650: baseline تاریخی هفت محصول؛ نه live read-back.
 
 ### 6.2 Product ↔ Problem
 - #480: روش پژوهش پنج‌مرحله‌ای ISDIN P5؛ ادغام‌شده.
