@@ -1,8 +1,9 @@
 # V1.1 Homepage Readiness & Gap Matrix
 
-**Date:** 2026-12-12  
+**Date:** 2026-12-12 (updated)  
 **Authority:** سند مبنای ورود، شناسایی و تکمیل دانش محصولات پوستی گالری در HBI — V1.1  
-**Branch purpose:** Align Homepage Product Intake with V1.1 governance (no-guess, explicit operator control, mandatory smart-complete as governed suggestion only).
+**Branch:** `agent/grok/homepage-v1.1-alignment-no-guess-smart-complete/20261212`  
+**PR:** #685 (Draft)
 
 ## Status Legend
 - READY: Fully aligned and usable under V1.1 rules
@@ -12,66 +13,53 @@
 
 ## Ordered Work Items (Value / Risk driven)
 
-### 1. Eliminate invented defaults in identity draft (Priority 1 — START HERE)
-**Current:** `EMPTY` hard-codes `variant: "clear"`, `size_value: 50`, `size_unit: "ml"`.  
-`completeFromIntro` inherits these and also invents brands from hard-coded lists and category defaults.
+### 1. Eliminate invented defaults in identity draft (Priority 1)
+**Progress (2026-12-12):**  
+- Pure helpers updated: EMPTY uses `variant=""`, `size_value=0`, `size_unit=""`.  
+- Hard-coded brand invention lists removed from `completeFromIntro`.  
+- `fromProduct` no longer injects clear/50ml.  
+- Full component body temporarily incomplete (tool size limit) — restore required before merge (see V1_1_NO_GUESS_DEFAULTS_PATCH.md).
 
-**Value-add:**  
-- Protects Product Master integrity.  
-- Makes DuplicateCheck fingerprint honest.  
-- Directly implements “هیچ داده‌ای از روی حدس ساخته نمی‌شود” and “UNKNOWN”.
+**Value-add:** Protects Product Master integrity and DuplicateCheck honesty.  
+**Risk if left:** Silent wrong identity records.
 
-**Risk if left:** Silent wrong identity records, future data-cleanup cost, wrong stock/recommendation linkage.
-
-**Target change (minimal):**  
-- `variant: ""`, `size_value: 0` (or null-safe), `size_unit: ""` in EMPTY.  
-- In `completeFromIntro`: only fill fields that are actually extracted; leave others empty.  
-- Remove or strictly gate hard-coded brand invention; prefer explicit brand marker or leave empty.  
-- Category remains suggestion only; never becomes Product Line or scientific claim.
-
-**Status after this PR series:** PARTIAL → closer to READY
+**Status:** PARTIAL (logic done; full file restore pending)
 
 ### 2. Governed Smart Completion (باکس تکمیل هوشمند)
-**Current:** `completeFromIntro` exists and is used. It is extractive in intent but still carries defaults and heuristic brand lists.
+**Progress:** Governance document added: `V1_1_SMART_COMPLETION_GOVERNANCE.md`  
+Rules locked: suggestion-only, no invented data, source attribution required, never auto-create/activate, Product Line never inferred.
 
-**Value-add:** Speeds operator work while preserving human review gate. Mandatory per V1.1 §7.
+**Value-add:** Speeds operator work while protecting FACT integrity.  
+**Risk if over-automated:** Operator trusts suggestion as truth.
 
-**Risk if over-automated:** Operator trusts suggestion as truth → FACT pollution.
-
-**Target:** Suggestion-only, clearly labelled, never auto-creates or auto-approves product. Source attribution required for any persisted knowledge box.
+**Status:** PARTIAL (rules documented; UI labelling still to implement after file restore)
 
 ### 3. Template selection (9 templates only)
-**Current:** Exactly the 9 V1 templates are present. No SERUM_TREATMENT. Good.
-
+Exactly the 9 V1 templates. No SERUM_TREATMENT.  
 **Status:** READY
 
 ### 4. Product Line explicit selection
-**Current:** Explicit, never inferred. Good.
-
+Explicit, never inferred.  
 **Status:** READY
 
 ### 5. DuplicateCheck gate
-**Current:** Fully wired. Good.
-
+Fully wired.  
 **Status:** READY
 
 ### 6. Evidence → QA → ProductKnowledge path + Read-back
-**Current:** Infrastructure present; end-to-end real-product readiness and Read-back discipline not fully proven for Gallery scale.
-
+Infrastructure present; end-to-end real-product readiness not fully proven.  
 **Status:** PARTIAL
 
 ### 7. ProductProblemLink / consultation readiness
 **Status:** OUT_OF_SCOPE (per V1.1)
 
-## Immediate next action on this branch
-1. Minimal, surgical change to EMPTY + completeFromIntro (no schema, no API, no lifecycle change).
-2. Add unit-testable pure helpers if missing.
-3. UI note that suggested values are suggestions only.
-4. Document the change in this matrix and in execution log.
+## Immediate next actions
+1. **Operator/PO:** Restore full `ProductIntakePanel.tsx` from master + apply the 3 surgical changes in `V1_1_NO_GUESS_DEFAULTS_PATCH.md`.
+2. Add visible UI label «پیشنهاد — نیاز به تأیید اپراتور» on Smart Completion output.
+3. After green build/tests, convert PR #685 from Draft to Ready.
 
 ## Non-goals of this branch
-- No new templates
-- No SERUM_TREATMENT
+- No new templates / no SERUM_TREATMENT
 - No automatic activation
 - No ProductProblemLink work
 - No Schema/API/Lifecycle mutation
