@@ -367,6 +367,9 @@ export default function NewHomePage() {
     setConsultationProfileValues(values);
     setConsultationProfileLoaded(true);
     setConsultationCustomerId(customer.customer_id);
+    setName(customer.name ?? "");
+    setFamilyName(customer.family_name ?? "");
+    setMobile(customer.mobile ?? "");
     const populated = Object.values(values).filter((value) => value.trim()).length;
     setStatusMsg(populated
       ? "پرونده دائمی بازیابی شد؛ سوابق قبلی را مرور کن و وضعیت امروز را جداگانه ثبت کن."
@@ -501,8 +504,10 @@ export default function NewHomePage() {
       setToken(pair.access_token);
       setCustomerId(customer.customer_id);
       setCaseId(null);
-      setName(customer.family_name ?? "");
+      setName(customer.name ?? "");
+      setFamilyName(customer.family_name ?? "");
       setMobile(customer.mobile ?? "");
+      setConsultationCustomerId(customer.customer_id);
       setConcerns(customer.concerns ? customer.concerns.split(",").map((x) => x.trim()).filter(Boolean) : []);
       setSkin(customer.skin_profile ? customer.skin_profile.split(",").map((x) => x.trim()).filter(Boolean) : []);
       setNote("");
@@ -530,7 +535,7 @@ export default function NewHomePage() {
           const values: Record<string, string> = {};
           for (const section of CUSTOMER_PROFILE_SECTIONS) {
             const value = savedProfile.profile.current?.[section.key];
-            values[section.key] = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value, null, 2);
+            values[section.key] = formatOperatorProfileValue(value);
           }
           setConsultationProfileValues(values);
           setConsultationProfileLoaded(true);
@@ -596,17 +601,22 @@ export default function NewHomePage() {
     setPageView(mainSection === "home" ? "main" : "section");
   }
 
-  async function ensureSession(displayName: string, concernsForGuest: string) {
+  async function ensureSession(displayName: string, concernsForGuest: string, existingCustomerId?: string) {
     let currentToken = token;
-    if (!currentToken) {
-      const guest = (await createGuest({
-        name: displayName,
-        concerns: concernsForGuest || undefined,
-      })) as { customer_id?: string };
-      if (!guest?.customer_id) throw new Error("ایجاد پروفایل مهمان ناموفق بود.");
-      sessionStorage.setItem("hbi_customer_id", guest.customer_id);
-      setCustomerId(guest.customer_id);
-      const pair = await pilotToken({ customer_id: guest.customer_id } as PilotTokenRequest);
+    const activeCustomerId = sessionStorage.getItem("hbi_customer_id");
+    if (!currentToken || (existingCustomerId && activeCustomerId !== existingCustomerId)) {
+      let targetCustomerId = existingCustomerId;
+      if (!targetCustomerId) {
+        const guest = (await createGuest({
+          name: displayName,
+          concerns: concernsForGuest || undefined,
+        })) as { customer_id?: string };
+        if (!guest?.customer_id) throw new Error("ایجاد پرونده مشتری ناموفق بود.");
+        targetCustomerId = guest.customer_id;
+      }
+      sessionStorage.setItem("hbi_customer_id", targetCustomerId);
+      setCustomerId(targetCustomerId);
+      const pair = await pilotToken({ customer_id: targetCustomerId } as PilotTokenRequest);
       sessionStorage.setItem("hbi_access_token", pair.access_token);
       sessionStorage.setItem("hbi_refresh_token", pair.refresh_token);
       currentToken = pair.access_token;
@@ -697,14 +707,17 @@ export default function NewHomePage() {
   async function saveActiveProfile() {
     setError(null);
     setStatusMsg(null);
-    if (!name.trim()) return setError("نام خانوادگی الزامی است.");
-    if (!mobile.trim()) return setError("شماره موبایل الزامی است.");
+    if (!name.trim()) return setError("نام مشتری الزامی است.");
+    if (mobile.trim()) {
+      const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
+      if (digits.length !== 11 || !digits.startsWith("09")) return setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
+    }
     setProfileSaving(true);
     try {
       const currentToken = await ensureSession(name.trim(), concernsText);
       const intake = (await customerIntake({
         name: name.trim(),
-        family_name: name.trim(),
+        family_name: familyName.trim() || undefined,
         mobile: mobile.trim() || undefined,
         concerns: concernsText || undefined,
         skin_profile: skin.length ? skin.join(",") : undefined,
@@ -734,7 +747,10 @@ export default function NewHomePage() {
     setCustomerId(null);
     setCaseId(null);
     setName("");
+    setFamilyName("");
     setMobile("");
+    setConsultationCustomerId(null);
+    setConsultationCustomerMatches([]);
     setConsultationLine("SKIN");
     setConcerns([]);
     setSkin([]);
@@ -753,8 +769,11 @@ export default function NewHomePage() {
     setRecDone(false);
     setRecs([]);
     setShowAllRecommendations(false);
-    if (!name.trim()) return setError("نام الزامی است.");
-    if (!mobile.trim()) return setError("شماره موبایل الزامی است.");
+    if (!name.trim()) return setError("نام مشتری الزامی است.");
+    if (mobile.trim()) {
+      const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
+      if (digits.length !== 11 || !digits.startsWith("09")) return setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
+    }
     if (!consultationLine) return setError("ابتدا لاین مشاوره را انتخاب کنید.");
     if (!concernsText) return setError("حداقل یک موضوع مشاوره را انتخاب کنید.");
     if (consultationProfileLoaded && Object.values(consultationProfileValues).some((value) => value.trim()) && !consultationProfileReviewed) {
@@ -762,13 +781,30 @@ export default function NewHomePage() {
     }
     setBusy(true);
     try {
-      // Case-scoped concerns must not be written during guest bootstrap.
-      const currentToken = await ensureSession(name.trim(), "");
+      // Resolve an existing record first; never create a second customer for an already-used mobile.
+      let targetCustomerId = consultationCustomerId ?? undefined;
+      if (!targetCustomerId && (mobile.trim() || familyName.trim())) {
+        const operatorToken = await ensureProductSession();
+        if (!operatorToken) throw new Error("نشست اپراتور برای شناسایی مشتری در دسترس نیست.");
+        const match = await searchOperatorCustomer({
+          mobile: mobile.trim() || undefined,
+          familyName: familyName.trim() || undefined,
+        }, operatorToken);
+        if (match.found && match.customer) {
+          targetCustomerId = match.customer.customer_id;
+          if (!familyName.trim()) setFamilyName(match.customer.family_name ?? "");
+          if (!mobile.trim()) setMobile(match.customer.mobile ?? "");
+        } else if (match.matches?.length) {
+          setConsultationCustomerMatches(match.matches);
+          throw new Error("چند مشتری با این مشخصات پیدا شد. ابتدا پرونده درست را از فهرست انتخاب کن.");
+        }
+      }
+      const currentToken = await ensureSession(name.trim(), "", targetCustomerId);
       sessionStorage.setItem("hbi_concerns", concernsText);
       const intake = (await customerIntake(
         {
           name: name.trim(),
-          family_name: name.trim(),
+          family_name: familyName.trim() || undefined,
           mobile: mobile.trim() || undefined,
           concerns: concernsText,
           skin_profile: skin.length ? skin.join(",") : undefined,
