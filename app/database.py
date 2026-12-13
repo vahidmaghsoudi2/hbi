@@ -275,7 +275,7 @@ def _ensure_customer_mobile_uniqueness():
         conn.execute(text(
             'CREATE TRIGGER IF NOT EXISTS "trg_customer_mobile_unique_update" '
             'BEFORE UPDATE OF mobile ON "Customer" '
-            'WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> "" '
+            "WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> '' "
             "AND EXISTS (SELECT 1 FROM \"Customer\" WHERE mobile = NEW.mobile AND customer_id <> NEW.customer_id) "
             "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
         ))
