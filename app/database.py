@@ -207,9 +207,80 @@ def _ensure_product_problem_link_assessment_event_immutable_triggers(target_engi
             _install(conn)
 
 
+
+def _ensure_customer_mobile_uniqueness():
+    """Canonicalize valid legacy Iranian mobiles and reject future duplicates."""
+    inspector = inspect(engine)
+    if "Customer" not in inspector.get_table_names():
+        return
+
+    digit_translation = str.maketrans(
+        "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+        "01234567890123456789",
+    )
+
+    def normalize(value):
+        if value is None:
+            return None
+        candidate = str(value).translate(digit_translation).strip()
+        for separator in (" ", "-", "(", ")", "\t", "\n"):
+            candidate = candidate.replace(separator, "")
+        if candidate.isdigit() and len(candidate) == 11 and candidate.startswith("09"):
+            return candidate
+        return None
+
+    with engine.begin() as conn:
+        rows = conn.execute(
+            text('SELECT customer_id, mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> ""')
+        ).fetchall()
+        grouped = {}
+        for customer_id, raw_mobile in rows:
+            canonical = normalize(raw_mobile)
+            if canonical:
+                grouped.setdefault(canonical, []).append((customer_id, raw_mobile))
+
+        duplicate_values = {number for number, records in grouped.items() if len(records) > 1}
+        for number, records in grouped.items():
+            # Never guess which legacy duplicate owns a number. Preserve every
+            # conflicting record unchanged; the API will flag it for review.
+            if number in duplicate_values:
+                continue
+            customer_id, raw_mobile = records[0]
+            if raw_mobile != number:
+                conn.execute(
+                    text('UPDATE "Customer" SET mobile = :mobile WHERE customer_id = :customer_id'),
+                    {"mobile": number, "customer_id": customer_id},
+                )
+
+        # A partial unique index protects normal installations. When legacy
+        # duplicates exist, keep startup healthy and install blocking triggers
+        # instead; no new duplicate can be inserted or assigned.
+        if not duplicate_values:
+            conn.execute(text(
+                'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" '
+                'ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> ""'
+            ))
+
+        conn.execute(text(
+            'CREATE TRIGGER IF NOT EXISTS "trg_customer_mobile_unique_insert" '
+            'BEFORE INSERT ON "Customer" '
+            'WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> "" '
+            'AND EXISTS (SELECT 1 FROM "Customer" WHERE mobile = NEW.mobile) '
+            "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
+        ))
+        conn.execute(text(
+            'CREATE TRIGGER IF NOT EXISTS "trg_customer_mobile_unique_update" '
+            'BEFORE UPDATE OF mobile ON "Customer" '
+            'WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> "" '
+            'AND EXISTS (SELECT 1 FROM "Customer" WHERE mobile = NEW.mobile AND customer_id <> NEW.customer_id) '
+            "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
+        ))
+
+
 def init_db():
     from app.models import product, product_knowledge, product_problem_link, product_problem_link_review_decision, evidence, evidence_mutation_log, customer, case, recommendation, inventory, sale, sale_item, category, stock_movement, payment, sale_return, operational_fx_rate, product_mutation_log, duplicate_check_audit, user_role, profile_fact, admin_credential, feedback, follow_up, outcome_assessment
     Base.metadata.create_all(bind=engine)
+    _ensure_customer_mobile_uniqueness()
     _ensure_product_problem_link_assessment_event_immutable_triggers()
     _ensure_customer_family_name_column()
     _ensure_recommendation_trace_columns()
