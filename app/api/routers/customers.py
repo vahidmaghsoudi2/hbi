@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.core.deps import get_db, get_current_customer_id
 from app.core.authorization import require_any_role
@@ -203,6 +204,9 @@ async def create_operator_customer(
             extra={"target_customer_id": customer.customer_id, "mobile_present": bool(mobile)},
         )
         return _customer_public(customer)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="این شماره موبایل هم‌زمان در پرونده دیگری ثبت شده است.")
     except ValueError as exc:
         db.rollback()
         raise HTTPException(status_code=422, detail=str(exc))
@@ -429,6 +433,9 @@ async def register_customer(
             mobile=supplied_mobile or token_mobile,
             consent=0,
         ))
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً ثبت شده است.")
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
 
@@ -685,6 +692,9 @@ async def quick_intake(
                 },
             },
         }
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً برای پرونده دیگری ثبت شده است.")
     except ValueError as e:
         if "Customer identity conflict" in str(e):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
