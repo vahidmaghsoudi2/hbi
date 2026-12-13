@@ -61,8 +61,10 @@ if not exist "%SOURCE_ROOT%\data" mkdir "%SOURCE_ROOT%\data"
 powershell -NoProfile -Command "$i=Get-Item -LiteralPath '%PREVIEW_ROOT%\data' -Force -ErrorAction SilentlyContinue; if ($i -and $i.LinkType -eq 'Junction') { exit 0 } else { exit 1 }"
 if not errorlevel 1 goto :DATA_LINK_READY
 if exist "%PREVIEW_ROOT%\data-preview-original" goto :DATA_BACKUP_CONFLICT
-if exist "%PREVIEW_ROOT%\data" ren "%PREVIEW_ROOT%\data" "data-preview-original"
-if errorlevel 1 goto :DATA_BACKUP_FAILED
+if exist "%PREVIEW_ROOT%\data" (
+  ren "%PREVIEW_ROOT%\data" "data-preview-original"
+  if errorlevel 1 goto :DATA_BACKUP_FAILED
+)
 mklink /J "%PREVIEW_ROOT%\data" "%SOURCE_ROOT%\data" >nul
 if errorlevel 1 goto :DATA_LINK_FAILED
 :DATA_LINK_READY
