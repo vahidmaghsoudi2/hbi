@@ -314,3 +314,21 @@ def test_operator_can_schedule_and_read_customer_follow_up(client, db_session):
     assert profile.status_code == 200
     assert profile.json()["cases"][0]["case_id"] == case.case_id
     assert profile.json()["cases"][0]["followups"][0]["follow_up_id"] == created.json()["follow_up_id"]
+
+
+def test_operator_lookup_supports_exact_customer_id_for_guest_recovery(client, db_session):
+    customer = _customer(
+        db_session,
+        customer_id="CUST_GUEST_20261214201858536634_c2c3c4",
+        family_name="Ahmadi",
+        mobile=None,
+    )
+    operator = _operator(db_session)
+    response = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"customer_id": customer.customer_id},
+    )
+    assert response.status_code == 200
+    assert response.json()["found"] is True
+    assert response.json()["customer"]["customer_id"] == customer.customer_id
