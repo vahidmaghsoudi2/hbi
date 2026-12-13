@@ -713,7 +713,7 @@ async def quick_intake(
         db.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً برای پرونده دیگری ثبت شده است.")
     except ValueError as e:
-        if "Customer identity conflict" in str(e):
+        if "Customer identity conflict" in str(e) or "شماره موبایل در چند پرونده قدیمی" in str(e):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
         raise HTTPException(status_code=422, detail=str(e))
 
