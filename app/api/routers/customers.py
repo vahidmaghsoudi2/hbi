@@ -138,6 +138,7 @@ class OperatorCustomerCreateRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     family_name: Optional[str] = Field(default=None, max_length=120)
     mobile: Optional[str] = None
+    guest: bool = False
 
 
 class OperatorFollowUpRequest(BaseModel):
@@ -181,18 +182,22 @@ async def create_operator_customer(
     service = CustomerService(db)
     try:
         mobile = normalize_iran_mobile(data.mobile)
-        if mobile and service.find_by_mobile(mobile):
-            raise HTTPException(status_code=409, detail="این شماره موبایل قبلاً ثبت شده است.")
-        if mobile:
+        if data.guest:
+            if mobile:
+                raise HTTPException(status_code=422, detail="برای ثبت مراجعه بدون شماره، فیلد موبایل را خالی بگذارید.")
+            customer = service.register_guest(
+                name=data.name.strip(),
+                family_name=data.family_name.strip() if data.family_name else None,
+            )
+        else:
+            if not mobile:
+                raise HTTPException(status_code=422, detail="شماره موبایل برای ثبت مشتری الزامی است؛ برای مراجعه بدون شماره، ثبت مهمان را انتخاب کنید.")
+            if service.find_by_mobile(mobile):
+                raise HTTPException(status_code=409, detail="این شماره موبایل قبلاً برای مشتری دیگری ثبت شده است.")
             customer = service.register_customer(
                 name=data.name.strip(),
                 family_name=data.family_name,
                 mobile=mobile,
-            )
-        else:
-            customer = service.register_guest(
-                name=data.name.strip(),
-                family_name=data.family_name.strip() if data.family_name else None,
             )
         db.commit()
         audit_event(
@@ -216,19 +221,24 @@ async def create_operator_customer(
 async def operator_search_customer(
     mobile: Optional[str] = Query(default=None),
     family_name: Optional[str] = Query(default=None),
+    customer_id: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
     operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
 ):
-    """Operator lookup by mobile OR family name; both may be supplied to narrow results."""
+    """Operator lookup by mobile, family name, or exact internal customer ID."""
     try:
         supplied_mobile = normalize_iran_mobile(mobile) if mobile and mobile.strip() else None
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
     supplied_family = (family_name or "").strip().casefold()
-    if not supplied_mobile and not supplied_family:
-        raise HTTPException(status_code=422, detail="شماره موبایل یا نام خانوادگی را وارد کنید.")
+    supplied_customer_id = (customer_id or "").strip()
+    if not supplied_mobile and not supplied_family and not supplied_customer_id:
+        raise HTTPException(status_code=422, detail="شماره موبایل، نام خانوادگی یا شناسه پرونده را وارد کنید.")
 
-    candidates = db.query(Customer).order_by(Customer.family_name, Customer.name).all()
+    query = db.query(Customer)
+    if supplied_customer_id:
+        query = query.filter(Customer.customer_id == supplied_customer_id)
+    candidates = query.order_by(Customer.family_name, Customer.name).all()
     matches = []
     for candidate in candidates:
         if supplied_mobile:
