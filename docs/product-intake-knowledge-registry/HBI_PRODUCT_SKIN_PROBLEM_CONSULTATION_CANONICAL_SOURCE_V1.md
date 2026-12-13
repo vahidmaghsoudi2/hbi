@@ -480,3 +480,20 @@ The following stale documentation/research proposals were closed unmerged after 
 | #608 | Encyclopedia-primary documentation alignment proposal | PO decision in #406 remains authoritative; this branch's documentation is not merged into Master. |
 
 PR #521 (skin selector UI filter), #523 (snapshot exporter), #594 (six-product manifest), #598 (Homepage target IA), #670 (Problem-to-Need proposal), #680 (nullable identity candidate), and #677 (PO-designated Smart Product Intake workspace) were deliberately **not** closed in this pass because they represent distinct unresolved candidate work or an explicit PO-preserved draft. Their current status must be refreshed before any merge or operational claim.
+
+
+### Older audit and predecessor PR retirement — 2026-12-13
+
+Additional stale review paths were closed unmerged after confirming their dated baseline or explicit successor. Their full history remains preserved:
+
+| Closed PR | Disposition | Current reference |
+|---|---|---|
+| #261, #265 | Historical customer-consultation / operational reality audits pinned to old Master SHAs | #403 / #683; use live Master for current state. |
+| #271 | Historical Product Intake roadmap/ledger reconciliation on an old SHA | #283 operational tracker; #403 program roadmap; #683 cross-domain registry. |
+| #289, #315 | Early strategic / consolidated roadmap proposals, not accepted current baselines | #403 / #683. |
+| #342 | Old pilot browser-proof draft; not current G8 acceptance or merge authorization | #283; G8 remains BLOCKED / NOT VERIFIED. |
+| #355 | Disposable in-memory Product Intake test; not identity evidence or live G8 acceptance | #283 / #683. |
+| #358 | Dated Stage 5–6 reality audit on an old Master SHA | #403 / #683. |
+| #465 | Earlier ProductKnowledge read-only GET implementation | Superseded by merged PR #537 (e6e9cdd08cd74df38cf719f499622b17605e6305), which includes no-write GET behavior and additional read-only fields/tests. |
+
+These closures retire obsolete review paths only. They do not delete the underlying evidence or assert completion of any separate operational acceptance gate.
