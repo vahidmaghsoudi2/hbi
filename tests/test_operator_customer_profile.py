@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 
 from app.core.auth import create_access_token
 from app.models.case import Case
@@ -241,3 +242,51 @@ def test_operator_customer_creation_allows_guest_without_mobile(client, db_sessi
     assert response.status_code == 201, response.text
     assert response.json()["customer_id"].startswith("CUST_GUEST_")
     assert response.json()["mobile"] is None
+
+
+def test_operator_can_recover_guest_customer_by_mobile_after_homepage_restart(client, db_session):
+    customer = _customer(
+        db_session,
+        customer_id="CUST_GUEST_20261214201858536634_c2c3c4",
+        name="Neda",
+        family_name="Ahmadi",
+        mobile="09123456789",
+    )
+    operator = _operator(db_session)
+    response = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"mobile": "09123456789"},
+    )
+    assert response.status_code == 200
+    assert response.json()["found"] is True
+    assert response.json()["customer"]["customer_id"] == customer.customer_id
+
+
+def test_operator_can_schedule_and_read_customer_follow_up(client, db_session):
+    customer = _customer(db_session)
+    case = Case(
+        case_id="CASE-OPERATOR-FOLLOWUP-001",
+        customer_id=customer.customer_id,
+        case_type="SKIN",
+    )
+    db_session.add(case)
+    db_session.commit()
+    operator = _operator(db_session)
+    scheduled_at = (datetime.now(timezone.utc) + timedelta(days=14)).isoformat()
+
+    created = client.post(
+        f"/api/v1/customers/operator/{customer.customer_id}/follow-ups",
+        headers=_headers(operator),
+        json={"case_id": case.case_id, "scheduled_at": scheduled_at},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["status"] == "SCHEDULED"
+
+    profile = client.get(
+        f"/api/v1/customers/operator/{customer.customer_id}/profile",
+        headers=_headers(operator),
+    )
+    assert profile.status_code == 200
+    assert profile.json()["cases"][0]["case_id"] == case.case_id
+    assert profile.json()["cases"][0]["followups"][0]["follow_up_id"] == created.json()["follow_up_id"]
