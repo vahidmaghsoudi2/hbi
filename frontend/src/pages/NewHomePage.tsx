@@ -417,7 +417,9 @@ export default function NewHomePage() {
         mobile: mobile.trim() || undefined,
         familyName: familyName.trim() || undefined,
       }, operatorToken);
-      if (match.found && match.customer) {
+      if (match.duplicate_mobile) {
+        throw new Error("این شماره موبایل در چند پرونده تکرار شده است؛ ابتدا باید تعارض شماره‌ها برطرف شود.");
+      } else if (match.found && match.customer) {
         await applyConsultationCustomerProfile(match.customer, operatorToken);
       } else if (match.matches?.length) {
         setConsultationCustomerMatches(match.matches);
@@ -806,7 +808,9 @@ export default function NewHomePage() {
           mobile: resolvedMobile || undefined,
           familyName: resolvedFamilyName || undefined,
         }, operatorToken);
-        if (match.found && match.customer) {
+        if (match.duplicate_mobile) {
+          throw new Error("این شماره موبایل در چند پرونده تکرار شده است؛ برای جلوگیری از ثبت روی مشتری اشتباه، ابتدا تعارض را برطرف کن.");
+        } else if (match.found && match.customer) {
           targetCustomerId = match.customer.customer_id;
           resolvedFamilyName = resolvedFamilyName || match.customer.family_name || "";
           resolvedMobile = resolvedMobile || match.customer.mobile || "";
