@@ -106,6 +106,8 @@ if errorlevel 1 (
   exit /b 1
 )
 
+if not exist "%ROOT%\data" mkdir "%ROOT%\data"
+
 echo [6/6] اجرای Backend و Frontend...
 start "HBI-Backend" /D "%ROOT%" cmd /k ""%ROOT%\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
 start "HBI-Frontend" /D "%ROOT%\frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 5173"
