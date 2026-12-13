@@ -1078,7 +1078,9 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             ))}
           </fieldset>
 
-          <fieldset className="pro-fieldset">
+          {entryMode === "full" ? (
+          <>
+<fieldset className="pro-fieldset">
             <legend>۴) محصولات و درمان‌های قبلی</legend>
             <p className="pro-muted">محصولات قبلی، درمان‌های انجام‌شده، مدت استفاده و نتیجه را جداگانه ثبت کن تا با روتین فعلی اشتباه نشوند.</p>
             {previousProducts.map((item) => (
@@ -1121,8 +1123,12 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             ))}
             <button type="button" className="pro-btn-secondary" onClick={addPreviousProduct}>افزودن سابقه محصول یا درمان</button>
           </fieldset>
+          </>
+        ) : null}
 
-          <fieldset className="pro-fieldset">
+          {entryMode === "full" ? (
+          <>
+<fieldset className="pro-fieldset">
             <legend>۵) سوابق و محدودیت‌های مرتبط</legend>
             <p className="pro-muted">این بخش اختیاری است. فقط اطلاعاتی ثبت شود که برای مراقبت پوستی یا ایمنی مصرف محصول ارتباط دارد.</p>
             <div className="pro-grid-2">
@@ -1132,8 +1138,12 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <Field label="اقدامات پوستی اخیر"><textarea className="pro-input pro-textarea" rows={2} value={medical.procedures ?? ""} onChange={(e) => updateSection("medical_history", { ...medical, procedures: e.target.value })} placeholder="مثلاً لایه‌برداری کلینیکی یا لیزر؛ در صورت ارتباط" /></Field>
             </div>
           </fieldset>
+          </>
+        ) : null}
 
-          <fieldset className="pro-fieldset">
+          {entryMode === "full" ? (
+          <>
+<fieldset className="pro-fieldset">
             <legend>۶) سبک زندگی و محیط</legend>
             <div className="pro-grid-2">
               <Field label="مواجهه روزانه با آفتاب">
@@ -1201,6 +1211,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <textarea className="pro-input pro-textarea" rows={2} value={lifestyle.work_exposure ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, work_exposure: e.target.value })} />
             </Field>
           </fieldset>
+          </>
+        ) : null}
 
           <fieldset className="pro-fieldset">
             <legend>۷) اهداف و ترجیحات مشتری</legend>
@@ -1238,7 +1250,9 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             </div>
           </fieldset>
 
-          <fieldset className="pro-fieldset">
+          {entryMode === "full" ? (
+          <>
+<fieldset className="pro-fieldset">
             <legend>۸) یادداشت‌های تکمیلی و وضعیت اطلاعات</legend>
             <Field label="یادداشت اپراتور / توضیح تصاویر و مدارک">
               <textarea className="pro-input pro-textarea" rows={3} value={(profile.photos_documents as JsonRecord)?.notes ?? ""} onChange={(e) => updateSection("photos_documents", { ...(profile.photos_documents as JsonRecord), notes: e.target.value })} />
@@ -1257,6 +1271,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             </Field>
             <p className="pro-muted">خالی‌بودن یک پاسخ به معنی پاسخ منفی نیست. سؤال‌هایی که هنوز مطرح نشده‌اند خالی می‌مانند؛ «نامشخص» فقط وقتی انتخاب شود که سؤال مطرح شده ولی پاسخ روشن نیست.</p>
           </fieldset>
+          </>
+        ) : null}
 
           <section className="pro-fieldset">
             <h2>۹) تاریخچه مراجعه و پیگیری</h2>
