@@ -772,7 +772,7 @@ export default function NewHomePage() {
     setError(null);
     setStatusMsg(null);
     if (!name.trim()) return setError("نام مشتری الزامی است.");
-    if (!consultationGuest && !mobile.trim()) return setError("برای ثبت مشتری، شماره موبایل ۱۱ رقمی لازم است؛ در صورت نداشتن شماره، گزینه پرونده مهمان را فعال کن.");
+    if (!consultationGuest && !mobile.trim() && !consultationCustomerId) return setError("برای ثبت مشتری جدید، شماره موبایل ۱۱ رقمی لازم است؛ برای مشتری قبلی با نام خانوادگی جست‌وجو کن یا در صورت نداشتن شماره، پرونده مهمان را فعال کن.");
     if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
     if (mobile.trim()) {
       const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
@@ -837,7 +837,7 @@ export default function NewHomePage() {
     setRecs([]);
     setShowAllRecommendations(false);
     if (!name.trim()) return setError("نام مشتری الزامی است.");
-    if (!consultationGuest && !mobile.trim()) return setError("برای ثبت مشتری، شماره موبایل ۱۱ رقمی لازم است؛ در صورت نداشتن شماره، گزینه پرونده مهمان را فعال کن.");
+    if (!consultationGuest && !mobile.trim() && !familyName.trim() && !consultationCustomerId) return setError("شماره موبایل یا نام خانوادگی مشتری را وارد کن؛ برای مراجعه بدون شماره، پرونده مهمان را فعال کن.");
     if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
     if (mobile.trim()) {
       const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
@@ -876,6 +876,7 @@ export default function NewHomePage() {
           throw new Error("چند مشتری با این مشخصات پیدا شد. ابتدا پرونده درست را از فهرست انتخاب کن.");
         }
       }
+      if (!consultationGuest && !targetCustomerId && !resolvedMobile) throw new Error("مشتری جدید باید شماره موبایل ۱۱ رقمی داشته باشد؛ برای مراجعه بدون شماره، پرونده مهمان را انتخاب کن.");
       const currentToken = await ensureSession(name.trim(), "", targetCustomerId);
       sessionStorage.setItem("hbi_concerns", concernsText);
       const intake = (await customerIntake(
