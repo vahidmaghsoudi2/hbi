@@ -3,7 +3,7 @@ import json
 import uuid
 from collections import defaultdict
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from pydantic import BaseModel, Field
@@ -206,7 +206,6 @@ async def save_operator_customer_profile(
     db: Session = Depends(get_db),
     operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
 ):
-    from app.models.customer import Customer
     customer = db.get(Customer, target_customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
@@ -221,8 +220,9 @@ async def save_operator_customer_profile(
     previous = document.get("current", {})
     snapshot = {
         "profile_version_id": "CP-" + uuid.uuid4().hex,
-        "saved_at": datetime.utcnow().isoformat() + "Z",
+        "saved_at": datetime.now(timezone.utc).isoformat(),
         "actor_id": operator_id,
+        "actor_roles": sorted(operator[1]),
         "reason": data.reason,
         "profile": data.profile,
     }
