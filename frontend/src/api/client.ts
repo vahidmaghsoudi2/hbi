@@ -196,12 +196,13 @@ export interface OperatorCustomerSearchResponse {
 }
 
 export function searchOperatorCustomer(
-  criteria: { mobile?: string; familyName?: string },
+  criteria: { mobile?: string; familyName?: string; customerId?: string },
   operatorToken: string
 ): Promise<OperatorCustomerSearchResponse> {
   const params = new URLSearchParams();
   if (criteria.mobile?.trim()) params.set("mobile", criteria.mobile.trim());
   if (criteria.familyName?.trim()) params.set("family_name", criteria.familyName.trim());
+  if (criteria.customerId?.trim()) params.set("customer_id", criteria.customerId.trim());
   return request(
     `/customers/operator-search?${params.toString()}`,
     {},
@@ -210,7 +211,7 @@ export function searchOperatorCustomer(
 }
 
 export function createOperatorCustomer(
-  body: { name: string; family_name?: string; mobile?: string },
+  body: { name: string; family_name?: string; mobile?: string; guest?: boolean },
   operatorToken: string
 ): Promise<CustomerSearchResult> {
   return request(
