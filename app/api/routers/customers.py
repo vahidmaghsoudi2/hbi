@@ -255,9 +255,16 @@ async def operator_search_customer(
         matches.append(candidate)
 
     public_matches = [_customer_public(item) for item in matches[:50]]
+    duplicate_mobile = bool(supplied_mobile and len(matches) > 1)
     if len(matches) == 1:
-        return {"found": True, "customer": public_matches[0], "matches": public_matches, "ambiguous": False}
-    return {"found": False, "customer": None, "matches": public_matches, "ambiguous": len(matches) > 1}
+        return {"found": True, "customer": public_matches[0], "matches": public_matches, "ambiguous": False, "duplicate_mobile": False}
+    return {
+        "found": False,
+        "customer": None,
+        "matches": public_matches,
+        "ambiguous": len(matches) > 1,
+        "duplicate_mobile": duplicate_mobile,
+    }
 
 
 @router.get("/operator/{target_customer_id}/profile")
