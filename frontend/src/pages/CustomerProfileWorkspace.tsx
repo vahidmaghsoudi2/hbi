@@ -1266,7 +1266,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <h2>تاریخچه نسخه‌های پرونده</h2>
               {history.slice().reverse().map((entry, index) => (
                 <details className="pro-product-card" key={String(entry.profile_version_id ?? index)} style={{ marginBottom: "0.5rem" }}>
-                  <summary>{formatDate(entry.saved_at)} · ثبت توسط اپراتور · {entry.reason === "Operator customer profile update" ? "به‌روزرسانی پرونده توسط اپراتور" : String(entry.reason ?? "بدون توضیح")}</summary>
+                  <summary>{formatDate(entry.saved_at)} · ثبت توسط اپراتور · {!entry.reason ? "بدون توضیح" : /[A-Za-z]/.test(String(entry.reason)) ? "به‌روزرسانی پرونده توسط اپراتور" : String(entry.reason)}</summary>
                   {readable(entry.profile).map((line, lineIndex) => <p key={lineIndex}>{line}</p>)}
                 </details>
               ))}
