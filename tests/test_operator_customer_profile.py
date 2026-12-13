@@ -77,7 +77,7 @@ def test_operator_lookup_requires_mobile_and_family_name_match(client, db_sessio
 
 
 def test_operator_profile_save_preserves_previous_versions_and_legacy_observations(client, db_session):
-    customer = _customer(db_session, observations="یادداشت قدیمی اپراتور")
+    customer = _customer(db_session, observations="یادداشت قدیمی اپراتور", consent_to_store_data=1)
     operator = _operator(db_session)
 
     path = f"/api/v1/customers/operator/{customer.customer_id}/profile"
@@ -117,6 +117,20 @@ def test_operator_profile_save_preserves_previous_versions_and_legacy_observatio
     assert stored["legacy_observations"] == "یادداشت قدیمی اپراتور"
 
 
+
+def test_operator_profile_save_requires_customer_consent(client, db_session):
+    customer = _customer(db_session, consent_to_store_data=0)
+    operator = _operator(db_session)
+    response = client.put(
+        f"/api/v1/customers/operator/{customer.customer_id}/profile",
+        headers=_headers(operator),
+        json={"profile": {"skin_baseline": "dry"}, "reason": "consent gate"},
+    )
+    assert response.status_code == 403
+    assert response.json()["detail"] == "Customer consent to store profile data is not active"
+    db_session.refresh(customer)
+    assert customer.observations is None
+
 def test_operator_profile_free_text_is_not_promoted_into_ai_consultation_context(db_session):
     marker = "OPERATOR_ONLY_PROFILE_MUST_NOT_BE_USED_AS_A_CURRENT_FACT"
     customer = _customer(db_session, observations=json.dumps({
@@ -140,7 +154,7 @@ def test_operator_profile_free_text_is_not_promoted_into_ai_consultation_context
 
 
 def test_operator_profile_rejects_unknown_section(client, db_session):
-    customer = _customer(db_session)
+    customer = _customer(db_session, consent_to_store_data=1)
     operator = _operator(db_session)
     response = client.put(
         f"/api/v1/customers/operator/{customer.customer_id}/profile",
