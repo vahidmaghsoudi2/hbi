@@ -120,6 +120,7 @@ def _customer_public(c) -> Dict[str, Any]:
 
 
 OPERATOR_PROFILE_SECTIONS = frozenset({
+    "basic_identity",
     "skin_baseline",
     "skin_concerns",
     "medical_history",
