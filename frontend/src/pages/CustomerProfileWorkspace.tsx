@@ -14,7 +14,7 @@ import type { CustomerSearchResult, ProductDTO, ProductKnowledgeDTO } from "../t
 type JsonRecord = Record<string, any>;
 
 const PROBLEM_GROUPS = [
-  { label: "مشکلات و ارائه‌های پوستی", options: [
+  { label: "مشکلات و دغدغه‌های پوستی", options: [
     ["P01", "خشکی پوست"], ["P03", "پوست چرب / سبوره"], ["P05", "پوست حساس"],
     ["P08", "آکنه"], ["P15", "جوش‌های پس از اصلاح"], ["P17", "لک و تیرگی"],
     ["P20", "کاهش رنگدانه پوست"], ["P24", "قرمزی ماندگار"],
@@ -72,14 +72,24 @@ const COURSE_OPTIONS = ["تازه شروع شده", "در حال بدترشدن"
 const TIME_PATTERN_OPTIONS = ["بلافاصله پس از شست‌وشو", "چند ساعت بعد از شست‌وشو", "در پایان روز", "پس از آرایش یا پاک‌کردن آرایش", "پس از مصرف محصول جدید", "پس از آفتاب یا گرما", "در هوای سرد یا خشک", "در روزهای خاص یا دوره‌ای", "زمان مشخصی ندارد", "هنوز پرسیده نشده"];
 const IMPACT_OPTIONS = ["فقط از نظر ظاهر آزاردهنده است", "در آرایش یا پوشاندن مشکل اثر دارد", "در شست‌وشو یا اصلاح مشکل ایجاد می‌کند", "باعث خارش، سوزش یا ناراحتی می‌شود", "در کار یا فعالیت روزانه مزاحمت دارد", "فعلاً اثر محسوسی ندارد", "هنوز پرسیده نشده"];
 const PROBLEM_PRODUCT_MAP: Record<string, string[]> = {
-  P01: ["HYDRATING_MOISTURIZER", "CLEANSING_GEL"], P02: ["HYDRATING_MOISTURIZER"],
-  P03: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P05: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
-  P08: ["CLEANSING_GEL", "ANTI_ACNE", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P09: ["CLEANSING_GEL", "ANTI_ACNE"],
-  P10: ["CLEANSING_GEL", "ANTI_ACNE"], P11: ["ANTI_ACNE", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P12: ["ANTI_ACNE"],
-  P17: ["SUNSCREEN", "BRIGHTENING_SPOT"], P18: ["SUNSCREEN", "BRIGHTENING_SPOT"], P19: ["SUNSCREEN", "BRIGHTENING_SPOT"],
-  P22: ["SUNSCREEN", "BRIGHTENING_SPOT"], P24: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
-  P25: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P27: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER"],
+  P01: ["HYDRATING_MOISTURIZER", "CLEANSING_GEL"],
+  P02: ["HYDRATING_MOISTURIZER"],
+  P03: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
+  P05: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
+  P07: ["HYDRATING_MOISTURIZER"],
+  P08: ["CLEANSING_GEL", "ANTI_ACNE", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
+  P09: ["CLEANSING_GEL", "ANTI_ACNE", "EXFOLIANT"],
+  P10: ["CLEANSING_GEL", "ANTI_ACNE"],
+  P11: ["ANTI_ACNE", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
+  P13: ["SUNSCREEN", "BRIGHTENING_SPOT"],
+  P15: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER"],
+  P17: ["SUNSCREEN", "BRIGHTENING_SPOT"],
+  P19: ["SUNSCREEN", "BRIGHTENING_SPOT"],
+  P22: ["SUNSCREEN", "BRIGHTENING_SPOT"],
+  P24: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
+  P25: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
   P43: ["CLEANSING_GEL", "EXFOLIANT", "SERUM_TREATMENT"],
+  P51: ["SUNSCREEN"],
 };
 const PRODUCT_FEATURE_OPTIONS = [
   "ترکیبات کلیدی و مواد مؤثره ثبت‌شده",
@@ -98,11 +108,9 @@ const PROBLEM_FEATURE_MAP: Record<string, string[]> = {
   P05: ["عطر و مواد حساسیت‌زای احتمالی در فهرست ترکیبات", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول", "ترکیبات کلیدی و مواد مؤثره ثبت‌شده"],
   P08: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "دستور و دفعات مصرف", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول"],
   P17: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
-  P18: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
   P19: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
   P22: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
   P24: ["عطر و مواد حساسیت‌زای احتمالی در فهرست ترکیبات", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول", "دستور و دفعات مصرف"],
-  P27: ["عطر و مواد حساسیت‌زای احتمالی در فهرست ترکیبات", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول", "دستور و دفعات مصرف"],
 };
 const CUSTOMER_QUESTIONNAIRE = [
   "پرسشنامه اولیه مراقبت پوست گالری",
@@ -823,25 +831,29 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                 <Field label="عوامل احتمالی تشدیدکننده">
                   <ChoiceGrid options={TRIGGER_OPTIONS} value={item.triggers ?? []} onChange={(next) => updateConcern(item.id, { triggers: next })} />
                 </Field>
-                <Field label="دسته‌های محصولی که برای این مشکل باید بررسی شوند (راهنمای بررسی، نه پیشنهاد خودکار)">
-                  <div className="pro-checks">
-                    {(PROBLEM_PRODUCT_MAP[item.problem_id] ?? PRODUCT_CATEGORIES.map(([value]) => value)).map((category) => {
-                      const option = PRODUCT_CATEGORIES.find(([value]) => value === category);
-                      if (!option) return null;
-                      const selected = (item.product_categories_to_review ?? []) as string[];
-                      return <label key={category} className="pro-check-card">
-                        <input type="checkbox" checked={selected.includes(category)} onChange={() => updateConcern(item.id, { product_categories_to_review: selected.includes(category) ? selected.filter((value) => value !== category) : [...selected, category] })} />
-                        <span>{option[1]}</span>
-                      </label>;
-                    })}
-                  </div>
+                <Field label="دسته‌های محصولی که برای این مشکل باید بررسی شوند (راهنمای اپراتور، نه پیشنهاد خودکار)">
+                  {PROBLEM_PRODUCT_MAP[item.problem_id] ? (
+                    <div className="pro-checks">
+                      {PROBLEM_PRODUCT_MAP[item.problem_id].map((category) => {
+                        const option = PRODUCT_CATEGORIES.find(([value]) => value === category);
+                        if (!option) return null;
+                        const selected = (item.product_categories_to_review ?? []) as string[];
+                        return <label key={category} className="pro-check-card">
+                          <input type="checkbox" checked={selected.includes(category)} onChange={() => updateConcern(item.id, { product_categories_to_review: selected.includes(category) ? selected.filter((value) => value !== category) : [...selected, category] })} />
+                          <span>{option[1]}</span>
+                        </label>;
+                      })}
+                    </div>
+                  ) : <p className="pro-muted">{!item.problem_id ? "ابتدا موضوع پوستی را از بانک انتخاب کن." : SAFETY_PROBLEM_IDS.includes(item.problem_id) || CLINICAL_PROBLEM_IDS.includes(item.problem_id) ? "برای این مورد ابتدا ارزیابی یا ارجاع لازم است؛ انتخاب محصول جایگزین آن نیست." : "برای این موضوع نگاشت محصولی تأییدشده‌ای تعریف نشده است؛ دسته محصول را خودکار حدس نمی‌زنیم."}</p>}
                 </Field>
                 <Field label="ویژگی‌های اطلاعات محصول که هنگام بررسی باید کنترل شوند (بر اساس مشکل انتخاب‌شده)">
-                  <ChoiceGrid
-                    options={PROBLEM_FEATURE_MAP[item.problem_id] ?? PRODUCT_FEATURE_OPTIONS}
-                    value={item.product_features_to_check ?? []}
-                    onChange={(next) => updateConcern(item.id, { product_features_to_check: next })}
-                  />
+                  {item.problem_id && !SAFETY_PROBLEM_IDS.includes(item.problem_id) && !CLINICAL_PROBLEM_IDS.includes(item.problem_id) ? (
+                    <ChoiceGrid
+                      options={PROBLEM_FEATURE_MAP[item.problem_id] ?? PRODUCT_FEATURE_OPTIONS}
+                      value={item.product_features_to_check ?? []}
+                      onChange={(next) => updateConcern(item.id, { product_features_to_check: next })}
+                    />
+                  ) : <p className="pro-muted">ابتدا یک دغدغه قابل بررسی انتخاب کن. موارد بالینی یا هشدار، مسیر ارزیابی و ارجاع جداگانه دارند.</p>}
                 </Field>
                 <div className="pro-grid-2">
                   <Field label="شرح مشتری">
