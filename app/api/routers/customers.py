@@ -214,7 +214,9 @@ async def create_operator_customer(
         raise HTTPException(status_code=409, detail="این شماره موبایل هم‌زمان در پرونده دیگری ثبت شده است.")
     except ValueError as exc:
         db.rollback()
-        raise HTTPException(status_code=422, detail=str(exc))
+        message = str(exc)
+        conflict = "قبلاً" in message or "تکرار" in message or "چند پرونده" in message
+        raise HTTPException(status_code=409 if conflict else 422, detail=message)
 
 
 @router.get("/operator-search")
