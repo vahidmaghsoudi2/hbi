@@ -1505,8 +1505,13 @@ export default function NewHomePage() {
                   </article>
                 ))}
               </div>
+              {operatorCustomer.consent_to_store_data !== 1 ? (
+                <p className="pro-alert" role="alert">
+                  ذخیره پرونده دائمی غیرفعال است؛ ابتدا رضایت مشتری برای نگهداری اطلاعات در پرونده ثبت شود. مشاهده اطلاعات قبلی همچنان ممکن است.
+                </p>
+              ) : null}
               <div className="pro-actions">
-                <button type="button" className="pro-btn-primary" disabled={profileSaving} onClick={() => void persistOperatorCustomerProfile()}>{profileSaving ? "در حال ذخیره…" : "ذخیره نسخه جدید پروفایل"}</button>
+                <button type="button" className="pro-btn-primary" disabled={profileSaving || operatorCustomer.consent_to_store_data !== 1} onClick={() => void persistOperatorCustomerProfile()}>{profileSaving ? "در حال ذخیره…" : "ذخیره نسخه جدید پروفایل"}</button>
               </div>
               {operatorProfileHistory.length > 0 ? (
                 <section className="pro-panel" style={{ marginTop: "1rem" }}>
