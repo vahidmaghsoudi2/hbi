@@ -133,7 +133,7 @@ def test_operator_profile_save_requires_customer_consent(client, db_session):
 
 def test_operator_profile_free_text_is_not_promoted_into_ai_consultation_context(db_session):
     marker = "OPERATOR_ONLY_PROFILE_MUST_NOT_BE_USED_AS_A_CURRENT_FACT"
-    customer = _customer(db_session, observations=json.dumps({
+    customer = _customer(db_session, consent_to_store_data=1, observations=json.dumps({
         "schema_version": 1,
         "current": {"skin_concerns": marker, "medical_history": marker},
         "history": [],
