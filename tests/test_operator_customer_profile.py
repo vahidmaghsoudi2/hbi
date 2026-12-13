@@ -237,7 +237,7 @@ def test_operator_customer_creation_allows_guest_without_mobile(client, db_sessi
     response = client.post(
         "/api/v1/customers/operator",
         headers=_headers(operator),
-        json={"name": "مهمان"},
+        json={"name": "مهمان", "guest": True},
     )
     assert response.status_code == 201, response.text
     assert response.json()["customer_id"].startswith("CUST_GUEST_")
