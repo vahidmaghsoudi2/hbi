@@ -1,0 +1,669 @@
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  createOperatorCustomer,
+  createOperatorCustomerFollowUp,
+  getOperatorCustomerProfile,
+  saveOperatorCustomerProfile,
+  searchOperatorCustomer,
+  type OperatorCustomerCaseDTO,
+} from "../api/client";
+import type { CustomerSearchResult } from "../types/api";
+
+type JsonRecord = Record<string, any>;
+
+const PROBLEM_OPTIONS = [
+  ["P01", "خشکی پوست"], ["P02", "کم‌آبی پوست"], ["P03", "چربی و سبوره"],
+  ["P04", "پوست مختلط"], ["P05", "پوست حساس"], ["P08", "آکنه و جوش"],
+  ["P09", "جوش‌های سرسیاه"], ["P10", "جوش‌های سرسفید"], ["P11", "جوش‌های التهابی"],
+  ["P17", "لک و تیرگی"], ["P18", "ملاسما (عنوان ثبت‌شده در بانک)"],
+  ["P19", "تیرگی پس از التهاب"], ["P24", "قرمزی ماندگار"],
+  ["P25", "گرگرفتگی و برافروختگی"], ["P27", "اگزما / درماتیت (نیازمند بررسی)"],
+  ["P33", "راش یا ضایعه نامشخص"], ["P43", "ناهمواری بافت پوست"],
+  ["OTHER", "موضوع دیگر / هنوز دسته‌بندی نشده"],
+] as const;
+const AREA_OPTIONS = ["پیشانی", "گونه راست", "گونه چپ", "بینی", "اطراف بینی", "چانه", "خط فک", "دور چشم", "لب", "گردن", "دست‌ها", "بدن", "سایر"];
+const SYMPTOM_OPTIONS = ["خارش", "سوزش", "قرمزی", "کشیدگی", "پوسته‌ریزی", "درد یا حساسیت به لمس", "براقیت", "جوش", "زبرشدن", "بدون علامت آزاردهنده"];
+const TRIGGER_OPTIONS = ["آفتاب", "گرما", "سرما", "تعریق", "استرس", "اصطکاک یا ماسک", "اصلاح یا اپیلاسیون", "شوینده", "عطر و اسانس", "محصول آرایشی", "غذای خاص", "چرخه قاعدگی", "نامشخص"];
+const PRODUCT_CATEGORIES = [
+  ["CLEANSING_GEL", "ژل شست‌وشو"], ["MICELLAR", "میسلار"], ["TONER", "تونر"],
+  ["HYDRATING_MOISTURIZER", "مرطوب‌کننده / آبرسان"], ["SUNSCREEN", "ضدآفتاب"],
+  ["BRIGHTENING_SPOT", "ضدلک / روشن‌کننده"], ["ANTI_ACNE", "ضدجوش"],
+  ["EXFOLIANT", "لایه‌بردار"], ["SERUM_TREATMENT", "سرم / درمان هدفمند"],
+  ["OTHER_SKIN", "سایر محصولات پوستی"],
+] as const;
+const FREQUENCY_OPTIONS = ["هر روز صبح", "هر روز شب", "صبح و شب", "چند بار در هفته", "گاه‌به‌گاه", "فقط هنگام نیاز", "مصرف نمی‌کند", "نامشخص"];
+const DURATION_OPTIONS = ["کمتر از دو هفته", "۲ تا ۶ هفته", "۱ تا ۳ ماه", "۳ تا ۶ ماه", "بیش از ۶ ماه", "نامشخص"];
+const COURSE_OPTIONS = ["تازه شروع شده", "در حال بدترشدن", "بدون تغییر محسوس", "در حال بهترشدن", "عودکننده / دوره‌ای", "نامشخص"];
+const SOURCE_OPTIONS = [
+  ["CUSTOMER", "اظهار مشتری"], ["OPERATOR_OBSERVATION", "مشاهده اپراتور"],
+  ["DOCUMENT", "مدرک یا گزارش ارائه‌شده"], ["PHYSICIAN_DIAGNOSIS", "تشخیص ثبت‌شده پزشک"],
+] as const;
+const FIELD_LABELS: Record<string, string> = {
+  basic_identity: "اطلاعات هویتی", skin_baseline: "مشخصات پایه پوست",
+  skin_concerns: "مشکلات و نشانه‌های پوستی", medical_history: "سوابق و محدودیت‌های مرتبط",
+  current_routine: "روتین فعلی", previous_products_treatments: "محصولات و درمان‌های قبلی",
+  lifestyle_environment: "سبک زندگی و محیط", goals_preferences: "اهداف و ترجیحات",
+  photos_documents: "یادداشت تصاویر و مدارک", consultations_followups: "یادداشت مشاوره و پیگیری",
+  data_governance: "وضعیت تکمیل اطلاعات", skin_type: "نوع پوست", dehydration: "کم‌آبی",
+  oiliness: "میزان چربی", sensitivity: "حساسیت", barrier: "وضعیت سد دفاعی",
+  notes: "توضیحات تکمیلی", problem_id: "شناسه موضوع در بانک", title: "موضوع",
+  areas: "محل", onset: "زمان شروع", duration: "مدت", course: "روند",
+  severity: "شدت از نگاه مشتری", priority: "اولویت از نگاه مشتری", symptoms: "علائم همراه",
+  triggers: "عوامل تشدیدکننده احتمالی", reliefs: "عوامل تسکین‌دهنده از نگاه مشتری",
+  customer_description: "شرح مشتری", operator_observation: "مشاهده اپراتور",
+  information_source: "منشأ اطلاعات", category: "دسته محصول", product_name: "نام محصول",
+  brand: "برند", frequency: "دفعات مصرف", usage_duration: "مدت مصرف",
+  response: "نتیجه از نگاه مشتری", reaction: "واکنش پوست", medications: "داروهای مرتبط",
+  diagnosed_conditions: "سوابق تشخیص‌داده‌شده", allergies: "حساسیت‌ها و واکنش‌ها",
+  procedures: "اقدامات پوستی اخیر", sun_exposure: "مواجهه با آفتاب",
+  sunscreen_use: "دفعات استفاده از ضدآفتاب", sunscreen_reapply: "تمدید ضدآفتاب",
+  cleansing_habit: "عادت پاک‌سازی", work_exposure: "شرایط محیط کار",
+  main_goal: "هدف اصلی", budget: "محدوده بودجه", texture: "بافت ترجیحی",
+  fragrance: "ترجیح درباره عطر", routine_complexity: "میزان سادگی روتین",
+};
+
+function emptyProfile(): JsonRecord {
+  return {
+    basic_identity: {}, skin_baseline: {}, skin_concerns: [], medical_history: {},
+    current_routine: { morning: [], evening: [] }, previous_products_treatments: [],
+    lifestyle_environment: {}, goals_preferences: {}, photos_documents: {},
+    consultations_followups: {}, data_governance: { legacy_sections: [] },
+  };
+}
+function digitsOnly(value: string): string {
+  const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩";
+  return value.replace(/[۰-۹٠-٩]/g, (digit) => {
+    const f = fa.indexOf(digit);
+    return String(f >= 0 ? f : ar.indexOf(digit));
+  }).replace(/\D/g, "");
+}
+function formatDate(value?: string | null): string {
+  if (!value) return "ثبت نشده";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "تاریخ نامشخص" : new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+function readable(value: unknown, depth = 0): string[] {
+  if (value === null || value === undefined || value === "") return [];
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return [String(value)];
+  if (Array.isArray(value)) return value.flatMap((item) => readable(item, depth + 1).map((line) => "• " + line));
+  if (typeof value === "object" && depth < 5) {
+    return Object.entries(value as JsonRecord).flatMap(([key, item]) => {
+      if (key === "id" || (key.endsWith("_id") && key !== "problem_id")) return [];
+      const label = FIELD_LABELS[key] ?? key.replaceAll("_", " ");
+      const lines = readable(item, depth + 1);
+      return lines.length ? [label + ": " + lines.join("؛ ")] : [];
+    });
+  }
+  return [];
+}
+function ChoiceGrid({ options, value, onChange }: { options: readonly string[]; value: string[]; onChange: (next: string[]) => void }) {
+  return <div className="pro-checks">{options.map((option) => (
+    <label key={option} className="pro-check-card">
+      <input type="checkbox" checked={value.includes(option)} onChange={() => onChange(value.includes(option) ? value.filter((item) => item !== option) : [...value, option])} />
+      <span>{option}</span>
+    </label>
+  ))}</div>;
+}
+function Field({ label, children }: { label: string; children: ReactNode }) {
+  return <div><label className="pro-label">{label}</label>{children}</div>;
+}
+
+export default function CustomerProfileWorkspace({ getOperatorToken }: { getOperatorToken: () => Promise<string | null> }) {
+  const [searchMobile, setSearchMobile] = useState("");
+  const [searchFamily, setSearchFamily] = useState("");
+  const [matches, setMatches] = useState<CustomerSearchResult[]>([]);
+  const [customer, setCustomer] = useState<CustomerSearchResult | null>(null);
+  const [profile, setProfile] = useState<JsonRecord>(emptyProfile());
+  const [legacyNotes, setLegacyNotes] = useState<string[]>([]);
+  const [history, setHistory] = useState<Array<Record<string, any>>>([]);
+  const [cases, setCases] = useState<OperatorCustomerCaseDTO[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newFamily, setNewFamily] = useState("");
+  const [newMobile, setNewMobile] = useState("");
+  const [followCaseId, setFollowCaseId] = useState("");
+  const [followDate, setFollowDate] = useState("");
+
+  const lastVisit = useMemo(() => cases[0] ?? null, [cases]);
+  const nextFollowUp = useMemo(() => cases.flatMap((item) =>
+    (item.followups ?? []).map((followup) => ({ ...followup, case_id: item.case_id }))
+  ).filter((item) => item.status === "SCHEDULED" && item.scheduled_at)
+    .sort((a, b) => String(a.scheduled_at).localeCompare(String(b.scheduled_at)))[0] ?? null, [cases]);
+
+  function updateSection(key: string, value: unknown) {
+    setProfile((previous) => ({ ...previous, [key]: value }));
+  }
+
+  async function loadCustomer(selected: CustomerSearchResult) {
+    setBusy(true); setError(null); setMessage(null);
+    try {
+      const token = await getOperatorToken();
+      if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
+      const result = await getOperatorCustomerProfile(selected.customer_id, token);
+      const defaults = emptyProfile();
+      const legacy: string[] = [];
+      const current = result.profile.current ?? {};
+      for (const key of Object.keys(defaults)) {
+        const value = current[key];
+        if (value && typeof value === "object") defaults[key] = value;
+        else if (typeof value === "string" && value.trim()) legacy.push((FIELD_LABELS[key] ?? key) + ": " + value);
+      }
+      if (typeof result.profile.legacy_observations === "string" && result.profile.legacy_observations.trim()) {
+        legacy.push("یادداشت‌های قدیمی: " + result.profile.legacy_observations);
+      }
+      const governance = (defaults.data_governance ?? {}) as JsonRecord;
+      defaults.data_governance = { ...governance, legacy_sections: legacy };
+      setCustomer(result.customer); setProfile(defaults); setLegacyNotes(legacy);
+      setHistory(result.profile.history ?? []); setCases(result.cases ?? []);
+      setMatches([]); setShowCreate(false);
+      setMessage("پرونده مشتری از پایگاه داده بازیابی شد. بخش‌های ناقص را می‌توانی در همین مراجعه تکمیل کنی.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "بازیابی پرونده انجام نشد.");
+    } finally { setBusy(false); }
+  }
+
+  async function search() {
+    setError(null); setMessage(null); setCustomer(null); setMatches([]);
+    const mobile = searchMobile.trim(), familyName = searchFamily.trim();
+    if (!mobile && !familyName) { setError("شماره موبایل یا نام خانوادگی را وارد کن."); return; }
+    if (mobile && (digitsOnly(mobile).length !== 11 || !digitsOnly(mobile).startsWith("09"))) {
+      setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود."); return;
+    }
+    setBusy(true);
+    try {
+      const token = await getOperatorToken();
+      if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
+      const result = await searchOperatorCustomer({ mobile: mobile || undefined, familyName: familyName || undefined }, token);
+      if (result.found && result.customer) await loadCustomer(result.customer);
+      else if (result.matches?.length) {
+        setMatches(result.matches); setMessage("چند پرونده با این نام پیدا شد. مشتری درست را از فهرست انتخاب کن.");
+      } else {
+        setShowCreate(true); setMessage("پرونده‌ای پیدا نشد. در صورت جدید بودن مشتری، مشخصات اولیه را ثبت کن.");
+      }
+    } catch (err) { setError(err instanceof Error ? err.message : "جست‌وجوی مشتری انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function createCustomer() {
+    setError(null); setMessage(null);
+    if (!newName.trim()) { setError("نام مشتری الزامی است."); return; }
+    if (newMobile.trim() && (digitsOnly(newMobile).length !== 11 || !digitsOnly(newMobile).startsWith("09"))) {
+      setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود."); return;
+    }
+    setBusy(true);
+    try {
+      const token = await getOperatorToken();
+      if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
+      const created = await createOperatorCustomer({
+        name: newName.trim(), family_name: newFamily.trim() || undefined,
+        mobile: newMobile.trim() || undefined,
+      }, token);
+      await loadCustomer(created);
+      setSearchMobile(created.mobile ?? ""); setSearchFamily(created.family_name ?? "");
+      setNewName(""); setNewFamily(""); setNewMobile("");
+    } catch (err) { setError(err instanceof Error ? err.message : "ثبت مشتری انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  async function saveProfile() {
+    if (!customer) return;
+    setSaving(true); setError(null); setMessage(null);
+    try {
+      const token = await getOperatorToken();
+      if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
+      const result = await saveOperatorCustomerProfile(customer.customer_id, profile, token, "ثبت یا تکمیل پرونده مشتری توسط اپراتور");
+      setHistory(result.profile.history ?? []);
+      setMessage("پرونده با موفقیت ذخیره شد. نسخه قبلی در تاریخچه باقی ماند.");
+    } catch (err) { setError(err instanceof Error ? err.message : "ذخیره پرونده انجام نشد."); }
+    finally { setSaving(false); }
+  }
+
+  async function scheduleFollowUp() {
+    if (!customer || !followCaseId || !followDate) { setError("جلسه مشاوره و تاریخ پیگیری را مشخص کن."); return; }
+    setBusy(true); setError(null);
+    try {
+      const token = await getOperatorToken();
+      if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
+      await createOperatorCustomerFollowUp(customer.customer_id, { case_id: followCaseId, scheduled_at: new Date(followDate).toISOString() }, token);
+      const refreshed = await getOperatorCustomerProfile(customer.customer_id, token);
+      setCases(refreshed.cases ?? []); setFollowDate("");
+      setMessage("تاریخ پیگیری در پرونده ثبت شد.");
+    } catch (err) { setError(err instanceof Error ? err.message : "ثبت تاریخ پیگیری انجام نشد."); }
+    finally { setBusy(false); }
+  }
+
+  function addConcern() {
+    const list = Array.isArray(profile.skin_concerns) ? profile.skin_concerns : [];
+    updateSection("skin_concerns", [...list, {
+      id: String(Date.now()) + "-" + list.length, problem_id: "", title: "", areas: [],
+      onset: "", duration: "", course: "", severity: "", priority: "", symptoms: [],
+      triggers: [], reliefs: [], customer_description: "", operator_observation: "",
+      information_source: "CUSTOMER", completion_state: "در حال تکمیل",
+    }]);
+  }
+  function updateConcern(id: string, patch: JsonRecord) {
+    const list = Array.isArray(profile.skin_concerns) ? profile.skin_concerns : [];
+    updateSection("skin_concerns", list.map((item: JsonRecord) => item.id === id ? { ...item, ...patch } : item));
+  }
+  function addRoutineProduct(period: "morning" | "evening") {
+    const routine = (profile.current_routine ?? { morning: [], evening: [] }) as JsonRecord;
+    const entries = Array.isArray(routine[period]) ? routine[period] : [];
+    updateSection("current_routine", { ...routine, [period]: [...entries, {
+      id: String(Date.now()) + "-" + entries.length, category: "", product_name: "", brand: "",
+      frequency: "", usage_duration: "", response: "", reaction: "",
+    }] });
+  }
+  function updateRoutineProduct(period: "morning" | "evening", id: string, patch: JsonRecord) {
+    const routine = (profile.current_routine ?? { morning: [], evening: [] }) as JsonRecord;
+    const entries = Array.isArray(routine[period]) ? routine[period] : [];
+    updateSection("current_routine", { ...routine, [period]: entries.map((item: JsonRecord) => item.id === id ? { ...item, ...patch } : item) });
+  }
+  function removeRoutineProduct(period: "morning" | "evening", id: string) {
+    const routine = (profile.current_routine ?? { morning: [], evening: [] }) as JsonRecord;
+    const entries = Array.isArray(routine[period]) ? routine[period] : [];
+    updateSection("current_routine", { ...routine, [period]: entries.filter((item: JsonRecord) => item.id !== id) });
+  }
+
+  const baseline = (profile.skin_baseline ?? {}) as JsonRecord;
+  const medical = (profile.medical_history ?? {}) as JsonRecord;
+  const lifestyle = (profile.lifestyle_environment ?? {}) as JsonRecord;
+  const goals = (profile.goals_preferences ?? {}) as JsonRecord;
+  const concerns = Array.isArray(profile.skin_concerns) ? profile.skin_concerns as JsonRecord[] : [];
+  const routine = (profile.current_routine ?? { morning: [], evening: [] }) as JsonRecord;
+
+  return (
+    <section className="pro-panel" dir="rtl">
+      <div className="pro-panel-head">
+        <div>
+          <h1>پرونده دائمی مشتری</h1>
+          <p className="pro-lead">پرونده فقط در فضای اپراتور نمایش داده می‌شود. ثبت اطلاعات می‌تواند مرحله‌ای باشد؛ لازم نیست همه سؤال‌ها در یک مراجعه پاسخ داده شوند.</p>
+        </div>
+        <button type="button" className="pro-btn-secondary" onClick={() => {
+          setCustomer(null); setMatches([]); setProfile(emptyProfile()); setHistory([]); setCases([]);
+          setSearchMobile(""); setSearchFamily(""); setShowCreate(false); setError(null); setMessage(null);
+        }}>پاک‌کردن انتخاب</button>
+      </div>
+
+      <fieldset className="pro-fieldset">
+        <legend>جست‌وجوی مشتری</legend>
+        <div className="pro-grid-2">
+          <Field label="شماره موبایل">
+            <input className="pro-input" inputMode="numeric" maxLength={11} value={searchMobile} onChange={(e) => setSearchMobile(e.target.value)} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
+          </Field>
+          <Field label="نام خانوادگی">
+            <input className="pro-input" value={searchFamily} onChange={(e) => setSearchFamily(e.target.value)} placeholder="نام خانوادگی مشتری" />
+          </Field>
+        </div>
+        <p className="pro-muted">جست‌وجو با هرکدام به‌تنهایی ممکن است. واردکردن هر دو، نتایج را دقیق‌تر می‌کند.</p>
+        <div className="pro-actions">
+          <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void search()}>{busy ? "در حال جست‌وجو..." : "جست‌وجو و بازکردن پرونده"}</button>
+          <button type="button" className="pro-btn-secondary" onClick={() => { setShowCreate(true); setCustomer(null); setMatches([]); }}>ثبت مشتری جدید</button>
+        </div>
+      </fieldset>
+
+      {matches.length > 0 ? (
+        <section className="pro-panel" style={{ marginTop: "1rem" }}>
+          <h2>نتایج جست‌وجو</h2>
+          <div className="pro-product-grid">
+            {matches.map((item) => (
+              <article className="pro-product-card" key={item.customer_id}>
+                <h3>{item.name} {item.family_name ?? ""}</h3>
+                <p className="pro-muted">موبایل: {item.mobile ?? "ثبت نشده"}</p>
+                <p className="pro-muted">شناسه پرونده: {item.customer_id}</p>
+                <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void loadCustomer(item)}>بازکردن این پرونده</button>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {showCreate && !customer ? (
+        <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
+          <legend>ثبت هویت مشتری جدید</legend>
+          <div className="pro-grid-2">
+            <Field label="نام"><input className="pro-input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="نام" /></Field>
+            <Field label="نام خانوادگی"><input className="pro-input" value={newFamily} onChange={(e) => setNewFamily(e.target.value)} placeholder="نام خانوادگی" /></Field>
+            <Field label="شماره موبایل (اختیاری)"><input className="pro-input" inputMode="numeric" maxLength={11} value={newMobile} onChange={(e) => setNewMobile(e.target.value)} placeholder="در صورت ثبت، دقیقاً ۱۱ رقم" /></Field>
+          </div>
+          <p className="pro-muted">برای مشتری بدون شماره نیز شناسه ثابت ساخته می‌شود. شماره واردشده باید یکتا باشد.</p>
+          <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void createCustomer()}>{busy ? "در حال ثبت..." : "ایجاد پرونده مشتری"}</button>
+        </fieldset>
+      ) : null}
+
+      {error ? <div className="pro-alert" role="alert">{error}</div> : null}
+      {message ? <div className="pro-summary" role="status">{message}</div> : null}
+
+      {customer ? (
+        <>
+          <section className="pro-panel" style={{ marginTop: "1rem" }}>
+            <h2>{customer.name} {customer.family_name ?? ""}</h2>
+            <p className="pro-muted">موبایل: {customer.mobile ?? "ثبت نشده"} · شناسه پرونده: {customer.customer_id}</p>
+            <div className="pro-grid-2">
+              <div><strong>آخرین مراجعه:</strong><p>{formatDate(lastVisit?.created_at)}</p></div>
+              <div><strong>پیگیری بعدی:</strong><p>{nextFollowUp ? formatDate(nextFollowUp.scheduled_at) : "هنوز تعیین نشده"}</p></div>
+            </div>
+            <p className="pro-muted">تعداد مراجعات ثبت‌شده: {cases.length} · نسخه‌های پرونده: {history.length}</p>
+          </section>
+
+          {legacyNotes.length > 0 ? (
+            <details className="pro-product-card" style={{ marginTop: "1rem" }}>
+              <summary>اطلاعات قدیمی حفظ‌شده از پرونده قبلی</summary>
+              {legacyNotes.map((line, index) => <p key={index}>{line}</p>)}
+            </details>
+          ) : null}
+
+          <fieldset className="pro-fieldset">
+            <legend>۱) مشخصات پایه پوست</legend>
+            <div className="pro-grid-2">
+              <Field label="نوع پوست">
+                <select className="pro-input" value={baseline.skin_type ?? ""} onChange={(e) => updateSection("skin_baseline", { ...baseline, skin_type: e.target.value })}>
+                  <option value="">هنوز مشخص نشده</option>
+                  {["خشک", "چرب", "مختلط", "معمولی", "حساس", "متغیر / فصلی"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="کم‌آبی پوست">
+                <select className="pro-input" value={baseline.dehydration ?? ""} onChange={(e) => updateSection("skin_baseline", { ...baseline, dehydration: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["ندارد", "خفیف", "متوسط", "زیاد", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="میزان چربی">
+                <select className="pro-input" value={baseline.oiliness ?? ""} onChange={(e) => updateSection("skin_baseline", { ...baseline, oiliness: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["کم", "متعادل", "زیاد", "فقط ناحیه T", "متغیر", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="وضعیت سد دفاعی پوست">
+                <select className="pro-input" value={baseline.barrier ?? ""} onChange={(e) => updateSection("skin_baseline", { ...baseline, barrier: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["بدون نشانه مشخص", "احتمال اختلال / نیازمند بررسی", "آسیب‌دیده طبق ارزیابی ثبت‌شده", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+            </div>
+            <Field label="حساسیت‌ها یا واکنش‌های شناخته‌شده">
+              <input className="pro-input" value={baseline.sensitivity ?? ""} onChange={(e) => updateSection("skin_baseline", { ...baseline, sensitivity: e.target.value })} placeholder="مثلاً عطر، الکل، بعضی شوینده‌ها" />
+            </Field>
+            <Field label="توضیحات تکمیلی پوست">
+              <textarea className="pro-input pro-textarea" rows={2} value={baseline.notes ?? ""} onChange={(e) => updateSection("skin_baseline", { ...baseline, notes: e.target.value })} placeholder="ویژگی‌هایی که در گزینه‌ها پوشش داده نشده‌اند..." />
+            </Field>
+          </fieldset>
+
+          <fieldset className="pro-fieldset">
+            <legend>۲) مشکلات و نشانه‌های پوستی</legend>
+            <p className="pro-muted">هر مشکل را جداگانه اضافه کن. شناسه‌های بانک صرفاً برای اتصال به فهرست کاری HBI هستند و به‌تنهایی تشخیص پزشکی یا تأیید تناسب محصول محسوب نمی‌شوند.</p>
+            {concerns.map((item) => (
+              <article className="pro-product-card" key={item.id} style={{ marginBottom: "0.75rem" }}>
+                <div className="pro-panel-head">
+                  <h3>{item.title || "موضوع پوستی جدید"}</h3>
+                  <button type="button" className="pro-btn-secondary" onClick={() => updateSection("skin_concerns", concerns.filter((entry) => entry.id !== item.id))}>حذف این مورد</button>
+                </div>
+                <div className="pro-grid-2">
+                  <Field label="موضوع در بانک مشکلات">
+                    <select className="pro-input" value={item.problem_id ?? ""} onChange={(e) => {
+                      const option = PROBLEM_OPTIONS.find((entry) => entry[0] === e.target.value);
+                      updateConcern(item.id, { problem_id: e.target.value, title: option?.[1] ?? item.title });
+                    }}>
+                      <option value="">انتخاب نشده</option>
+                      {PROBLEM_OPTIONS.map(([value, label]) => <option key={value} value={value}>{value} · {label}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="عنوان با زبان خود مشتری">
+                    <input className="pro-input" value={item.title ?? ""} onChange={(e) => updateConcern(item.id, { title: e.target.value })} placeholder="مثلاً لک گونه یا جوش چانه" />
+                  </Field>
+                  <Field label="زمان شروع">
+                    <select className="pro-input" value={item.onset ?? ""} onChange={(e) => updateConcern(item.id, { onset: e.target.value })}>
+                      <option value="">پرسیده نشده</option>
+                      {["کمتر از دو هفته", "۲ تا ۶ هفته", "۱ تا ۳ ماه", "۳ تا ۶ ماه", "۶ تا ۱۲ ماه", "بیش از یک سال", "از قبل وجود داشته", "به خاطر ندارد"].map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="مدت / تداوم">
+                    <select className="pro-input" value={item.duration ?? ""} onChange={(e) => updateConcern(item.id, { duration: e.target.value })}>
+                      <option value="">پرسیده نشده</option>
+                      {["مداوم", "گاهی ظاهر می‌شود", "فصلی", "پس از عامل مشخص", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="روند تغییر">
+                    <select className="pro-input" value={item.course ?? ""} onChange={(e) => updateConcern(item.id, { course: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {COURSE_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="شدت از نگاه مشتری (۰ تا ۱۰)">
+                    <select className="pro-input" value={item.severity ?? ""} onChange={(e) => updateConcern(item.id, { severity: e.target.value })}>
+                      <option value="">نپرسیده‌ایم</option>
+                      {Array.from({ length: 11 }, (_, index) => <option key={index} value={String(index)}>{index}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="اولویت از نگاه مشتری">
+                    <select className="pro-input" value={item.priority ?? ""} onChange={(e) => updateConcern(item.id, { priority: e.target.value })}>
+                      <option value="">مشخص نشده</option>
+                      {["مهم‌ترین دغدغه امروز", "اولویت بالا", "اولویت متوسط", "فعلاً اولویت پایین", "صرفاً جهت ثبت سابقه"].map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="منشأ اصلی اطلاعات">
+                    <select className="pro-input" value={item.information_source ?? "CUSTOMER"} onChange={(e) => updateConcern(item.id, { information_source: e.target.value })}>
+                      {SOURCE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </Field>
+                </div>
+                <Field label="محل درگیری">
+                  <ChoiceGrid options={AREA_OPTIONS} value={item.areas ?? []} onChange={(next) => updateConcern(item.id, { areas: next })} />
+                </Field>
+                <Field label="علائم همراه">
+                  <ChoiceGrid options={SYMPTOM_OPTIONS} value={item.symptoms ?? []} onChange={(next) => updateConcern(item.id, { symptoms: next })} />
+                </Field>
+                <Field label="عوامل احتمالی تشدیدکننده">
+                  <ChoiceGrid options={TRIGGER_OPTIONS} value={item.triggers ?? []} onChange={(next) => updateConcern(item.id, { triggers: next })} />
+                </Field>
+                <div className="pro-grid-2">
+                  <Field label="شرح مشتری">
+                    <textarea className="pro-input pro-textarea" rows={2} value={item.customer_description ?? ""} onChange={(e) => updateConcern(item.id, { customer_description: e.target.value })} placeholder="با عبارت‌های خود مشتری..." />
+                  </Field>
+                  <Field label="مشاهده اپراتور">
+                    <textarea className="pro-input pro-textarea" rows={2} value={item.operator_observation ?? ""} onChange={(e) => updateConcern(item.id, { operator_observation: e.target.value })} placeholder="آنچه واقعاً مشاهده شده؛ بدون حدس..." />
+                  </Field>
+                </div>
+                <Field label="عوامل تسکین‌دهنده از نگاه مشتری">
+                  <textarea className="pro-input pro-textarea" rows={2} value={(item.reliefs ?? []).join("، ")} onChange={(e) => updateConcern(item.id, { reliefs: e.target.value.split(/[،,\n]/).map((part) => part.trim()).filter(Boolean) })} placeholder="اختیاری..." />
+                </Field>
+              </article>
+            ))}
+            <button type="button" className="pro-btn-secondary" onClick={addConcern}>افزودن مشکل / نشانه جدید</button>
+          </fieldset>
+
+          <fieldset className="pro-fieldset">
+            <legend>۳) روتین فعلی و محصولات مصرفی</legend>
+            <p className="pro-muted">دسته‌ها با قالب‌های محصولات پوستی ثبت‌شده در HBI هم‌راستا هستند. نام محصول را دقیق بنویس تا بعداً بتوان آن را با محصول ثبت‌شده در کاتالوگ تطبیق داد.</p>
+            {(["morning", "evening"] as const).map((period) => (
+              <section key={period} className="pro-product-card" style={{ marginBottom: "0.75rem" }}>
+                <h3>{period === "morning" ? "روتین صبح" : "روتین شب"}</h3>
+                {(Array.isArray(routine[period]) ? routine[period] : []).map((item: JsonRecord) => (
+                  <article key={item.id} className="pro-panel" style={{ marginBottom: "0.5rem" }}>
+                    <div className="pro-grid-2">
+                      <Field label="دسته محصول">
+                        <select className="pro-input" value={item.category ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { category: e.target.value })}>
+                          <option value="">انتخاب نشده</option>
+                          {PRODUCT_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                        </select>
+                      </Field>
+                      <Field label="نام دقیق محصول">
+                        <input className="pro-input" value={item.product_name ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { product_name: e.target.value })} placeholder="نام روی بسته‌بندی" />
+                      </Field>
+                      <Field label="برند">
+                        <input className="pro-input" value={item.brand ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { brand: e.target.value })} />
+                      </Field>
+                      <Field label="دفعات مصرف">
+                        <select className="pro-input" value={item.frequency ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { frequency: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {FREQUENCY_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                      <Field label="مدت استفاده">
+                        <select className="pro-input" value={item.usage_duration ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { usage_duration: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {DURATION_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                      <Field label="نتیجه از نگاه مشتری">
+                        <select className="pro-input" value={item.response ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { response: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {["رضایت‌بخش", "بدون تغییر محسوس", "اثر نامطلوب", "هنوز زود است", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                    </div>
+                    <Field label="واکنش یا نکته مصرف">
+                      <input className="pro-input" value={item.reaction ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { reaction: e.target.value })} placeholder="مثلاً سوزش، خشکی، جوش یا بدون واکنش" />
+                    </Field>
+                    <button type="button" className="pro-btn-secondary" onClick={() => removeRoutineProduct(period, item.id)}>حذف از روتین</button>
+                  </article>
+                ))}
+                <button type="button" className="pro-btn-secondary" onClick={() => addRoutineProduct(period)}>افزودن محصول به {period === "morning" ? "روتین صبح" : "روتین شب"}</button>
+              </section>
+            ))}
+          </fieldset>
+
+          <fieldset className="pro-fieldset">
+            <legend>۴) سوابق و محدودیت‌های مرتبط</legend>
+            <p className="pro-muted">این بخش اختیاری است. فقط اطلاعاتی ثبت شود که برای مراقبت پوستی یا ایمنی مصرف محصول ارتباط دارد.</p>
+            <div className="pro-grid-2">
+              <Field label="داروهای موضعی یا خوراکی مرتبط"><textarea className="pro-input pro-textarea" rows={2} value={medical.medications ?? ""} onChange={(e) => updateSection("medical_history", { ...medical, medications: e.target.value })} /></Field>
+              <Field label="سوابق پزشکی یا تشخیص ثبت‌شده مرتبط"><textarea className="pro-input pro-textarea" rows={2} value={medical.diagnosed_conditions ?? ""} onChange={(e) => updateSection("medical_history", { ...medical, diagnosed_conditions: e.target.value })} /></Field>
+              <Field label="حساسیت‌ها یا واکنش‌های شناخته‌شده"><textarea className="pro-input pro-textarea" rows={2} value={medical.allergies ?? ""} onChange={(e) => updateSection("medical_history", { ...medical, allergies: e.target.value })} /></Field>
+              <Field label="اقدامات پوستی اخیر"><textarea className="pro-input pro-textarea" rows={2} value={medical.procedures ?? ""} onChange={(e) => updateSection("medical_history", { ...medical, procedures: e.target.value })} placeholder="مثلاً لایه‌برداری کلینیکی یا لیزر؛ در صورت ارتباط" /></Field>
+            </div>
+          </fieldset>
+
+          <fieldset className="pro-fieldset">
+            <legend>۵) سبک زندگی و محیط</legend>
+            <div className="pro-grid-2">
+              <Field label="مواجهه روزانه با آفتاب">
+                <select className="pro-input" value={lifestyle.sun_exposure ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, sun_exposure: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["کم", "متوسط", "زیاد", "بیشتر در فضای بسته", "متغیر"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="استفاده از ضدآفتاب">
+                <select className="pro-input" value={lifestyle.sunscreen_use ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, sunscreen_use: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["هر روز", "بیشتر روزها", "فقط بیرون از خانه", "گاهی", "به‌ندرت یا هرگز"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="تمدید ضدآفتاب">
+                <select className="pro-input" value={lifestyle.sunscreen_reapply ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, sunscreen_reapply: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["هر ۲ تا ۳ ساعت در زمان مواجهه", "یک‌بار در روز", "فقط در صورت شست‌وشو", "تمدید نمی‌کند", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="عادت پاک‌سازی">
+                <select className="pro-input" value={lifestyle.cleansing_habit ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, cleansing_habit: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["یک‌بار در روز", "صبح و شب", "فقط شب", "پس از ورزش یا تعریق", "نامنظم"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+            </div>
+            <Field label="شرایط محیط کار، تعریق، آلودگی یا تماس با شوینده‌ها">
+              <textarea className="pro-input pro-textarea" rows={2} value={lifestyle.work_exposure ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, work_exposure: e.target.value })} />
+            </Field>
+          </fieldset>
+
+          <fieldset className="pro-fieldset">
+            <legend>۶) اهداف و ترجیحات مشتری</legend>
+            <div className="pro-grid-2">
+              <Field label="هدف اصلی">
+                <select className="pro-input" value={goals.main_goal ?? ""} onChange={(e) => updateSection("goals_preferences", { ...goals, main_goal: e.target.value })}>
+                  <option value="">مشخص نشده</option>
+                  {["کاهش لک و تیرگی", "کنترل جوش", "کاهش خشکی و کم‌آبی", "کاهش حساسیت و قرمزی", "بهبود بافت پوست", "پیشگیری و مراقبت روزانه", "سادگی روتین", "سایر"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="محدوده بودجه">
+                <select className="pro-input" value={goals.budget ?? ""} onChange={(e) => updateSection("goals_preferences", { ...goals, budget: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["اقتصادی", "متوسط", "بالا", "بسته به اثربخشی و شواهد", "ترجیح می‌دهد فعلاً اعلام نکند"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="بافت ترجیحی">
+                <select className="pro-input" value={goals.texture ?? ""} onChange={(e) => updateSection("goals_preferences", { ...goals, texture: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["ژلی و سبک", "کرم", "فلوئیدی", "بدون چربی محسوس", "فرقی ندارد"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="ترجیح درباره عطر">
+                <select className="pro-input" value={goals.fragrance ?? ""} onChange={(e) => updateSection("goals_preferences", { ...goals, fragrance: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["بدون عطر را ترجیح می‌دهد", "عطر ملایم قابل قبول است", "محدودیتی ندارد", "به عطر واکنش دارد"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="میزان سادگی روتین">
+                <select className="pro-input" value={goals.routine_complexity ?? ""} onChange={(e) => updateSection("goals_preferences", { ...goals, routine_complexity: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["حداکثر ۲ تا ۳ محصول", "روتین متوسط", "روتین چندمرحله‌ای را می‌پذیرد", "هنوز مشخص نیست"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+            </div>
+          </fieldset>
+
+          <fieldset className="pro-fieldset">
+            <legend>۷) یادداشت‌های تکمیلی و وضعیت اطلاعات</legend>
+            <Field label="یادداشت اپراتور / توضیح تصاویر و مدارک">
+              <textarea className="pro-input pro-textarea" rows={3} value={(profile.photos_documents as JsonRecord)?.notes ?? ""} onChange={(e) => updateSection("photos_documents", { ...(profile.photos_documents as JsonRecord), notes: e.target.value })} />
+            </Field>
+            <p className="pro-muted">خالی‌بودن یک پاسخ به معنی پاسخ منفی نیست. سؤال‌هایی که هنوز مطرح نشده‌اند خالی می‌مانند؛ «نامشخص» فقط وقتی انتخاب شود که سؤال مطرح شده ولی پاسخ روشن نیست.</p>
+          </fieldset>
+
+          <section className="pro-fieldset">
+            <h2>۸) تاریخچه مراجعه و پیگیری</h2>
+            {cases.length ? (
+              <div className="pro-product-grid">
+                {cases.map((item) => (
+                  <article className="pro-product-card" key={item.case_id}>
+                    <h3>مراجعه {formatDate(item.created_at)}</h3>
+                    <p className="pro-muted">نوع مراجعه: {item.case_type ?? "ثبت نشده"}</p>
+                    {item.consultation_context ? readable(item.consultation_context).map((line, index) => <p key={index}>{line}</p>) : <p className="pro-muted">شرح ساختاریافته‌ای برای این مراجعه ثبت نشده است.</p>}
+                    {(item.followups ?? []).map((followup) => <p key={followup.follow_up_id}>پیگیری: {formatDate(followup.scheduled_at)} · {followup.status === "SCHEDULED" ? "برنامه‌ریزی‌شده" : followup.status === "COMPLETED" ? "انجام‌شده" : "لغوشده"}</p>)}
+                  </article>
+                ))}
+              </div>
+            ) : <p className="pro-muted">هنوز جلسه مشاوره‌ای به این پرونده متصل نشده است.</p>}
+            {cases.length ? (
+              <div className="pro-panel" style={{ marginTop: "1rem" }}>
+                <h3>ثبت تاریخ مراجعه / پیگیری بعدی</h3>
+                <div className="pro-grid-2">
+                  <Field label="جلسه مرتبط">
+                    <select className="pro-input" value={followCaseId} onChange={(e) => setFollowCaseId(e.target.value)}>
+                      <option value="">انتخاب جلسه</option>
+                      {cases.map((item) => <option key={item.case_id} value={item.case_id}>{formatDate(item.created_at)}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="تاریخ و ساعت پیگیری">
+                    <input className="pro-input" type="datetime-local" value={followDate} onChange={(e) => setFollowDate(e.target.value)} />
+                  </Field>
+                </div>
+                <button type="button" className="pro-btn-secondary" disabled={busy} onClick={() => void scheduleFollowUp()}>ثبت پیگیری بعدی</button>
+              </div>
+            ) : null}
+          </section>
+
+          <div className="pro-actions">
+            <button type="button" className="pro-btn-primary" disabled={saving} onClick={() => void saveProfile()}>{saving ? "در حال ذخیره..." : "ذخیره / تکمیل پرونده"}</button>
+          </div>
+
+          {history.length > 0 ? (
+            <section className="pro-panel" style={{ marginTop: "1rem" }}>
+              <h2>تاریخچه نسخه‌های پرونده</h2>
+              {history.slice().reverse().map((entry, index) => (
+                <details className="pro-product-card" key={String(entry.profile_version_id ?? index)} style={{ marginBottom: "0.5rem" }}>
+                  <summary>{formatDate(entry.saved_at)} · اپراتور: {String(entry.actor_id ?? "ثبت نشده")} · {String(entry.reason ?? "بدون توضیح")}</summary>
+                  {readable(entry.profile).map((line, lineIndex) => <p key={lineIndex}>{line}</p>)}
+                </details>
+              ))}
+            </section>
+          ) : null}
+        </>
+      ) : null}
+    </section>
+  );
+}
