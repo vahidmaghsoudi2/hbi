@@ -334,6 +334,19 @@ export default function NewHomePage() {
 
   function formatOperatorProfileValue(value: unknown, depth = 0): string {
     if (value === null || value === undefined || value === "") return "";
+    const valueLabels: Record<string, string> = {
+      CUSTOMER: "اظهار مشتری", OPERATOR_OBSERVATION: "مشاهده اپراتور",
+      DOCUMENT: "مدرک ارائه‌شده", PHYSICIAN_DIAGNOSIS: "تشخیص ثبت‌شده پزشک",
+      CLEANSING_GEL: "ژل شست‌وشو", MICELLAR: "میسلار", TONER: "تونر",
+      HYDRATING_MOISTURIZER: "مرطوب‌کننده / آبرسان", SUNSCREEN: "ضدآفتاب",
+      BRIGHTENING_SPOT: "ضدلک / روشن‌کننده", ANTI_ACNE: "ضدجوش",
+      EXFOLIANT: "لایه‌بردار", SERUM_TREATMENT: "سرم / درمان هدفمند",
+      OTHER_SKIN: "سایر محصولات پوستی", TREATMENT: "درمان / اقدام کلینیکی",
+      SCHEDULED: "برنامه‌ریزی‌شده", COMPLETED: "انجام‌شده", CANCELLED: "لغوشده",
+      VERIFIED: "بررسی و تأیید شده", PARTIAL: "اطلاعات ناقص", UNKNOWN: "نامشخص",
+      PENDING: "در انتظار بررسی", CONFLICT: "دارای تعارض",
+      SKIN: "مشاوره پوست", OPEN: "مراجعه عمومی",
+    };
     if (typeof value === "string") {
       const trimmed = value.trim();
       if (depth < 5 && (trimmed.startsWith("{") || trimmed.startsWith("["))) {
@@ -341,34 +354,64 @@ export default function NewHomePage() {
           const parsed = JSON.parse(trimmed);
           if (parsed && typeof parsed === "object") return formatOperatorProfileValue(parsed, depth + 1);
         } catch {
-          // Keep ordinary text unchanged when it is not valid JSON.
+          return "یادداشت ساختاریافته قدیمی با قالب ناسازگار، برای حفظ سابقه نگهداری شده است.";
         }
       }
+      if (valueLabels[trimmed]) return valueLabels[trimmed];
+      if (/^[A-Z][A-Z0-9_]*$/.test(trimmed)) return "ثبت‌شده";
       return value;
     }
-    if (typeof value === "number" || typeof value === "boolean") return String(value);
+    if (typeof value === "number") return new Intl.NumberFormat("fa-IR").format(value);
+    if (typeof value === "boolean") return value ? "بله" : "خیر";
     if (Array.isArray(value)) return value.map((item) => formatOperatorProfileValue(item, depth + 1)).filter(Boolean).map((item) => "• " + item).join("\n");
     if (typeof value === "object" && depth < 5) {
       const labels: Record<string, string> = {
-        skin_type: "نوع پوست", dehydration: "کم‌آبی", oiliness: "چربی",
-        problem_id: "شناسه بانک مشکل", title: "موضوع", areas: "محل",
-        onset: "زمان شروع", duration: "مدت", course: "روند",
-        severity: "شدت از نگاه مشتری", priority: "اولویت",
-        symptoms: "علائم", triggers: "عوامل احتمالی", customer_description: "شرح مشتری",
+        basic_identity: "اطلاعات هویتی", name: "نام", family_name: "نام خانوادگی", mobile: "شماره موبایل",
+        skin_type: "نوع پوست", dehydration: "کم‌آبی", oiliness: "میزان چربی",
+        sensitivity: "حساسیت", barrier: "وضعیت سد دفاعی", notes: "توضیحات تکمیلی",
+        skin_baseline: "مشخصات پایه پوست", skin_concerns: "مشکلات و نشانه‌های پوستی",
+        medical_history: "سوابق و محدودیت‌های مرتبط", current_routine: "روتین فعلی",
+        previous_products_treatments: "محصولات و درمان‌های قبلی",
+        lifestyle_environment: "سبک زندگی و محیط", goals_preferences: "اهداف و ترجیحات",
+        photos_documents: "یادداشت تصاویر و مدارک", consultations_followups: "مشاوره و پیگیری",
+        data_governance: "وضعیت تکمیل اطلاعات", title: "موضوع", areas: "محل درگیری",
+        onset: "زمان شروع", duration: "مدت", course: "روند تغییر",
+        severity: "شدت از نگاه مشتری", priority: "اولویت از نگاه مشتری",
+        symptoms: "علائم همراه", triggers: "عوامل تشدیدکننده احتمالی",
+        reliefs: "عوامل تسکین‌دهنده از نگاه مشتری", time_pattern: "زمان یا موقعیت بروز",
+        impact: "اثر بر زندگی روزمره", customer_description: "شرح مشتری",
         operator_observation: "مشاهده اپراتور", information_source: "منشأ اطلاعات",
-        product_name: "نام محصول", brand: "برند", category: "دسته محصول",
-        frequency: "دفعات مصرف", response: "نتیجه", reaction: "واکنش",
-        medications: "داروهای مرتبط", allergies: "حساسیت‌ها", notes: "توضیحات",
+        product_categories_to_review: "دسته‌های محصول برای بررسی",
+        product_features_to_check: "ویژگی‌های محصول برای بررسی",
+        product_name: "نام دقیق محصول", brand: "برند", category: "دسته محصول",
+        frequency: "دفعات مصرف", usage_duration: "مدت مصرف", response: "نتیجه از نگاه مشتری",
+        reaction: "واکنش پوست", purpose: "هدف مصرف", active_ingredients: "ترکیبات مؤثره درج‌شده",
+        used_as_directed: "مصرف طبق دستور محصول", spf_label: "عدد SPF روی بسته",
+        reapplication: "تمدید ضدآفتاب", after_cleanse: "حس پوست پس از پاک‌سازی",
+        finish: "بافت و نمای نهایی محصول", white_cast: "سفیدک روی پوست",
+        eye_sting: "سوزش اطراف چشم", package_size: "حجم یا وزن محصول",
+        appearance: "ظاهر لک", sun_relation: "ارتباط گزارش‌شده با آفتاب",
+        acne_type: "نوع ضایعه یا جوش", dryness_pattern: "الگوی خشکی یا حساسیت",
+        medications: "داروهای مرتبط", allergies: "حساسیت‌ها و واکنش‌ها",
+        diagnosed_conditions: "سوابق تشخیص‌داده‌شده", procedures: "اقدامات پوستی اخیر",
+        sun_exposure: "مواجهه با آفتاب", sunscreen_use: "دفعات استفاده از ضدآفتاب",
+        sunscreen_reapply: "تمدید ضدآفتاب", cleansing_habit: "عادت پاک‌سازی",
+        work_exposure: "شرایط محیط کار", makeup_use: "میزان استفاده از آرایش",
+        makeup_removal: "روش پاک‌کردن آرایش", sweat_exercise: "تعریق و فعالیت بدنی",
+        climate: "شرایط آب‌وهوایی", sleep_stress: "خواب و استرس",
+        shaving_hair_removal: "اصلاح و اپیلاسیون", main_goal: "هدف اصلی",
+        budget: "محدوده بودجه", texture: "بافت ترجیحی", fragrance: "ترجیح درباره عطر",
+        routine_complexity: "میزان سادگی روتین", intake_channel: "روش دریافت اطلاعات",
+        completion_status: "وضعیت تکمیل پرسشنامه",
       };
       return Object.entries(value as Record<string, unknown>).map(([key, item]) => {
         if (key === "id" || key.endsWith("_id")) return "";
         const formatted = formatOperatorProfileValue(item, depth + 1);
-        return formatted ? (labels[key] ?? key.replaceAll("_", " ")) + ": " + formatted : "";
+        return formatted ? (labels[key] ?? "سایر اطلاعات") + ": " + formatted : "";
       }).filter(Boolean).join("\n");
     }
     return "";
   }
-
   async function applyConsultationCustomerProfile(customer: CustomerSearchResult, operatorToken: string) {
     const loaded = await getOperatorCustomerProfile(customer.customer_id, operatorToken);
     const values: Record<string, string> = {};
