@@ -742,6 +742,15 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                       <Field label="برند">
                         <input className="pro-input" value={item.brand ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { brand: e.target.value })} />
                       </Field>
+                      <Field label="بافت یا فرم محصول">
+                        <select className="pro-input" value={item.texture ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { texture: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {["ژل", "فلوئید", "کرم سبک", "کرم غلیظ", "لوسیون", "محلول", "اسپری", "بالم", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                      <Field label="حجم یا وزن درج‌شده روی بسته">
+                        <input className="pro-input" value={item.package_size ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { package_size: e.target.value })} placeholder="مثلاً ۵۰ میلی‌لیتر؛ در صورت اطلاع" />
+                      </Field>
                       <Field label="دفعات مصرف">
                         <select className="pro-input" value={item.frequency ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { frequency: e.target.value })}>
                           <option value="">ثبت نشده</option>
@@ -783,6 +792,22 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                         <input className="pro-input" value={item.active_ingredients ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { active_ingredients: e.target.value })} placeholder="فقط موارد خوانده‌شده از بسته یا منبع محصول؛ در غیر این صورت خالی" />
                       </Field>
                     ) : null}
+                    {item.category === "CLEANSING_GEL" || item.category === "MICELLAR" ? (
+                      <Field label="حس پوست پس از پاک‌سازی">
+                        <select className="pro-input" value={item.after_cleanse ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { after_cleanse: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {["راحت و متعادل", "احساس کشیدگی", "خشکی یا پوسته‌ریزی", "چربی یا باقی‌مانده روی پوست", "سوزش یا قرمزی", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                    ) : null}
+                    {item.category === "HYDRATING_MOISTURIZER" ? (
+                      <Field label="حس محصول مرطوب‌کننده روی پوست">
+                        <select className="pro-input" value={item.finish ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { finish: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {["سبک و زودجذب", "غلیظ و محافظ", "چسبناک یا سنگین", "براق", "روی پوست گلوله می‌شود", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                    ) : null}
                     {item.category === "SUNSCREEN" ? (
                       <div className="pro-grid-2">
                         <Field label="عدد SPF روی بسته">
@@ -795,6 +820,24 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                           <select className="pro-input" value={item.reapplication ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { reapplication: e.target.value })}>
                             <option value="">ثبت نشده</option>
                             {["هر ۲ تا ۳ ساعت هنگام مواجهه", "یک‌بار در روز", "پس از شست‌وشو یا تعریق", "تمدید نمی‌کند", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                          </select>
+                        </Field>
+                        <Field label="سفیدک روی پوست">
+                          <select className="pro-input" value={item.white_cast ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { white_cast: e.target.value })}>
+                            <option value="">ثبت نشده</option>
+                            {["ندارد", "کم", "واضح", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                          </select>
+                        </Field>
+                        <Field label="سوزش اطراف چشم">
+                          <select className="pro-input" value={item.eye_sting ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { eye_sting: e.target.value })}>
+                            <option value="">ثبت نشده</option>
+                            {["ندارد", "گاهی", "هر بار مصرف", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                          </select>
+                        </Field>
+                        <Field label="نمای نهایی ضدآفتاب">
+                          <select className="pro-input" value={item.finish ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { finish: e.target.value })}>
+                            <option value="">ثبت نشده</option>
+                            {["مات", "طبیعی", "براق", "چرب یا سنگین", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
                           </select>
                         </Field>
                       </div>
