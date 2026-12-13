@@ -132,7 +132,7 @@ export default function NewHomePage() {
   const [operatorFamilyName, setOperatorFamilyName] = useState("");
   const [operatorCustomer, setOperatorCustomer] = useState<CustomerSearchResult | null>(null);
   const [operatorProfileValues, setOperatorProfileValues] = useState<Record<string, string>>({});
-  const [operatorProfileHistoryCount, setOperatorProfileHistoryCount] = useState(0);
+  const [operatorProfileHistory, setOperatorProfileHistory] = useState<Array<Record<string, unknown>>>([]);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerSearchResults, setCustomerSearchResults] = useState<CustomerSearchResult[]>([]);
   const [purchaseHistory, setPurchaseHistory] = useState<SaleDTO[]>([]);
@@ -356,7 +356,7 @@ export default function NewHomePage() {
         values[section.key] = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value, null, 2);
       }
       setOperatorProfileValues(values);
-      setOperatorProfileHistoryCount(loaded.profile.history?.length ?? 0);
+      setOperatorProfileHistory(loaded.profile.history ?? []);
       setStatusMsg("پرونده مشتری بارگذاری شد. اطلاعات قبلی حفظ شده و ذخیره جدید یک نسخه تازه ایجاد می‌کند.");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -385,7 +385,7 @@ export default function NewHomePage() {
         operatorToken,
         "Operator customer profile update"
       );
-      setOperatorProfileHistoryCount(saved.profile.history?.length ?? operatorProfileHistoryCount + 1);
+      setOperatorProfileHistory(saved.profile.history ?? []);
       setStatusMsg("پروفایل ذخیره شد؛ نسخه قبلی در تاریخچه باقی ماند.");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -1378,7 +1378,7 @@ export default function NewHomePage() {
                 <h1>پرونده دائمی مشتری</h1>
                 <p className="pro-lead">فقط اپراتور وارد سیستم می‌شود. مشتری با موبایل و نام خانوادگی پیدا می‌شود؛ هیچ توکن یا حسابی برای مشتری لازم نیست.</p>
               </div>
-              <button type="button" className="pro-btn-secondary" onClick={() => { setOperatorCustomer(null); setOperatorProfileValues({}); setOperatorMobile(""); setOperatorFamilyName(""); setError(null); setStatusMsg(null); }}>مشتری جدید</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => { setOperatorCustomer(null); setOperatorProfileValues({}); setOperatorProfileHistory([]); setOperatorMobile(""); setOperatorFamilyName(""); setError(null); setStatusMsg(null); }}>مشتری جدید</button>
             </div>
             <form className="pro-form" onSubmit={(e) => { e.preventDefault(); void searchOperatorCustomerRecord(); }}>
               <fieldset className="pro-fieldset">
@@ -1394,7 +1394,7 @@ export default function NewHomePage() {
               <div className="pro-panel" style={{ marginTop: "1rem" }}>
                 <h2>{operatorCustomer.name} {operatorCustomer.family_name ?? ""}</h2>
                 <p className="pro-muted">موبایل: {operatorCustomer.mobile ?? "—"} · شناسه داخلی: {operatorCustomer.customer_id}</p>
-                <p className="pro-muted">نسخه‌های ذخیره‌شده پروفایل: {operatorProfileHistoryCount}</p>
+                <p className="pro-muted">نسخه‌های ذخیره‌شده پروفایل: {operatorProfileHistory.length}</p>
               </div>
               <div className="pro-product-grid">
                 {CUSTOMER_PROFILE_SECTIONS.map((section) => (
@@ -1415,6 +1415,19 @@ export default function NewHomePage() {
               <div className="pro-actions">
                 <button type="button" className="pro-btn-primary" disabled={profileSaving} onClick={() => void persistOperatorCustomerProfile()}>{profileSaving ? "در حال ذخیره…" : "ذخیره نسخه جدید پروفایل"}</button>
               </div>
+              {operatorProfileHistory.length > 0 ? (
+                <section className="pro-panel" style={{ marginTop: "1rem" }}>
+                  <h2>تاریخچه نسخه‌های قبلی</h2>
+                  {operatorProfileHistory.slice().reverse().map((entry, index) => (
+                    <details key={String(entry.profile_version_id ?? index)} className="pro-product-card" style={{ marginBottom: "0.5rem" }}>
+                      <summary>
+                        {String(entry.saved_at ?? "تاریخ نامشخص")} · اپراتور: {String(entry.actor_id ?? "نامشخص")} · {String(entry.reason ?? "بدون توضیح")}
+                      </summary>
+                      <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{JSON.stringify(entry.profile ?? {}, null, 2)}</pre>
+                    </details>
+                  ))}
+                </section>
+              ) : null}
             </> : <div className="pro-empty" style={{ marginTop: "1rem" }}>برای مشاهده یا تکمیل پرونده، موبایل و نام خانوادگی مشتری را وارد کنید.</div>}
           </section>
         )}
