@@ -71,6 +71,26 @@ const SOURCE_OPTIONS = [
   ["CUSTOMER", "اظهار مشتری"], ["OPERATOR_OBSERVATION", "مشاهده اپراتور"],
   ["DOCUMENT", "مدرک یا گزارش ارائه‌شده"], ["PHYSICIAN_DIAGNOSIS", "تشخیص ثبت‌شده پزشک"],
 ] as const;
+const VALUE_LABELS: Record<string, string> = {
+  CUSTOMER: "اظهار مشتری",
+  OPERATOR_OBSERVATION: "مشاهده اپراتور",
+  DOCUMENT: "مدرک ارائه‌شده",
+  PHYSICIAN_DIAGNOSIS: "تشخیص ثبت‌شده پزشک",
+  CLEANSING_GEL: "ژل شست‌وشو",
+  MICELLAR: "میسلار",
+  TONER: "تونر",
+  HYDRATING_MOISTURIZER: "مرطوب‌کننده / آبرسان",
+  SUNSCREEN: "ضدآفتاب",
+  BRIGHTENING_SPOT: "ضدلک / روشن‌کننده",
+  ANTI_ACNE: "ضدجوش",
+  EXFOLIANT: "لایه‌بردار",
+  SERUM_TREATMENT: "سرم / درمان هدفمند",
+  OTHER_SKIN: "سایر محصولات پوستی",
+  TREATMENT: "درمان / اقدام کلینیکی",
+  SCHEDULED: "برنامه‌ریزی‌شده",
+  COMPLETED: "انجام‌شده",
+  CANCELLED: "لغوشده",
+};
 const FIELD_LABELS: Record<string, string> = {
   basic_identity: "اطلاعات هویتی", skin_baseline: "مشخصات پایه پوست",
   skin_concerns: "مشکلات و نشانه‌های پوستی", medical_history: "سوابق و محدودیت‌های مرتبط",
@@ -87,6 +107,7 @@ const FIELD_LABELS: Record<string, string> = {
   information_source: "منشأ اطلاعات", category: "دسته محصول", product_name: "نام محصول",
   brand: "برند", frequency: "دفعات مصرف", usage_duration: "مدت مصرف",
   response: "نتیجه از نگاه مشتری", reaction: "واکنش پوست", medications: "داروهای مرتبط",
+  affected_areas: "مناطق درگیر", aggravating_factors: "عوامل تشدیدکننده", current_products: "محصولات فعلی",
   intake_channel: "روش دریافت اطلاعات", completion_status: "وضعیت تکمیل پرسشنامه",
   created_at: "تاریخ ایجاد پرونده", updated_at: "آخرین به‌روزرسانی",
   completion_state: "وضعیت تکمیل این مورد", appearance: "ظاهر لک", sun_relation: "ارتباط با آفتاب",
@@ -125,7 +146,7 @@ function formatDate(value?: string | null): string {
 }
 function readable(value: unknown, depth = 0): string[] {
   if (value === null || value === undefined || value === "") return [];
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return [String(value)];
+  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") { const text = String(value); return [VALUE_LABELS[text] ?? text]; }
   if (Array.isArray(value)) return value.flatMap((item) => readable(item, depth + 1).map((line) => "• " + line));
   if (typeof value === "object" && depth < 5) {
     return Object.entries(value as JsonRecord).flatMap(([key, item]) => {
@@ -136,6 +157,15 @@ function readable(value: unknown, depth = 0): string[] {
     });
   }
   return [];
+}
+function readableLegacyText(value: string): string {
+  try {
+    const parsed = JSON.parse(value);
+    if (parsed && typeof parsed === "object") return readable(parsed).join("\n");
+  } catch {
+    // Older notes are plain text; keep their original wording.
+  }
+  return value;
 }
 function ChoiceGrid({ options, value, onChange }: { options: readonly string[]; value: string[]; onChange: (next: string[]) => void }) {
   return <div className="pro-checks">{options.map((option) => (
@@ -191,10 +221,10 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       for (const key of Object.keys(defaults)) {
         const value = current[key];
         if (value && typeof value === "object") defaults[key] = value;
-        else if (typeof value === "string" && value.trim()) legacy.push((FIELD_LABELS[key] ?? key) + ": " + value);
+        else if (typeof value === "string" && value.trim()) legacy.push((FIELD_LABELS[key] ?? key) + ": " + readableLegacyText(value));
       }
       if (typeof result.profile.legacy_observations === "string" && result.profile.legacy_observations.trim()) {
-        legacy.push("یادداشت‌های قدیمی: " + result.profile.legacy_observations);
+        legacy.push("یادداشت‌های قدیمی: " + readableLegacyText(result.profile.legacy_observations));
       }
       const governance = (defaults.data_governance ?? {}) as JsonRecord;
       defaults.data_governance = { ...governance, legacy_sections: legacy };
@@ -370,7 +400,6 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <article className="pro-product-card" key={item.customer_id}>
                 <h3>{item.name} {item.family_name ?? ""}</h3>
                 <p className="pro-muted">موبایل: {faDigits(item.mobile ?? "ثبت نشده")}</p>
-                <p className="pro-muted">شناسه پرونده: {item.customer_id}</p>
                 <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void loadCustomer(item)}>بازکردن این پرونده</button>
               </article>
             ))}
