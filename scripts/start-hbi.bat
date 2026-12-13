@@ -29,7 +29,7 @@ where npm >nul 2>&1 || (echo [خطا] Node.js/npm در PATH نیست.& pause & e
 where curl.exe >nul 2>&1 || (echo [خطا] curl در PATH نیست.& pause & exit /b 1)
 
 REM Never overwrite local tracked or untracked work.
-for /f "delims=" %%S in ('git -C "%ROOT%" status --porcelain') do (
+for /f "delims=" %%S in ('git -C "%ROOT%" status --porcelain --untracked-files=no') do (
   echo [توقف] تغییر محلی در مخزن وجود دارد:
   echo %%S
   echo ابتدا تغییرات را commit یا جداگانه پشتیبان‌گیری کنید.
