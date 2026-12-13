@@ -772,7 +772,7 @@ export default function NewHomePage() {
     setError(null);
     setStatusMsg(null);
     if (!name.trim()) return setError("نام مشتری الزامی است.");
-    if (!consultationGuest && !mobile.trim() && !consultationCustomerId) return setError("برای ثبت مشتری جدید، شماره موبایل ۱۱ رقمی لازم است؛ برای مشتری قبلی با نام خانوادگی جست‌وجو کن یا در صورت نداشتن شماره، پرونده مهمان را فعال کن.");
+    if (!consultationGuest && !mobile.trim() && !(consultationCustomerId ?? customerId)) return setError("برای ثبت مشتری جدید، شماره موبایل ۱۱ رقمی لازم است؛ برای مشتری قبلی با نام خانوادگی جست‌وجو کن یا در صورت نداشتن شماره، پرونده مهمان را فعال کن.");
     if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
     if (mobile.trim()) {
       const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
@@ -780,7 +780,7 @@ export default function NewHomePage() {
     }
     setProfileSaving(true);
     try {
-      const currentToken = await ensureSession(name.trim(), concernsText);
+      const currentToken = await ensureSession(name.trim(), concernsText, consultationCustomerId ?? customerId ?? undefined);
       const intake = (await customerIntake({
         name: name.trim(),
         family_name: familyName.trim() || undefined,
@@ -837,7 +837,7 @@ export default function NewHomePage() {
     setRecs([]);
     setShowAllRecommendations(false);
     if (!name.trim()) return setError("نام مشتری الزامی است.");
-    if (!consultationGuest && !mobile.trim() && !familyName.trim() && !consultationCustomerId) return setError("شماره موبایل یا نام خانوادگی مشتری را وارد کن؛ برای مراجعه بدون شماره، پرونده مهمان را فعال کن.");
+    if (!consultationGuest && !mobile.trim() && !familyName.trim() && !(consultationCustomerId ?? customerId)) return setError("شماره موبایل یا نام خانوادگی مشتری را وارد کن؛ برای مراجعه بدون شماره، پرونده مهمان را فعال کن.");
     if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
     if (mobile.trim()) {
       const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
@@ -851,7 +851,7 @@ export default function NewHomePage() {
     setBusy(true);
     try {
       // Resolve an existing record first; never create a second customer for an already-used mobile.
-      let targetCustomerId = consultationCustomerId ?? undefined;
+      let targetCustomerId = consultationCustomerId ?? customerId ?? undefined;
       let resolvedFamilyName = familyName.trim();
       let resolvedMobile = mobile.trim();
       if (!consultationGuest && !targetCustomerId && (resolvedMobile || resolvedFamilyName)) {
