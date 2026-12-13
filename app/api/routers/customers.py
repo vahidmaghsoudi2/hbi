@@ -169,19 +169,19 @@ async def operator_search_customer(
     digits = "".join(ch for ch in mobile if ch.isdigit())
     if len(digits) < 10:
         raise HTTPException(status_code=422, detail="A valid mobile number is required")
-    svc = CustomerService(db)
-    customer = svc.find_by_mobile(mobile.strip())
-    if customer is None:
-        # Match digit-normalized mobile values for legacy formatting differences.
-        candidates = db.query(Customer).all()
-        customer = next(
-            (c for c in candidates if "".join(ch for ch in (c.mobile or "") if ch.isdigit()) == digits),
-            None,
-        )
     supplied_family = family_name.strip().casefold()
-    if customer is None or not customer.family_name or customer.family_name.strip().casefold() != supplied_family:
+    # Resolve the pair together. Looking up mobile first can select a legacy
+    # duplicate with a different family name and hide the correct customer.
+    candidates = db.query(Customer).all()
+    matches = [
+        candidate for candidate in candidates
+        if "".join(ch for ch in (candidate.mobile or "") if ch.isdigit()) == digits
+        and candidate.family_name
+        and candidate.family_name.strip().casefold() == supplied_family
+    ]
+    if len(matches) != 1:
         return {"found": False, "customer": None}
-    return {"found": True, "customer": _customer_public(customer)}
+    return {"found": True, "customer": _customer_public(matches[0])}
 
 
 @router.get("/operator/{target_customer_id}/profile")
