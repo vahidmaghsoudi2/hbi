@@ -58,8 +58,10 @@ if not exist "%PREVIEW_ROOT%\frontend\node_modules" (
 )
 
 if not exist "%SOURCE_ROOT%\data" mkdir "%SOURCE_ROOT%\data"
-powershell -NoProfile -Command "$i=Get-Item -LiteralPath '%PREVIEW_ROOT%\data' -Force -ErrorAction SilentlyContinue; if ($i -and $i.LinkType -eq 'Junction') { exit 0 } else { exit 1 }"
-if not errorlevel 1 goto :DATA_LINK_READY
+REM Keep preview database isolated. Never junction preview data to the live project.
+powershell -NoProfile -Command "$p='%PREVIEW_ROOT%\data'; $i=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; if ($i -and $i.LinkType -eq 'Junction') { Remove-Item -LiteralPath $p -Force -ErrorAction Stop }; if (-not (Test-Path -LiteralPath $p)) { robocopy '%SOURCE_ROOT%\data' $p /E /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($LASTEXITCODE -ge 8) { exit 3 } }; exit 0"
+if errorlevel 1 goto :DATA_ISOLATION_FAILED
+:DATA_LINK_READY
 if exist "%PREVIEW_ROOT%\data-preview-original" goto :DATA_BACKUP_CONFLICT
 if exist "%PREVIEW_ROOT%\data" (
   ren "%PREVIEW_ROOT%\data" "data-preview-original"
@@ -136,14 +138,8 @@ goto :STOP
 :FRONTEND_LINK_FAILED
 echo ERROR: Could not connect the preview to the existing frontend packages.
 goto :STOP
-:DATA_BACKUP_CONFLICT
-echo ERROR: A previous preview-data backup already exists. No data was changed.
-goto :STOP
-:DATA_BACKUP_FAILED
-echo ERROR: Could not preserve the previous preview data folder.
-goto :STOP
-:DATA_LINK_FAILED
-echo ERROR: Could not connect the preview to the existing HBI data folder.
+:DATA_ISOLATION_FAILED
+echo ERROR: Could not create an isolated preview data copy. The source data was left untouched.
 goto :STOP
 :PORT_BUSY
 echo ERROR: Port 8000 or 5173 is already in use. Close the previous HBI service windows.
