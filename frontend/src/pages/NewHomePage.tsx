@@ -32,6 +32,7 @@ import {
 import ProductIntakePanel from "./ProductIntakePanel";
 import ProductReviewPanel from "./ProductReviewPanel";
 import CustomerProfileWorkspace from "./CustomerProfileWorkspace";
+import CustomerProfileWorkspace from "./CustomerProfileWorkspace";
 import SkinProductEncyclopedia from "./SkinProductEncyclopedia";
 import SkinProblemBank from "./SkinProblemBank";
 import type {
@@ -93,7 +94,10 @@ export default function NewHomePage() {
   const [customerId, setCustomerId] = useState<string | null>(() => sessionStorage.getItem("hbi_customer_id"));
   const [caseId, setCaseId] = useState<string | null>(() => sessionStorage.getItem("hbi_case_id"));
   const [name, setName] = useState("");
+  const [familyName, setFamilyName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [consultationCustomerId, setConsultationCustomerId] = useState<string | null>(null);
+  const [consultationCustomerMatches, setConsultationCustomerMatches] = useState<CustomerSearchResult[]>([]);
   const [consultationLine, setConsultationLine] = useState<string>("SKIN");
   const [concerns, setConcerns] = useState<string[]>([]);
   const [skin, setSkin] = useState<string[]>([]);
@@ -329,37 +333,87 @@ export default function NewHomePage() {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
   }
 
+  function formatOperatorProfileValue(value: unknown, depth = 0): string {
+    if (value === null || value === undefined || value === "") return "";
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+    if (Array.isArray(value)) return value.map((item) => formatOperatorProfileValue(item, depth + 1)).filter(Boolean).map((item) => "• " + item).join("\n");
+    if (typeof value === "object" && depth < 5) {
+      const labels: Record<string, string> = {
+        skin_type: "نوع پوست", dehydration: "کم‌آبی", oiliness: "چربی",
+        problem_id: "شناسه بانک مشکل", title: "موضوع", areas: "محل",
+        onset: "زمان شروع", duration: "مدت", course: "روند",
+        severity: "شدت از نگاه مشتری", priority: "اولویت",
+        symptoms: "علائم", triggers: "عوامل احتمالی", customer_description: "شرح مشتری",
+        operator_observation: "مشاهده اپراتور", information_source: "منشأ اطلاعات",
+        product_name: "نام محصول", brand: "برند", category: "دسته محصول",
+        frequency: "دفعات مصرف", response: "نتیجه", reaction: "واکنش",
+        medications: "داروهای مرتبط", allergies: "حساسیت‌ها", notes: "توضیحات",
+      };
+      return Object.entries(value as Record<string, unknown>).map(([key, item]) => {
+        if (key === "id" || key.endsWith("_id") && key !== "problem_id") return "";
+        const formatted = formatOperatorProfileValue(item, depth + 1);
+        return formatted ? (labels[key] ?? key.replaceAll("_", " ")) + ": " + formatted : "";
+      }).filter(Boolean).join("\n");
+    }
+    return "";
+  }
+
+  async function applyConsultationCustomerProfile(customer: CustomerSearchResult, operatorToken: string) {
+    const loaded = await getOperatorCustomerProfile(customer.customer_id, operatorToken);
+    const values: Record<string, string> = {};
+    for (const section of CUSTOMER_PROFILE_SECTIONS) {
+      values[section.key] = formatOperatorProfileValue(loaded.profile.current?.[section.key]);
+    }
+    setConsultationProfileValues(values);
+    setConsultationProfileLoaded(true);
+    setConsultationCustomerId(customer.customer_id);
+    const populated = Object.values(values).filter((value) => value.trim()).length;
+    setStatusMsg(populated
+      ? "پرونده دائمی بازیابی شد؛ سوابق قبلی را مرور کن و وضعیت امروز را جداگانه ثبت کن."
+      : "مشتری شناسایی شد، اما هنوز اطلاعاتی در پروفایل دائمی ثبت نشده است.");
+  }
+
   async function loadConsultationCustomerProfile() {
     setError(null);
     setStatusMsg(null);
-    if (!mobile.trim() || !name.trim()) {
-      setError("برای بازیابی پرونده، موبایل و نام خانوادگی مشتری را وارد کنید.");
+    if (!mobile.trim() && !familyName.trim()) {
+      setError("برای بازیابی پرونده، شماره موبایل یا نام خانوادگی را وارد کن.");
       return;
+    }
+    if (mobile.trim()) {
+      const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => {
+        const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩";
+        const f = fa.indexOf(digit);
+        return String(f >= 0 ? f : ar.indexOf(digit));
+      }).replace(/\D/g, "");
+      if (digits.length !== 11 || !digits.startsWith("09")) {
+        setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
+        return;
+      }
     }
     setConsultationProfileBusy(true);
     setConsultationProfileReviewed(false);
+    setConsultationCustomerMatches([]);
     try {
       const operatorToken = await ensureProductSession();
       if (!operatorToken) throw new Error("نشست اپراتور برای بازیابی پرونده در دسترس نیست.");
-      const match = await searchOperatorCustomer(mobile.trim(), name.trim(), operatorToken);
-      if (!match.found || !match.customer) {
+      const match = await searchOperatorCustomer({
+        mobile: mobile.trim() || undefined,
+        familyName: familyName.trim() || undefined,
+      }, operatorToken);
+      if (match.found && match.customer) {
+        await applyConsultationCustomerProfile(match.customer, operatorToken);
+      } else if (match.matches?.length) {
+        setConsultationCustomerMatches(match.matches);
         setConsultationProfileValues({});
         setConsultationProfileLoaded(false);
-        setStatusMsg("پرونده دائمی مطابق این موبایل و نام خانوادگی پیدا نشد؛ مشاوره جدید بدون سابقه قبلی ادامه می‌یابد.");
-        return;
+        setStatusMsg("چند مشتری با این نام پیدا شد. پرونده درست را انتخاب کن.");
+      } else {
+        setConsultationProfileValues({});
+        setConsultationProfileLoaded(false);
+        setConsultationCustomerId(null);
+        setStatusMsg("پرونده‌ای پیدا نشد؛ در صورت جدید بودن مشتری، مشاوره جدید ایجاد می‌شود.");
       }
-      const loaded = await getOperatorCustomerProfile(match.customer.customer_id, operatorToken);
-      const values: Record<string, string> = {};
-      for (const section of CUSTOMER_PROFILE_SECTIONS) {
-        const value = loaded.profile.current?.[section.key];
-        values[section.key] = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value, null, 2);
-      }
-      setConsultationProfileValues(values);
-      setConsultationProfileLoaded(true);
-      const populated = Object.values(values).filter((value) => value.trim()).length;
-      setStatusMsg(populated
-        ? `پرونده دائمی بازیابی شد؛ ${populated} بخش دارای اطلاعات است. پیش از شروع، سوابق را مرور کنید.`
-        : "مشتری شناسایی شد، اما هنوز اطلاعاتی در پروفایل دائمی ثبت نشده است.");
     } catch (err) {
       setConsultationProfileValues({});
       setConsultationProfileLoaded(false);
@@ -547,7 +601,6 @@ export default function NewHomePage() {
     if (!currentToken) {
       const guest = (await createGuest({
         name: displayName,
-        consent: 0,
         concerns: concernsForGuest || undefined,
       })) as { customer_id?: string };
       if (!guest?.customer_id) throw new Error("ایجاد پروفایل مهمان ناموفق بود.");
@@ -654,7 +707,6 @@ export default function NewHomePage() {
         family_name: name.trim(),
         mobile: mobile.trim() || undefined,
         concerns: concernsText || undefined,
-        // No consent decision is collected in this form; preserve existing consent.
         skin_profile: skin.length ? skin.join(",") : undefined,
         guest: false,
         open_case: false,
@@ -719,7 +771,6 @@ export default function NewHomePage() {
           family_name: name.trim(),
           mobile: mobile.trim() || undefined,
           concerns: concernsText,
-          // Omitted consent means no new decision; backend preserves existing consent.
           skin_profile: skin.length ? skin.join(",") : undefined,
           case_type: consultationLine,
           guest: false,
@@ -1281,12 +1332,16 @@ export default function NewHomePage() {
                 <legend>۱) هویت</legend>
                 <div className="pro-grid-2">
                   <div>
-                    <label className="pro-label" htmlFor="name">نام خانوادگی *</label>
-                    <input id="name" className="pro-input" value={name} onChange={(e) => { setName(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); }} placeholder="نام خانوادگی مشتری" />
+                    <label className="pro-label" htmlFor="name">نام *</label>
+                    <input id="name" className="pro-input" value={name} onChange={(e) => { setName(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="نام مشتری" />
                   </div>
                   <div>
-                    <label className="pro-label" htmlFor="mobile">موبایل *</label>
-                    <input id="mobile" className="pro-input" value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); }} placeholder="09…" />
+                    <label className="pro-label" htmlFor="family-name">نام خانوادگی</label>
+                    <input id="family-name" className="pro-input" value={familyName} onChange={(e) => { setFamilyName(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="نام خانوادگی مشتری" />
+                  </div>
+                  <div>
+                    <label className="pro-label" htmlFor="mobile">موبایل (در صورت ثبت)</label>
+                    <input id="mobile" className="pro-input" inputMode="numeric" maxLength={11} value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="۱۱ رقم، ۰۹..." />
                   </div>
                 </div>
                 <div className="pro-actions">
@@ -1294,6 +1349,21 @@ export default function NewHomePage() {
                     {consultationProfileBusy ? "در حال بازیابی پرونده…" : "بازیابی سابقه و پروفایل دائمی"}
                   </button>
                 </div>
+                {consultationCustomerMatches.length > 0 ? (
+                  <div className="pro-product-grid" style={{ marginTop: "0.75rem" }}>
+                    {consultationCustomerMatches.map((candidate) => (
+                      <article key={candidate.customer_id} className="pro-product-card">
+                        <strong>{candidate.name} {candidate.family_name ?? ""}</strong>
+                        <p className="pro-muted">{candidate.mobile ?? "بدون موبایل"} · {candidate.customer_id}</p>
+                        <button type="button" className="pro-btn-secondary" disabled={consultationProfileBusy} onClick={async () => {
+                          const operatorToken = await ensureProductSession();
+                          if (operatorToken) await applyConsultationCustomerProfile(candidate, operatorToken);
+                          setConsultationCustomerMatches([]);
+                        }}>انتخاب این مشتری</button>
+                      </article>
+                    ))}
+                  </div>
+                ) : null}
                 {consultationProfileLoaded ? (
                   <div className="pro-panel" style={{ marginTop: "0.75rem" }}>
                     <h3>خلاصه پرونده قبلی برای اپراتور</h3>
@@ -1301,7 +1371,7 @@ export default function NewHomePage() {
                     {CUSTOMER_PROFILE_SECTIONS.filter((section) => (consultationProfileValues[section.key] ?? "").trim()).map((section) => (
                       <details key={section.key} className="pro-product-card" style={{ marginBottom: "0.5rem" }}>
                         <summary>{section.title}</summary>
-                        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginBottom: 0 }}>{consultationProfileValues[section.key]}</pre>
+                        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginBottom: 0 }}>{consultationProfileValues[section.key]}</p>
                       </details>
                     ))}
                     {Object.values(consultationProfileValues).some((value) => value.trim()) ? (
