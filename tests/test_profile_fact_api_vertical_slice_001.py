@@ -91,7 +91,7 @@ def test_profile_fact_foreign_fact_is_forbidden(client, db_session):
     assert response.status_code == 403
 
 
-def test_profile_fact_create_requires_consent(client, db_session):
+def test_profile_fact_create_is_not_blocked_by_legacy_flag(client, db_session):
     customer = _customer(db_session, consent=0)
 
     response = client.post(
@@ -100,8 +100,8 @@ def test_profile_fact_create_requires_consent(client, db_session):
         json={"attribute_key": "skin_profile", "value": "خشک"},
     )
 
-    assert response.status_code == 422
-    assert "consent" in response.json()["detail"].lower()
+    assert response.status_code == 201, response.text
+    assert response.json()["status"] == "ACTIVE"
 
 
 def test_profile_fact_invalid_input_returns_422(client, db_session):
@@ -240,8 +240,8 @@ def test_profile_fact_list_active_filters_lifecycle_states(client, db_session):
     assert superseded["profile_fact_id"] not in ids
 
 
-def test_profile_fact_list_requires_consent(client, db_session):
-    customer = _customer(db_session)
+def test_profile_fact_list_is_not_blocked_by_legacy_flag(client, db_session):
+    customer = _customer(db_session, consent=0)
     created = client.post(
         "/api/v1/customers/profile-facts",
         headers=_auth(customer.customer_id),
@@ -249,14 +249,12 @@ def test_profile_fact_list_requires_consent(client, db_session):
     )
     assert created.status_code == 201
 
-    customer.consent_to_store_data = 0
-    db_session.commit()
-
     response = client.get(
         "/api/v1/customers/profile-facts",
         headers=_auth(customer.customer_id),
     )
-    assert response.status_code == 422
+    assert response.status_code == 200
+    assert any(item["profile_fact_id"] == created.json()["profile_fact_id"] for item in response.json())
 
 
 def test_missing_profile_fact_returns_404(client, db_session):
