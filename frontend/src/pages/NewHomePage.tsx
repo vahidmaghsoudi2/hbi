@@ -133,6 +133,10 @@ export default function NewHomePage() {
   const [operatorCustomer, setOperatorCustomer] = useState<CustomerSearchResult | null>(null);
   const [operatorProfileValues, setOperatorProfileValues] = useState<Record<string, string>>({});
   const [operatorProfileHistory, setOperatorProfileHistory] = useState<Array<Record<string, unknown>>>([]);
+  const [consultationProfileValues, setConsultationProfileValues] = useState<Record<string, string>>({});
+  const [consultationProfileLoaded, setConsultationProfileLoaded] = useState(false);
+  const [consultationProfileBusy, setConsultationProfileBusy] = useState(false);
+  const [consultationProfileReviewed, setConsultationProfileReviewed] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerSearchResults, setCustomerSearchResults] = useState<CustomerSearchResult[]>([]);
   const [purchaseHistory, setPurchaseHistory] = useState<SaleDTO[]>([]);
@@ -391,6 +395,46 @@ export default function NewHomePage() {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
       setProfileSaving(false);
+    }
+  }
+
+  async function loadConsultationCustomerProfile() {
+    setError(null);
+    setStatusMsg(null);
+    if (!mobile.trim() || !name.trim()) {
+      setError("برای بازیابی پرونده، موبایل و نام خانوادگی مشتری را وارد کنید.");
+      return;
+    }
+    setConsultationProfileBusy(true);
+    setConsultationProfileReviewed(false);
+    try {
+      const operatorToken = await ensureProductSession();
+      if (!operatorToken) throw new Error("نشست اپراتور برای بازیابی پرونده در دسترس نیست.");
+      const match = await searchOperatorCustomer(mobile.trim(), name.trim(), operatorToken);
+      if (!match.found || !match.customer) {
+        setConsultationProfileValues({});
+        setConsultationProfileLoaded(false);
+        setStatusMsg("پرونده دائمی مطابق این موبایل و نام خانوادگی پیدا نشد؛ مشاوره جدید بدون سابقه قبلی ادامه می‌یابد.");
+        return;
+      }
+      const loaded = await getOperatorCustomerProfile(match.customer.customer_id, operatorToken);
+      const values: Record<string, string> = {};
+      for (const section of CUSTOMER_PROFILE_SECTIONS) {
+        const value = loaded.profile.current?.[section.key];
+        values[section.key] = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value, null, 2);
+      }
+      setConsultationProfileValues(values);
+      setConsultationProfileLoaded(true);
+      const populated = Object.values(values).filter((value) => value.trim()).length;
+      setStatusMsg(populated
+        ? `پرونده دائمی بازیابی شد؛ ${populated} بخش دارای اطلاعات است. پیش از شروع، سوابق را مرور کنید.`
+        : "مشتری شناسایی شد، اما هنوز اطلاعاتی در پروفایل دائمی ثبت نشده است.");
+    } catch (err) {
+      setConsultationProfileValues({});
+      setConsultationProfileLoaded(false);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setConsultationProfileBusy(false);
     }
   }
 
@@ -680,6 +724,9 @@ export default function NewHomePage() {
 
   function startNewCustomer() {
     ["hbi_access_token", "hbi_refresh_token", "hbi_customer_id", "hbi_case_id", "hbi_concerns"].forEach((k) => sessionStorage.removeItem(k));
+    setConsultationProfileValues({});
+    setConsultationProfileLoaded(false);
+    setConsultationProfileReviewed(false);
     setToken(null);
     setCustomerId(null);
     setCaseId(null);
@@ -707,6 +754,9 @@ export default function NewHomePage() {
     if (!mobile.trim()) return setError("شماره موبایل الزامی است.");
     if (!consultationLine) return setError("ابتدا لاین مشاوره را انتخاب کنید.");
     if (!concernsText) return setError("حداقل یک موضوع مشاوره را انتخاب کنید.");
+    if (consultationProfileLoaded && Object.values(consultationProfileValues).some((value) => value.trim()) && !consultationProfileReviewed) {
+      return setError("پرونده قبلی مشتری را مرور و تأیید کنید؛ سپس مشاوره را ثبت کنید.");
+    }
     setBusy(true);
     try {
       // Case-scoped concerns must not be written during guest bootstrap.
@@ -1281,13 +1331,36 @@ export default function NewHomePage() {
                 <div className="pro-grid-2">
                   <div>
                     <label className="pro-label" htmlFor="name">نام خانوادگی *</label>
-                    <input id="name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="نام خانوادگی مشتری" />
+                    <input id="name" className="pro-input" value={name} onChange={(e) => { setName(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); }} placeholder="نام خانوادگی مشتری" />
                   </div>
                   <div>
                     <label className="pro-label" htmlFor="mobile">موبایل *</label>
-                    <input id="mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" />
+                    <input id="mobile" className="pro-input" value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); }} placeholder="09…" />
                   </div>
                 </div>
+                <div className="pro-actions">
+                  <button type="button" className="pro-btn-secondary" onClick={() => void loadConsultationCustomerProfile()} disabled={consultationProfileBusy || busy}>
+                    {consultationProfileBusy ? "در حال بازیابی پرونده…" : "بازیابی سابقه و پروفایل دائمی"}
+                  </button>
+                </div>
+                {consultationProfileLoaded ? (
+                  <div className="pro-panel" style={{ marginTop: "0.75rem" }}>
+                    <h3>خلاصه پرونده قبلی برای اپراتور</h3>
+                    <p className="pro-muted">این اطلاعات مرجع مرور اپراتور هستند، نه تشخیص پزشکی یا پاسخ قطعی. وضعیت امروز مشتری باید جداگانه ثبت شود.</p>
+                    {CUSTOMER_PROFILE_SECTIONS.filter((section) => (consultationProfileValues[section.key] ?? "").trim()).map((section) => (
+                      <details key={section.key} className="pro-product-card" style={{ marginBottom: "0.5rem" }}>
+                        <summary>{section.title}</summary>
+                        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginBottom: 0 }}>{consultationProfileValues[section.key]}</pre>
+                      </details>
+                    ))}
+                    {Object.values(consultationProfileValues).some((value) => value.trim()) ? (
+                      <label className="pro-check-card" style={{ marginTop: "0.75rem" }}>
+                        <input type="checkbox" checked={consultationProfileReviewed} onChange={(e) => setConsultationProfileReviewed(e.target.checked)} />
+                        <span>سوابق قبلی را مرور کردم و وضعیت فعلی را مستقل از سوابق ثبت می‌کنم.</span>
+                      </label>
+                    ) : <p className="pro-muted">اطلاعات قبلی برای نمایش وجود ندارد.</p>}
+                  </div>
+                ) : null}
                 </fieldset>
               <fieldset className="pro-fieldset">
                 <legend>۲) لاین مشاوره</legend>
