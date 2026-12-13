@@ -1,111 +1,147 @@
 @echo off
 chcp 65001 >nul
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions
 
-REM ============================================================
-REM HBI ? Single Entry Launcher (Homepage)
-REM Desktop icon -> this file -> GitHub sync -> Home
-REM ???? ???? ???? ?? ???????
-REM ============================================================
-
-set "SCRIPT_DIR=%~dp0"
-for %%I in ("%SCRIPT_DIR%..") do set "ROOT=%%~fI"
-
-REM ???? ???? ???? Homepage (?? ????? ??????? intake / smart-fill)
-set "HOME_BRANCH=agent/grok/homepage-v1.1-alignment-no-guess-smart-complete/20261212"
-
-echo.
-echo  ========================================
-echo   HBI ? ??????????? ? ????? Home
-echo  ========================================
-echo   ????: %ROOT%
-echo   ????: %HOME_BRANCH%
-echo.
-
-if not exist "%ROOT%\.git" (
-  echo [???] ???? Git ???? ???.
-  pause
-  exit /b 1
-)
-
-where git >nul 2>&1 || (echo [???] Git ?? PATH ????. & pause & exit /b 1)
-where python >nul 2>&1 || (echo [???] Python ?? PATH ????. & pause & exit /b 1)
-where npm >nul 2>&1 || (echo [???] npm ???? ???. & pause & exit /b 1)
-where curl >nul 2>&1 || (echo [???] curl ???? ???. & pause & exit /b 1)
-
-REM 1) ?????? ?? GitHub
-echo [?/?] ?????? ????? ???? ?? GitHub...
-git -C "%ROOT%" fetch origin --prune
-if errorlevel 1 (
-  echo [???] fetch ?????? ???.
-  pause
-  exit /b 1
-)
-
-REM 2) ???? ??? ???? Homepage ? ?????????? ?? origin
-echo [?/?] ?????????? ?? origin/%HOME_BRANCH%...
-git -C "%ROOT%" checkout "%HOME_BRANCH%"
-if errorlevel 1 (
-  echo [???] checkout ???? Homepage ?????? ???.
-  pause
-  exit /b 1
-)
-
-git -C "%ROOT%" pull --ff-only origin "%HOME_BRANCH%"
-if errorlevel 1 (
-  echo [?????] pull ???? ?????? ???. ??? ????? ???? ????? ????? ????? git ?? ??????.
-  echo ????? ?? ???? ???? ????...
-)
-
-REM 3) ??????? Frontend
-if not exist "%ROOT%\frontend\node_modules\" (
-  echo [?/?] ??? ??????????? Frontend...
-  pushd "%ROOT%\frontend"
-  call npm install --no-audit --no-fund
-  if errorlevel 1 (popd & echo [???] npm install & pause & exit /b 1)
-  popd
-) else (
-  echo [?/?] ??????? Frontend ????? ???.
-)
-
-REM 4) Backend + Frontend
+REM HBI desktop launcher: open the reviewed Customer Profile PR using existing local tools.
+REM The original source folder is never checked out, reset, or modified.
+set "SOURCE_ROOT=%~dp0.."
+for %%I in ("%SOURCE_ROOT%") do set "SOURCE_ROOT=%%~fI"
+set "BRANCH=feat/operator-customer-profile-20261213"
+set "PREVIEW_ROOT=%LOCALAPPDATA%\HBI-Homepage-Preview"
 set "HOME_URL=http://127.0.0.1:5173/"
-echo [?/?] Backend ??? 8000...
-start "HBI-Backend" /D "%ROOT%" cmd /k "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
-echo [?/?] Frontend ??? 5173...
-start "HBI-Frontend" /D "%ROOT%\frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 5173"
+set "API_URL=http://127.0.0.1:8000/health"
 
-echo ?? ?????? ????????? Home...
-set "READY=0"
-for /L %%N in (1,1,45) do (
-  curl.exe --noproxy "*" --silent --show-error --connect-timeout 1 --max-time 2 --output NUL --write-out "%%{http_code}" http://127.0.0.1:5173/ > "%TEMP%\hbi_home_code.txt" 2>NUL
-  set "CODE="
-  set /p CODE=<"%TEMP%\hbi_home_code.txt"
-  if "!CODE!"=="200" (
-    set "READY=1"
-    echo Home ????? ???.
-    goto :open_browser
+echo.
+echo ==========================================
+echo   HBI Homepage - Customer Profile Preview
+echo ==========================================
+echo   Source: %SOURCE_ROOT%
+echo   Preview: %PREVIEW_ROOT%
+echo.
+
+if not exist "%SOURCE_ROOT%\.git" goto :NO_REPO
+where git >nul 2>&1
+if errorlevel 1 goto :NO_GIT
+where python >nul 2>&1
+if errorlevel 1 goto :NO_PYTHON
+where npm >nul 2>&1
+if errorlevel 1 goto :NO_NPM
+where curl.exe >nul 2>&1
+if errorlevel 1 goto :NO_CURL
+if not exist "%SOURCE_ROOT%\frontend\node_modules" goto :NO_EXISTING_FRONTEND_DEPS
+
+echo [1/5] Fetching the reviewed Customer Profile version...
+git -C "%SOURCE_ROOT%" fetch origin "%BRANCH%"
+if errorlevel 1 goto :FETCH_FAILED
+
+if not exist "%PREVIEW_ROOT%\.git" (
+  if exist "%PREVIEW_ROOT%" goto :PREVIEW_PATH_CONFLICT
+  echo [2/5] Creating isolated preview from the reviewed branch...
+  git -C "%SOURCE_ROOT%" worktree add --detach "%PREVIEW_ROOT%" "origin/%BRANCH%"
+  if errorlevel 1 goto :WORKTREE_FAILED
+) else (
+  echo [2/5] Updating the isolated preview...
+  for /f "delims=" %%S in ('git -C "%PREVIEW_ROOT%" status --porcelain --untracked-files=no') do goto :PREVIEW_DIRTY
+  git -C "%PREVIEW_ROOT%" checkout --detach "origin/%BRANCH%"
+  if errorlevel 1 goto :CHECKOUT_FAILED
+)
+
+for /f "delims=" %%H in ('git -C "%PREVIEW_ROOT%" rev-parse --short HEAD') do set "HBI_SHA=%%H"
+
+echo [3/5] Reusing the existing Python installation and frontend packages...
+python -c "import fastapi, uvicorn" >nul 2>&1
+if errorlevel 1 goto :PYTHON_DEPS_MISSING
+
+if not exist "%PREVIEW_ROOT%\frontend\node_modules" (
+  mklink /J "%PREVIEW_ROOT%\frontend\node_modules" "%SOURCE_ROOT%\frontend\node_modules" >nul
+  if errorlevel 1 goto :FRONTEND_LINK_FAILED
+)
+
+if not exist "%SOURCE_ROOT%\data" mkdir "%SOURCE_ROOT%\data"
+REM Keep preview database isolated. Never junction preview data to the live project.
+powershell -NoProfile -Command "$p='%PREVIEW_ROOT%\data'; $i=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; if ($i -and $i.LinkType -eq 'Junction') { Remove-Item -LiteralPath $p -Force -ErrorAction Stop }; if (-not (Test-Path -LiteralPath $p)) { robocopy '%SOURCE_ROOT%\data' $p /E /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($LASTEXITCODE -ge 8) { exit 3 } }; exit 0"
+if errorlevel 1 goto :DATA_ISOLATION_FAILED
+:DATA_LINK_READY
+
+powershell -NoProfile -Command "$x=Get-NetTCPConnection -State Listen -LocalPort 8000,5173 -ErrorAction SilentlyContinue; if ($x) { exit 1 } else { exit 0 }"
+if errorlevel 1 goto :PORT_BUSY
+
+echo [4/5] Starting backend and homepage...
+start "HBI-Backend" /D "%PREVIEW_ROOT%" cmd /k "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+start "HBI-Frontend" /D "%PREVIEW_ROOT%\frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 5173"
+
+echo [5/5] Waiting for homepage readiness...
+for /L %%N in (1,1,90) do (
+  curl.exe --noproxy "*" --silent --fail --max-time 2 "%API_URL%" -o NUL >nul 2>&1
+  if not errorlevel 1 (
+    curl.exe --noproxy "*" --silent --fail --max-time 2 "%HOME_URL%" -o NUL >nul 2>&1
+    if not errorlevel 1 goto :OPEN_HOME
   )
   timeout /t 1 /nobreak >nul
 )
+goto :START_TIMEOUT
 
-:open_browser
-if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" (
-  start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" "%HOME_URL%"
-  goto :done
-)
-if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" (
-  start "" "%LocalAppData%\Google\Chrome\Application\chrome.exe" "%HOME_URL%"
-  goto :done
-)
+:OPEN_HOME
 start "" "%HOME_URL%"
-
-:done
 echo.
-echo  ========================================
-echo   HBI ?????????? ??.
-echo   ????: %HOME_BRANCH%
-echo   Home: %HOME_URL%
-echo   Backend ? Frontend ?? ??? ??? ?????.
-echo  ========================================
-endlocal
+echo HBI Homepage opened successfully.
+echo Reviewed Customer Profile commit: %HBI_SHA%
+echo No package installation was performed.
+echo Original project files and local changes were not modified.
+echo Keep the Backend and Frontend windows open.
+exit /b 0
+
+:NO_REPO
+echo ERROR: HBI source repository was not found.
+goto :STOP
+:NO_GIT
+echo ERROR: Git is not available.
+goto :STOP
+:NO_PYTHON
+echo ERROR: Existing Python installation was not found.
+goto :STOP
+:NO_NPM
+echo ERROR: npm is not available.
+goto :STOP
+:NO_CURL
+echo ERROR: curl.exe is not available.
+goto :STOP
+:NO_EXISTING_FRONTEND_DEPS
+echo ERROR: Existing frontend node_modules were not found in the original project.
+goto :STOP
+:FETCH_FAILED
+echo ERROR: Could not fetch the reviewed Customer Profile branch.
+goto :STOP
+:PREVIEW_PATH_CONFLICT
+echo ERROR: Preview path exists but is not a Git worktree. It was left untouched.
+goto :STOP
+:WORKTREE_FAILED
+echo ERROR: Could not create the isolated preview worktree.
+goto :STOP
+:PREVIEW_DIRTY
+echo ERROR: Preview worktree has tracked local changes. It was left untouched.
+goto :STOP
+:CHECKOUT_FAILED
+echo ERROR: Could not update the isolated preview worktree.
+goto :STOP
+:PYTHON_DEPS_MISSING
+echo ERROR: Existing Python does not have FastAPI and Uvicorn available. No installation was attempted.
+goto :STOP
+:FRONTEND_LINK_FAILED
+echo ERROR: Could not connect the preview to the existing frontend packages.
+goto :STOP
+:DATA_ISOLATION_FAILED
+echo ERROR: Could not create an isolated preview data copy. The source data was left untouched.
+goto :STOP
+:PORT_BUSY
+echo ERROR: Port 8000 or 5173 is already in use. Close the previous HBI service windows.
+goto :STOP
+:START_TIMEOUT
+echo ERROR: Homepage did not become ready within 90 seconds.
+echo Check the Backend and Frontend windows for the reported error.
+goto :STOP
+:STOP
+echo.
+echo Launcher stopped safely. No installation or source-folder reset was performed.
+pause
+exit /b 1
