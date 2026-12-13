@@ -4,8 +4,10 @@ from __future__ import annotations
 import json
 
 from app.core.auth import create_access_token
+from app.models.case import Case
 from app.models.customer import Customer
 from app.models.user_role import UserRole, ROLE_EDITOR
+from app.services.profile_fact_context_service import ProfileFactContextService
 
 
 def _headers(subject: str) -> dict[str, str]:
@@ -113,6 +115,28 @@ def test_operator_profile_save_preserves_previous_versions_and_legacy_observatio
     assert stored["current"] == second_profile
     assert len(stored["history"]) == 2
     assert stored["legacy_observations"] == "یادداشت قدیمی اپراتور"
+
+
+def test_operator_profile_free_text_is_not_promoted_into_ai_consultation_context(db_session):
+    marker = "OPERATOR_ONLY_PROFILE_MUST_NOT_BE_USED_AS_A_CURRENT_FACT"
+    customer = _customer(db_session, observations=json.dumps({
+        "schema_version": 1,
+        "current": {"skin_concerns": marker, "medical_history": marker},
+        "history": [],
+    }))
+    case = Case(
+        case_id="CASE-OPERATOR-PROFILE-CONTEXT-001",
+        customer_id=customer.customer_id,
+        case_type="SKIN",
+    )
+    db_session.add(case)
+    db_session.commit()
+
+    context = ProfileFactContextService(db_session).build(case, {})
+
+    assert marker not in json.dumps(context, ensure_ascii=False)
+    assert "skin_concerns" not in context
+    assert "medical_history" not in context
 
 
 def test_operator_profile_rejects_unknown_section(client, db_session):
