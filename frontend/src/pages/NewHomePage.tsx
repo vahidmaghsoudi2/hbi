@@ -335,7 +335,19 @@ export default function NewHomePage() {
 
   function formatOperatorProfileValue(value: unknown, depth = 0): string {
     if (value === null || value === undefined || value === "") return "";
-    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") return String(value);
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (depth < 5 && (trimmed.startsWith("{") || trimmed.startsWith("["))) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (parsed && typeof parsed === "object") return formatOperatorProfileValue(parsed, depth + 1);
+        } catch {
+          // Keep ordinary text unchanged when it is not valid JSON.
+        }
+      }
+      return value;
+    }
+    if (typeof value === "number" || typeof value === "boolean") return String(value);
     if (Array.isArray(value)) return value.map((item) => formatOperatorProfileValue(item, depth + 1)).filter(Boolean).map((item) => "• " + item).join("\n");
     if (typeof value === "object" && depth < 5) {
       const labels: Record<string, string> = {
