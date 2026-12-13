@@ -345,6 +345,7 @@ export default function NewHomePage() {
       OTHER_SKIN: "سایر محصولات پوستی", TREATMENT: "درمان / اقدام کلینیکی",
       SCHEDULED: "برنامه‌ریزی‌شده", COMPLETED: "انجام‌شده", CANCELLED: "لغوشده",
       VERIFIED: "بررسی و تأیید شده", PARTIAL: "اطلاعات ناقص", UNKNOWN: "نامشخص",
+      ACTIVE: "هنوز وجود دارد", IMPROVING: "در حال بهبود", RESOLVED: "برطرف شده", RECURRING: "عودکننده / دوره‌ای",
       PENDING: "در انتظار بررسی", CONFLICT: "دارای تعارض",
       SKIN: "مشاوره پوست", OPEN: "مراجعه عمومی",
     };
@@ -403,7 +404,8 @@ export default function NewHomePage() {
         shaving_hair_removal: "اصلاح و اپیلاسیون", main_goal: "هدف اصلی",
         budget: "محدوده بودجه", texture: "بافت ترجیحی", fragrance: "ترجیح درباره عطر",
         routine_complexity: "میزان سادگی روتین", intake_channel: "روش دریافت اطلاعات",
-        completion_status: "وضعیت تکمیل پرسشنامه",
+        completion_status: "وضعیت تکمیل پرسشنامه", status: "وضعیت فعلی مشکل",
+        recorded_at: "تاریخ ثبت مشکل", last_updated_at: "آخرین ویرایش", last_confirmed_at: "آخرین تأیید",
       };
       return Object.entries(value as Record<string, unknown>).map(([key, item]) => {
         if (key === "id" || key.endsWith("_id")) return "";
