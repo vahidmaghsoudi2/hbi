@@ -930,7 +930,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                       <Field label="نتیجه از نگاه مشتری">
                         <select className="pro-input" value={item.response ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { response: e.target.value })}>
                           <option value="">ثبت نشده</option>
-                          {["رضایت‌بخش", "بدون تغییر محسوس", "اثر نامطلوب", "هنوز زود است", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                          {["اثر مثبت یا بهبود", "بدون تغییر محسوس", "اثر نامطلوب", "هنوز زود است", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
                         </select>
                       </Field>
                     </div>
@@ -1060,7 +1060,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                   <Field label="نتیجه از نگاه مشتری">
                     <select className="pro-input" value={item.response ?? ""} onChange={(e) => updatePreviousProduct(item.id, { response: e.target.value })}>
                       <option value="">ثبت نشده</option>
-                      {["رضایت‌بخش", "بدون تغییر محسوس", "اثر نامطلوب", "بهبود موقت", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                      {["اثر مثبت یا بهبود", "بدون تغییر محسوس", "اثر نامطلوب", "بهبود موقت", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
                     </select>
                   </Field>
                   <Field label="واکنش یا عارضه گزارش‌شده">
