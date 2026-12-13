@@ -645,7 +645,8 @@ export default function NewHomePage() {
     if (!token || !customerId) return;
     try {
       const profile = (await getCustomerById(customerId, token)) as { name?: string; family_name?: string | null; mobile?: string | null; concerns?: string | null; skin_profile?: string | null };
-      if (profile.family_name) setName(profile.family_name);
+      if (profile.name) setName(profile.name);
+      if (profile.family_name) setFamilyName(profile.family_name);
       if (profile.mobile) {
         setMobile(profile.mobile);
       }
@@ -783,17 +784,21 @@ export default function NewHomePage() {
     try {
       // Resolve an existing record first; never create a second customer for an already-used mobile.
       let targetCustomerId = consultationCustomerId ?? undefined;
-      if (!targetCustomerId && (mobile.trim() || familyName.trim())) {
+      let resolvedFamilyName = familyName.trim();
+      let resolvedMobile = mobile.trim();
+      if (!targetCustomerId && (resolvedMobile || resolvedFamilyName)) {
         const operatorToken = await ensureProductSession();
         if (!operatorToken) throw new Error("نشست اپراتور برای شناسایی مشتری در دسترس نیست.");
         const match = await searchOperatorCustomer({
-          mobile: mobile.trim() || undefined,
-          familyName: familyName.trim() || undefined,
+          mobile: resolvedMobile || undefined,
+          familyName: resolvedFamilyName || undefined,
         }, operatorToken);
         if (match.found && match.customer) {
           targetCustomerId = match.customer.customer_id;
-          if (!familyName.trim()) setFamilyName(match.customer.family_name ?? "");
-          if (!mobile.trim()) setMobile(match.customer.mobile ?? "");
+          resolvedFamilyName = resolvedFamilyName || match.customer.family_name || "";
+          resolvedMobile = resolvedMobile || match.customer.mobile || "";
+          setFamilyName(resolvedFamilyName);
+          setMobile(resolvedMobile);
         } else if (match.matches?.length) {
           setConsultationCustomerMatches(match.matches);
           throw new Error("چند مشتری با این مشخصات پیدا شد. ابتدا پرونده درست را از فهرست انتخاب کن.");
@@ -804,8 +809,8 @@ export default function NewHomePage() {
       const intake = (await customerIntake(
         {
           name: name.trim(),
-          family_name: familyName.trim() || undefined,
-          mobile: mobile.trim() || undefined,
+          family_name: resolvedFamilyName || undefined,
+          mobile: resolvedMobile || undefined,
           concerns: concernsText,
           skin_profile: skin.length ? skin.join(",") : undefined,
           case_type: consultationLine,
