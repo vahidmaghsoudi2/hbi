@@ -155,12 +155,34 @@ export interface OperatorCustomerProfileDocument {
   legacy_observations?: string;
 }
 
+export interface OperatorCustomerCaseDTO {
+  case_id: string;
+  case_type?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  consultation_context?: Record<string, unknown> | null;
+  followups?: Array<{
+    follow_up_id: string;
+    scheduled_at?: string | null;
+    status: string;
+    created_at?: string | null;
+  }>;
+}
+
+export interface OperatorCustomerSearchResponse {
+  found: boolean;
+  customer: CustomerSearchResult | null;
+  matches: CustomerSearchResult[];
+  ambiguous: boolean;
+}
+
 export function searchOperatorCustomer(
-  mobile: string,
-  familyName: string,
+  criteria: { mobile?: string; familyName?: string },
   operatorToken: string
-): Promise<{ found: boolean; customer: CustomerSearchResult | null }> {
-  const params = new URLSearchParams({ mobile, family_name: familyName });
+): Promise<OperatorCustomerSearchResponse> {
+  const params = new URLSearchParams();
+  if (criteria.mobile?.trim()) params.set("mobile", criteria.mobile.trim());
+  if (criteria.familyName?.trim()) params.set("family_name", criteria.familyName.trim());
   return request(
     `/customers/operator-search?${params.toString()}`,
     {},
@@ -168,13 +190,40 @@ export function searchOperatorCustomer(
   );
 }
 
+export function createOperatorCustomer(
+  body: { name: string; family_name?: string; mobile?: string },
+  operatorToken: string
+): Promise<CustomerSearchResult> {
+  return request(
+    "/customers/operator",
+    { method: "POST", body: JSON.stringify(body) },
+    operatorToken
+  );
+}
+
 export function getOperatorCustomerProfile(
   customerId: string,
   operatorToken: string
-): Promise<{ customer: CustomerSearchResult; profile: OperatorCustomerProfileDocument }> {
+): Promise<{
+  customer: CustomerSearchResult;
+  profile: OperatorCustomerProfileDocument;
+  cases: OperatorCustomerCaseDTO[];
+}> {
   return request(
     `/customers/operator/${encodeURIComponent(customerId)}/profile`,
     {},
+    operatorToken
+  );
+}
+
+export function createOperatorCustomerFollowUp(
+  customerId: string,
+  body: { case_id: string; scheduled_at: string; recommendation_id?: string; feedback_id?: string },
+  operatorToken: string
+): Promise<{ follow_up_id: string; case_id: string; scheduled_at: string; status: string }> {
+  return request(
+    `/customers/operator/${encodeURIComponent(customerId)}/follow-ups`,
+    { method: "POST", body: JSON.stringify(body) },
     operatorToken
   );
 }
