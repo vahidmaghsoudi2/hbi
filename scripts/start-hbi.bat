@@ -1,146 +1,158 @@
 @echo off
 chcp 65001 >nul
-setlocal EnableExtensions EnableDelayedExpansion
+setlocal EnableExtensions
 
-REM HBI Desktop Launcher - Customer Profile review branch
-set "ROOT=%~dp0.."
-for %%I in ("%ROOT%") do set "ROOT=%%~fI"
+REM HBI launcher: run the reviewed PR in an isolated worktree.
+set "SOURCE_ROOT=%~dp0.."
+for %%I in ("%SOURCE_ROOT%") do set "SOURCE_ROOT=%%~fI"
 set "BRANCH=feat/operator-customer-profile-20261213"
+set "PREVIEW_ROOT=%LOCALAPPDATA%\HBI-Homepage-Preview"
 set "HOME_URL=http://127.0.0.1:5173/"
 set "API_URL=http://127.0.0.1:8000/health"
 
 echo.
-echo  ==========================================
-echo   HBI - دریافت و اجرای آخرین Home
-echo  ==========================================
-echo   شاخه: %BRANCH%
-echo   مسیر: %ROOT%
+echo ==========================================
+echo   HBI Homepage Preview
+echo ==========================================
+echo   Source: %SOURCE_ROOT%
+echo   Preview: %PREVIEW_ROOT%
 echo.
 
-if not exist "%ROOT%\.git" (
-  echo [خطا] پوشه Git در مسیر پروژه پیدا نشد.
-  pause
-  exit /b 1
-)
+if not exist "%SOURCE_ROOT%\.git" goto :NO_REPO
+where git >nul 2>&1
+if errorlevel 1 goto :NO_GIT
+where py >nul 2>&1
+if errorlevel 1 goto :NO_PY
+where npm >nul 2>&1
+if errorlevel 1 goto :NO_NPM
+where curl.exe >nul 2>&1
+if errorlevel 1 goto :NO_CURL
 
-where git >nul 2>&1 || (echo [خطا] Git در PATH نیست.& pause & exit /b 1)
-where py >nul 2>&1 || (echo [خطا] Python Launcher یا Python 3.12 نصب نیست.& pause & exit /b 1)
-where npm >nul 2>&1 || (echo [خطا] Node.js/npm در PATH نیست.& pause & exit /b 1)
-where curl.exe >nul 2>&1 || (echo [خطا] curl در PATH نیست.& pause & exit /b 1)
+echo [1/6] Fetching latest reviewed branch...
+git -C "%SOURCE_ROOT%" fetch origin "%BRANCH%"
+if errorlevel 1 goto :FETCH_FAILED
 
-REM Never overwrite local tracked or untracked work.
-for /f "delims=" %%S in ('git -C "%ROOT%" status --porcelain --untracked-files=no') do (
-  echo [توقف] تغییر محلی در مخزن وجود دارد:
-  echo %%S
-  echo ابتدا تغییرات را commit یا جداگانه پشتیبان‌گیری کنید.
-  pause
-  exit /b 1
-)
-
-echo [1/6] دریافت آخرین نسخه شاخه از GitHub...
-git -C "%ROOT%" fetch origin "%BRANCH%"
-if errorlevel 1 (
-  echo [خطا] دریافت شاخه از GitHub ناموفق بود.
-  pause
-  exit /b 1
-)
-
-echo [2/6] انتخاب دقیق آخرین نسخه Customer Profile...
-git -C "%ROOT%" checkout --detach "origin/%BRANCH%"
-if errorlevel 1 (
-  echo [خطا] تغییر نسخه محلی ناموفق بود. هیچ تغییر محلی حذف نشده است.
-  pause
-  exit /b 1
-)
-for /f "delims=" %%H in ('git -C "%ROOT%" rev-parse --short HEAD') do set "HBI_SHA=%%H"
-
-REM Require the project-supported Python version.
-py -3.12 --version >nul 2>&1
-if errorlevel 1 (
-  echo [خطا] Python 3.12 لازم است. نسخه‌های دیگر به‌صورت خودکار جایگزین نمی‌شوند.
-  pause
-  exit /b 1
-)
-
-if not exist "%ROOT%\.venv\Scripts\python.exe" (
-  echo [3/6] ساخت محیط Python مستقل پروژه...
-  py -3.12 -m venv "%ROOT%\.venv"
-  if errorlevel 1 (
-    echo [خطا] ساخت محیط Python ناموفق بود.
-    pause
-    exit /b 1
-  )
+if not exist "%PREVIEW_ROOT%\.git" (
+  if exist "%PREVIEW_ROOT%" goto :PREVIEW_PATH_CONFLICT
+  echo [2/6] Creating isolated preview worktree...
+  git -C "%SOURCE_ROOT%" worktree add --detach "%PREVIEW_ROOT%" "origin/%BRANCH%"
+  if errorlevel 1 goto :WORKTREE_FAILED
 ) else (
-  echo [3/6] محیط Python پروژه موجود است.
+  echo [2/6] Checking isolated preview worktree...
+  for /f "delims=" %%S in ('git -C "%PREVIEW_ROOT%" status --porcelain --untracked-files=no') do goto :PREVIEW_DIRTY
+  git -C "%PREVIEW_ROOT%" checkout --detach "origin/%BRANCH%"
+  if errorlevel 1 goto :CHECKOUT_FAILED
 )
 
-echo [4/6] بررسی وابستگی‌های Backend...
-"%ROOT%\.venv\Scripts\python.exe" -m pip install -q -r "%ROOT%\requirements.txt"
-if errorlevel 1 (
-  echo [خطا] نصب وابستگی‌های Backend ناموفق بود.
-  pause
-  exit /b 1
+for /f "delims=" %%H in ('git -C "%PREVIEW_ROOT%" rev-parse --short HEAD') do set "HBI_SHA=%%H"
+
+py -3.12 --version >nul 2>&1
+if errorlevel 1 goto :NO_PY312
+
+if not exist "%PREVIEW_ROOT%\.venv\Scripts\python.exe" (
+  echo [3/6] Creating Python 3.12 environment...
+  py -3.12 -m venv "%PREVIEW_ROOT%\.venv"
+  if errorlevel 1 goto :VENV_FAILED
 )
 
-if not exist "%ROOT%\frontend\node_modules" (
-  echo [5/6] نصب وابستگی‌های Frontend...
-  pushd "%ROOT%\frontend"
-  call npm install --no-audit --no-fund
+echo [4/6] Installing backend requirements...
+"%PREVIEW_ROOT%\.venv\Scripts\python.exe" -m pip install -q -r "%PREVIEW_ROOT%\requirements.txt"
+if errorlevel 1 goto :PIP_FAILED
+
+if not exist "%PREVIEW_ROOT%\frontend\node_modules" (
+  echo [5/6] Installing frontend requirements...
+  pushd "%PREVIEW_ROOT%\frontend"
+  if exist package-lock.json (
+    call npm ci --no-audit --no-fund
+  ) else (
+    call npm install --no-audit --no-fund
+  )
   if errorlevel 1 (
     popd
-    echo [خطا] نصب وابستگی‌های Frontend ناموفق بود.
-    pause
-    exit /b 1
+    goto :NPM_INSTALL_FAILED
   )
   popd
-) else (
-  echo [5/6] وابستگی‌های Frontend موجود است.
 )
 
-REM Do not take over ports belonging to another process or stale HBI session.
-powershell -NoProfile -Command "if (Get-NetTCPConnection -State Listen -LocalPort 8000,5173 -ErrorAction SilentlyContinue) { exit 1 } else { exit 0 }"
-if errorlevel 1 (
-  echo [توقف] پورت 8000 يا 5173 اشغال است.
-  echo پنجره‌های قبلی HBI را ببندید و دوباره روی آیکون کلیک کنید.
-  pause
-  exit /b 1
-)
+if not exist "%PREVIEW_ROOT%\data" mkdir "%PREVIEW_ROOT%\data"
 
-if not exist "%ROOT%\data" mkdir "%ROOT%\data"
+powershell -NoProfile -Command "$x=Get-NetTCPConnection -State Listen -LocalPort 8000,5173 -ErrorAction SilentlyContinue; if ($x) { exit 1 } else { exit 0 }"
+if errorlevel 1 goto :PORT_BUSY
 
-echo [6/6] اجرای Backend و Frontend...
-start "HBI-Backend" /D "%ROOT%" cmd /k ""%ROOT%\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
-start "HBI-Frontend" /D "%ROOT%\frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 5173"
+echo [6/6] Starting API and homepage...
+start "HBI-Backend" /D "%PREVIEW_ROOT%" cmd /k ""%PREVIEW_ROOT%\.venv\Scripts\python.exe" -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
+start "HBI-Frontend" /D "%PREVIEW_ROOT%\frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 5173"
 
-echo در انتظار آماده‌شدن Home...
-set "READY=0"
-for /L %%N in (1,1,60) do (
+echo Waiting for homepage...
+for /L %%N in (1,1,90) do (
   curl.exe --noproxy "*" --silent --fail --max-time 2 "%API_URL%" -o NUL >nul 2>&1
   if not errorlevel 1 (
     curl.exe --noproxy "*" --silent --fail --max-time 2 "%HOME_URL%" -o NUL >nul 2>&1
-    if not errorlevel 1 (
-      set "READY=1"
-      goto :OPEN_HOME
-    )
+    if not errorlevel 1 goto :OPEN_HOME
   )
   timeout /t 1 /nobreak >nul
 )
+goto :START_TIMEOUT
 
 :OPEN_HOME
-if not "!READY!"=="1" (
-  echo [خطا] Home در مهلت مقرر آماده نشد.
-  echo پنجره‌های Backend و Frontend را برای مشاهده خطا بررسی کنید.
-  pause
-  exit /b 1
-)
-
 start "" "%HOME_URL%"
 echo.
-echo  ==========================================
-echo   Home آماده و در مرورگر باز شد.
-echo   Commit: %HBI_SHA%
-echo   URL: %HOME_URL%
-echo   برای ادامه کار دو پنجره HBI را باز نگه دارید.
-echo  ==========================================
-echo.
+echo HBI Homepage opened. Commit: %HBI_SHA%
+echo The original project folder and its local changes were not changed.
+echo Keep the backend and frontend windows open.
 exit /b 0
+
+:NO_REPO
+echo ERROR: Source project .git folder was not found.
+goto :STOP
+:NO_GIT
+echo ERROR: Git is not available in PATH.
+goto :STOP
+:NO_PY
+echo ERROR: Python Launcher is not available.
+goto :STOP
+:NO_NPM
+echo ERROR: npm is not available in PATH.
+goto :STOP
+:NO_CURL
+echo ERROR: curl.exe is not available.
+goto :STOP
+:FETCH_FAILED
+echo ERROR: Could not fetch the reviewed GitHub branch.
+goto :STOP
+:PREVIEW_PATH_CONFLICT
+echo ERROR: Preview path exists but is not a Git worktree. It was not overwritten.
+goto :STOP
+:WORKTREE_FAILED
+echo ERROR: Could not create isolated Git worktree.
+goto :STOP
+:PREVIEW_DIRTY
+echo ERROR: Isolated preview worktree has local tracked changes. Nothing was overwritten.
+goto :STOP
+:CHECKOUT_FAILED
+echo ERROR: Could not update isolated preview worktree.
+goto :STOP
+:NO_PY312
+echo ERROR: Python 3.12 is required.
+goto :STOP
+:VENV_FAILED
+echo ERROR: Python environment creation failed.
+goto :STOP
+:PIP_FAILED
+echo ERROR: Backend dependency installation failed.
+goto :STOP
+:NPM_INSTALL_FAILED
+echo ERROR: Frontend dependency installation failed.
+goto :STOP
+:PORT_BUSY
+echo ERROR: Port 8000 or 5173 is already in use. Close the previous HBI service windows.
+goto :STOP
+:START_TIMEOUT
+echo ERROR: API and homepage did not become ready within 90 seconds.
+echo Inspect the Backend and Frontend windows for the actual error.
+goto :STOP
+:STOP
+echo.
+echo Launcher stopped. This window will remain open.
+pause
+exit /b 1
