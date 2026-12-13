@@ -176,7 +176,6 @@ class ProfileFactService:
     def list_active(self, customer_id: str, authorized_customer_id: str) -> list[ProfileFact]:
         if authorized_customer_id != customer_id:
             raise ValueError("Customer ownership mismatch")
-        self._require_customer_consent(customer_id)
         return (
             self.db.query(ProfileFact)
             .filter(
