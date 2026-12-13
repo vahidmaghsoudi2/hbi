@@ -252,7 +252,7 @@ const FIELD_LABELS: Record<string, string> = {
   main_goal: "هدف اصلی", budget: "محدوده بودجه", texture: "بافت ترجیحی",
   fragrance: "ترجیح درباره عطر", routine_complexity: "میزان سادگی روتین",
   time_pattern: "زمان یا موقعیت بروز", impact: "اثر بر زندگی روزمره",
-  status: "وضعیت فعلی مشکل", recorded_at: "تاریخ ثبت در پرونده", last_updated_at: "آخرین به‌روزرسانی مشکل",
+  status: "وضعیت فعلی مشکل", recorded_at: "تاریخ ثبت در پرونده", last_updated_at: "آخرین به‌روزرسانی مشکل", last_confirmed_at: "آخرین تأیید",
   product_categories_to_review: "دسته‌های محصول برای بررسی", product_features_to_check: "ویژگی‌های محصول برای بررسی",
   after_cleanse: "حس پوست پس از پاک‌سازی",
   finish: "بافت و نمای نهایی محصول", white_cast: "سفیدک روی پوست", eye_sting: "سوزش اطراف چشم",
@@ -287,7 +287,7 @@ function readable(value: unknown, depth = 0): string[] {
     const text = String(value);
     if (VALUE_LABELS[text]) return [VALUE_LABELS[text]];
     if (/^[A-Z][A-Z0-9_]*$/.test(text)) return ["ثبت‌شده"];
-    return [text];
+    return [text.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)])];
   }
   if (Array.isArray(value)) return value.flatMap((item) => readable(item, depth + 1).map((line) => "• " + line));
   if (typeof value === "object" && depth < 5) {
