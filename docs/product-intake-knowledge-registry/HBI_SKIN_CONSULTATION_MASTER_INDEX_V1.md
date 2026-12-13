@@ -510,3 +510,13 @@ PRهای قدیمی و superseded که در ممیزی 2026-12-13 بسته شد�
 **G8:** BLOCKED / NOT VERIFIED.
 **Operational E2E:** NOT VERIFIED on a fresh current runtime.
 **Next action:** continue the remaining work in Section 12 through its existing authoritative Issues/PRs. The documentation merge does not constitute Product, Evidence, QA, G8, or operational E2E acceptance.
+
+## 16. Post-merge authority reset — binding PO decisions (2026-12-13)
+
+The following decisions control current HBI Skin Consultation / Skin Line work:
+
+1. **Clinique P6: RETIRED.** Excluded from active gallery, catalog, and consultation use. Do not complete or extend its product dossier. Do not transfer its claims or formula to another product.
+2. **COSRX The 6 Peptide Skin Booster Serum: 150 ml.** 150 ml is the controlling reference size. Historical 200 ml values and assertions based on them are superseded and must not be used for current product identification, Product Master decisions, or consultation.
+3. **Legacy-reference rule:** Skin-related GitHub material created before PR #691 was merged is historical context only, not an active authority for current decisions. Do not cite or rely on pre-merge claims, drafts, or duplicated records as current truth unless explicitly revalidated and re-adopted in this post-merge Master Index or a newer PO decision. This rule does not delete GitHub history or imply that valid code/contracts have been removed; it prevents legacy conflicting records from overriding current decisions.
+
+These decisions supersede contradictory historical references. Preserve legacy material only for audit/provenance; do not present it as an active alternative.
