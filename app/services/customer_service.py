@@ -7,6 +7,25 @@ from datetime import datetime
 import uuid
 
 
+
+_PERSIAN_DIGIT_TRANSLATION = str.maketrans(
+    "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+    "01234567890123456789",
+)
+
+
+def normalize_iran_mobile(value: Optional[str]) -> Optional[str]:
+    """Normalize a supplied Iranian mobile to exactly 11 ASCII digits."""
+    if value is None or not str(value).strip():
+        return None
+    normalized = str(value).translate(_PERSIAN_DIGIT_TRANSLATION).strip()
+    for separator in (" ", "-", "(", ")", "\t", "\n"):
+        normalized = normalized.replace(separator, "")
+    if not normalized.isdigit() or len(normalized) != 11 or not normalized.startswith("09"):
+        raise ValueError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.")
+    return normalized
+
+
 def _new_customer_id(prefix: str = "CUST") -> str:
     """شناسه یکتا حتی در ثبت‌های هم‌ثانیه (تست و گالری شلوغ)."""
     return f"{prefix}_{datetime.now().strftime('%Y%m%d%H%M%S%f')}_{uuid.uuid4().hex[:6]}"
@@ -17,7 +36,20 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
         super().__init__(CustomerRepository(db), db)
 
     def find_by_mobile(self, mobile: str) -> Optional[Customer]:
-        return self.repository.find_by_mobile(mobile)
+        normalized = normalize_iran_mobile(mobile)
+        if not normalized:
+            return None
+        matches = []
+        for candidate in self.repository.db.query(Customer).all():
+            try:
+                candidate_mobile = normalize_iran_mobile(candidate.mobile)
+            except ValueError:
+                continue
+            if candidate_mobile == normalized:
+                matches.append(candidate)
+        if len(matches) > 1:
+            raise ValueError("شماره موبایل در چند پرونده قدیمی تکرار شده است؛ ابتدا باید موارد تکراری بررسی شوند.")
+        return matches[0] if matches else None
 
     def find_by_name(self, name: str) -> List[Customer]:
         return self.repository.find_by_name(name)
@@ -32,38 +64,31 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
         return self.repository.get_by_id(customer_id)
 
     def register_customer(self, name: str, mobile: Optional[str] = None, family_name: Optional[str] = None, **kwargs) -> Customer:
-        if mobile:
-            existing = self.find_by_mobile(mobile)
+        normalized_mobile = normalize_iran_mobile(mobile)
+        if normalized_mobile:
+            existing = self.find_by_mobile(normalized_mobile)
             if existing:
-                raise ValueError(f"Customer with mobile {mobile} already exists")
-
-        consent = kwargs.get("consent_to_store_data", 0)
-        if consent not in (0, 1):
-            raise ValueError("consent_to_store_data must be 0 or 1")
-
-        if consent == 1 and "consent_date" not in kwargs:
-            kwargs["consent_date"] = datetime.now()
-
-        customer = self.create(
+                raise ValueError("این شماره موبایل قبلاً برای مشتری دیگری ثبت شده است.")
+        # Legacy consent columns remain for backward compatibility only.
+        # They are not a condition for creating, reading, or saving a profile.
+        kwargs.pop("consent_to_store_data", None)
+        kwargs.pop("consent_date", None)
+        return self.create(
             customer_id=_new_customer_id("CUST"),
-            name=name,
+            name=name.strip(),
             family_name=family_name.strip() if family_name and family_name.strip() else None,
-            mobile=mobile,
+            mobile=normalized_mobile,
             **kwargs,
         )
-        return customer
 
     def register_guest(self, name: str = "مهمان", **kwargs) -> Customer:
-        """مشتری بدون موبایل — فروش/مشاوره سریع گالری."""
+        """Create a stable customer record when no mobile is supplied."""
         kwargs.pop("mobile", None)
-        consent = kwargs.get("consent_to_store_data", 0)
-        if consent not in (0, 1):
-            raise ValueError("consent_to_store_data must be 0 or 1")
-        if consent == 1 and "consent_date" not in kwargs:
-            kwargs["consent_date"] = datetime.now()
+        kwargs.pop("consent_to_store_data", None)
+        kwargs.pop("consent_date", None)
         return self.create(
             customer_id=_new_customer_id("CUST_GUEST"),
-            name=name or "مهمان",
+            name=(name or "مهمان").strip(),
             mobile=None,
             **kwargs,
         )
@@ -80,22 +105,18 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
         guest: bool = False,
     ) -> Customer:
         """ثبت سریع گالری: نام + موبایل/مهمان + نگرانی امروز + رضایت."""
-        if consent not in (0, 1):
-            raise ValueError("consent must be 0 or 1")
-
+        # The legacy consent argument is accepted but ignored.
         fields: Dict[str, Any] = {}
         if concerns is not None:
             fields["concerns"] = concerns
         if skin_profile is not None:
             fields["skin_profile"] = skin_profile
-        fields["consent_to_store_data"] = consent
-        if consent == 1:
-            fields["consent_date"] = datetime.now()
 
-        if guest or not mobile:
+        normalized_mobile = normalize_iran_mobile(mobile)
+        if guest or not normalized_mobile:
             return self.register_guest(name=name, **fields)
 
-        existing = self.find_by_mobile(mobile)
+        existing = self.find_by_mobile(normalized_mobile)
         normalized_family = family_name.strip() if family_name and family_name.strip() else None
         if existing:
             # A mobile number alone never transfers or confirms identity.
@@ -103,7 +124,7 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
                 raise ValueError("Customer identity conflict: mobile and family_name must both match")
             return self.repository.update(existing.customer_id, **fields)
 
-        return self.register_customer(name=name, mobile=mobile, family_name=normalized_family, **fields)
+        return self.register_customer(name=name, mobile=normalized_mobile, family_name=normalized_family, **fields)
 
     def build_recommendation_profile(
         self,
