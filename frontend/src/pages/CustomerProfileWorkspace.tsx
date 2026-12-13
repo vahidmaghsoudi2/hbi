@@ -84,6 +84,7 @@ function digitsOnly(value: string): string {
     return String(f >= 0 ? f : ar.indexOf(digit));
   }).replace(/\D/g, "");
 }
+function faDigits(value: string): string { return value.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]); }
 function formatDate(value?: string | null): string {
   if (!value) return "ثبت نشده";
   const date = new Date(value);
@@ -95,7 +96,7 @@ function readable(value: unknown, depth = 0): string[] {
   if (Array.isArray(value)) return value.flatMap((item) => readable(item, depth + 1).map((line) => "• " + line));
   if (typeof value === "object" && depth < 5) {
     return Object.entries(value as JsonRecord).flatMap(([key, item]) => {
-      if (key === "id" || (key.endsWith("_id") && key !== "problem_id")) return [];
+      if (key === "id" || key.endsWith("_id")) return [];
       const label = FIELD_LABELS[key] ?? key.replaceAll("_", " ");
       const lines = readable(item, depth + 1);
       return lines.length ? [label + ": " + lines.join("؛ ")] : [];
@@ -335,7 +336,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             {matches.map((item) => (
               <article className="pro-product-card" key={item.customer_id}>
                 <h3>{item.name} {item.family_name ?? ""}</h3>
-                <p className="pro-muted">موبایل: {item.mobile ?? "ثبت نشده"}</p>
+                <p className="pro-muted">موبایل: {faDigits(item.mobile ?? "ثبت نشده")}</p>
                 <p className="pro-muted">شناسه پرونده: {item.customer_id}</p>
                 <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void loadCustomer(item)}>بازکردن این پرونده</button>
               </article>
@@ -364,7 +365,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         <>
           <section className="pro-panel" style={{ marginTop: "1rem" }}>
             <h2>{customer.name} {customer.family_name ?? ""}</h2>
-            <p className="pro-muted">موبایل: {customer.mobile ?? "ثبت نشده"} · شناسه پرونده: {customer.customer_id}</p>
+            <p className="pro-muted">موبایل: {faDigits(customer.mobile ?? "ثبت نشده")}</p>
             <div className="pro-grid-2">
               <div><strong>آخرین مراجعه:</strong><p>{formatDate(lastVisit?.created_at)}</p></div>
               <div><strong>پیگیری بعدی:</strong><p>{nextFollowUp ? formatDate(nextFollowUp.scheduled_at) : "هنوز تعیین نشده"}</p></div>
@@ -431,7 +432,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                       updateConcern(item.id, { problem_id: e.target.value, title: option?.[1] ?? item.title });
                     }}>
                       <option value="">انتخاب نشده</option>
-                      {PROBLEM_OPTIONS.map(([value, label]) => <option key={value} value={value}>{value} · {label}</option>)}
+                      {PROBLEM_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </Field>
                   <Field label="عنوان با زبان خود مشتری">
@@ -458,7 +459,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                   <Field label="شدت از نگاه مشتری (۰ تا ۱۰)">
                     <select className="pro-input" value={item.severity ?? ""} onChange={(e) => updateConcern(item.id, { severity: e.target.value })}>
                       <option value="">نپرسیده‌ایم</option>
-                      {Array.from({ length: 11 }, (_, index) => <option key={index} value={String(index)}>{index}</option>)}
+                      {Array.from({ length: 11 }, (_, index) => <option key={index} value={String(index)}>{faDigits(String(index))}</option>)}
                     </select>
                   </Field>
                   <Field label="اولویت از نگاه مشتری">
@@ -769,7 +770,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                 {cases.map((item) => (
                   <article className="pro-product-card" key={item.case_id}>
                     <h3>مراجعه {formatDate(item.created_at)}</h3>
-                    <p className="pro-muted">نوع مراجعه: {item.case_type ?? "ثبت نشده"}</p>
+                    <p className="pro-muted">نوع مراجعه: {item.case_type === "SKIN" ? "مشاوره پوست" : item.case_type === "OPEN" ? "مراجعه عمومی" : "ثبت نشده"}</p>
                     {item.consultation_context ? readable(item.consultation_context).map((line, index) => <p key={index}>{line}</p>) : <p className="pro-muted">شرح ساختاریافته‌ای برای این مراجعه ثبت نشده است.</p>}
                     {(item.followups ?? []).map((followup) => <p key={followup.follow_up_id}>پیگیری: {formatDate(followup.scheduled_at)} · {followup.status === "SCHEDULED" ? "برنامه‌ریزی‌شده" : followup.status === "COMPLETED" ? "انجام‌شده" : "لغوشده"}</p>)}
                   </article>
@@ -804,7 +805,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <h2>تاریخچه نسخه‌های پرونده</h2>
               {history.slice().reverse().map((entry, index) => (
                 <details className="pro-product-card" key={String(entry.profile_version_id ?? index)} style={{ marginBottom: "0.5rem" }}>
-                  <summary>{formatDate(entry.saved_at)} · اپراتور: {String(entry.actor_id ?? "ثبت نشده")} · {String(entry.reason ?? "بدون توضیح")}</summary>
+                  <summary>{formatDate(entry.saved_at)} · ثبت توسط اپراتور · {entry.reason === "Operator customer profile update" ? "به‌روزرسانی پرونده توسط اپراتور" : String(entry.reason ?? "بدون توضیح")}</summary>
                   {readable(entry.profile).map((line, lineIndex) => <p key={lineIndex}>{line}</p>)}
                 </details>
               ))}
