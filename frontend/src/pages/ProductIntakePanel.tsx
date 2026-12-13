@@ -41,6 +41,7 @@ const SKIN_TEMPLATES = [
   ["TONER", "تونر", ["نقش اعلام‌شده", "الکل طبق فرمول اعلام‌شده"]],
   ["CLEANSING_GEL", "ژل شستشو", ["آبکشی‌شونده", "تمرکز اعلام‌شده", "تناوب مصرف طبق برچسب"]],
   ["ANTI_ACNE", "ضدجوش", ["تمرکز اعلام‌شده", "مواد فعال اعلام‌شده", "ماندگار / آبکشی"]],
+  ["SERUM_TREATMENT", "سرم درمانی", ["هدف اعلام‌شده سازنده", "مواد فعال اعلام‌شده", "INCI و ترکیبات کلیدی", "روش و تناوب مصرف طبق برچسب", "هشدارها و محدودیت‌های اعلام‌شده", "ادعاهای عملکردی سازنده"]],
   ["EXFOLIANT", "لایه‌بردار", ["نوع لایه‌بردار", "اسیدها یا ذرات اعلام‌شده", "تناوب مصرف", "هشدار تحریک از برچسب"]],
   ["OTHER_SKIN", "سایر (پوست)", ["چرا در قالب‌های بالا جا نگرفت", "یادداشت ساخت‌یافته اپراتور"]],
 ] as const;
@@ -125,6 +126,13 @@ function skinTemplateEvidenceField(template: string, label: string): string | un
     if (label === "تمرکز اعلام‌شده") return "known_use_cases";
     if (label === "مواد فعال اعلام‌شده") return "ingredients";
     if (label === "ماندگار / آبکشی") return "usage_instructions";
+  }
+  if (template === "SERUM_TREATMENT") {
+    if (label === "هدف اعلام‌شده سازنده") return "known_use_cases";
+    if (label === "مواد فعال اعلام‌شده" || label === "INCI و ترکیبات کلیدی") return "ingredients";
+    if (label === "روش و تناوب مصرف طبق برچسب") return "usage_instructions";
+    if (label === "هشدارها و محدودیت‌های اعلام‌شده") return "contraindications";
+    if (label === "ادعاهای عملکردی سازنده") return "manufacturer_claims";
   }
   if (template === "EXFOLIANT") {
     if (label === "نوع لایه‌بردار" || label === "اسیدها یا ذرات اعلام‌شده") return "ingredients";
@@ -414,11 +422,11 @@ export default function ProductIntakePanel({
   // The persisted edit target is canonical; draft state may still be initializing on first render.
   const selectedSkinTemplate = SKIN_SEVEN_PRODUCT_TEMPLATES[editProduct?.product_id || draft.product_id] || "";
   const isApprovedSevenProduct = Boolean(selectedSkinTemplate);
+  const activeSkinTemplate = selectedSkinTemplate || skinTemplate;
   const canSaveSkinEvidenceDraft =
-    editing &&
-    isApprovedSevenProduct &&
     Boolean(draft.product_id.trim()) &&
     draft.product_line === "SKIN" &&
+    Boolean(activeSkinTemplate) &&
     researchProductId === draft.product_id;
 
   async function saveSkinEvidenceDraft() {
@@ -440,14 +448,14 @@ export default function ProductIntakePanel({
       claimType: researchClaimType || "UNKNOWN",
       boxKind: "shared",
     }));
-    const templateFields = (SKIN_TEMPLATES.find(([value]) => value === skinTemplate)?.[2] ?? [])
-      .filter((label) => !(skinTemplate === "HYDRATING_MOISTURIZER" && label === "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)"))
+    const templateFields = (SKIN_TEMPLATES.find(([value]) => value === activeSkinTemplate)?.[2] ?? [])
+      .filter((label) => !(activeSkinTemplate === "HYDRATING_MOISTURIZER" && label === "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)"))
       .map((label) => {
-        const field = skinTemplateEvidenceField(skinTemplate, label);
+        const field = activeSkinTemplateEvidenceField(activeSkinTemplate, label);
         return {
           field,
           label,
-          value: (skinBoxValues[`template:${skinTemplate}:${label}`] || "").trim(),
+          value: (skinBoxValues[`template:${activeSkinTemplate}:${label}`] || "").trim(),
           claimType: researchClaimType || "UNKNOWN",
           boxKind: "template",
         };
@@ -501,13 +509,13 @@ export default function ProductIntakePanel({
           source_reference: researchSourceReference.trim(),
           claim_type: item.claimType,
           market_region: researchMarketRegion.trim() || undefined,
-          notes: `Skin intake box kind=${item.boxKind}; label=${item.label}; template=${skinTemplate || "not-selected"}${researchNotes.trim() ? `; ${researchNotes.trim()}` : ""}`,
+          notes: `Skin intake box kind=${item.boxKind}; label=${item.label}; template=${activeSkinTemplate || "not-selected"}${researchNotes.trim() ? `; ${researchNotes.trim()}` : ""}`,
         })),
         activeToken,
       );
       setSkinBoxValues({});
       setResearchNotes("");
-      setMsg("پیش‌نویس‌های باکس‌های مجاز برای محصول انتخاب‌شده ثبت شدند؛ همه با QA=PENDING و evidence_status=UNKNOWN باقی می‌مانند.");
+      setMsg("پیش‌نویس‌های مستند محصول ثبت شدند؛ همه با QA=PENDING و evidence_status=UNKNOWN باقی می‌مانند.");
       await loadResearch(researchProductId);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -858,6 +866,7 @@ export default function ProductIntakePanel({
         const created = await createProduct(body, activeToken);
         setMsg(`ثبت اولیه انجام شد: ${created.product_id} — وضعیت محصول: Draft`);
         setIntro("");
+        setDraft((prev) => ({ ...prev, product_id: created.product_id }));
         setResearchProductId(created.product_id);
         clearDuplicateState();
         await loadResearch(created.product_id);
@@ -1034,12 +1043,12 @@ export default function ProductIntakePanel({
         <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
           <legend>۳) قالب ثابت محصول پوست (V1)</legend>
           <p className="pro-lead">
-            این مسیر فقط برای هفت محصول موجودِ ماتریس فعال است. هر باکسِ پرشده با منبع به‌صورت پیش‌نویس پژوهشی ثبت می‌شود؛
+            برای هر محصول پوستِ ثبت‌شده می‌توان قالب مناسب را انتخاب و اطلاعات منبع‌دار را به‌صورت پیش‌نویس پژوهشی ثبت کرد؛
             فقط باکس‌هایی که نگاشت معنایی معتبر دارند field می‌گیرند. «سایر ویژگی‌ها» با field خالی و claim_type=UNKNOWN ذخیره می‌شود.
-            این مسیر محصول نمی‌سازد و QA را تأیید نمی‌کند.
+            این مسیر محصول جدید نمی‌سازد و QA را تأیید نمی‌کند.
           </p>
           <label className="pro-label" htmlFor="skin-template">قالب محصول پوست</label>
-          <select id="skin-template" className="pro-input" value={isApprovedSevenProduct ? selectedSkinTemplate : skinTemplate} onChange={(e) => setSkinTemplate(e.target.value)} disabled={isApprovedSevenProduct}>
+          <select id="skin-template" className="pro-input" value={activeSkinTemplate} onChange={(e) => setSkinTemplate(e.target.value)} disabled={isApprovedSevenProduct}>
             <option value="">— انتخاب قالب —</option>
             {SKIN_TEMPLATES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
@@ -1047,7 +1056,7 @@ export default function ProductIntakePanel({
             <p className="pro-lead">قالب این محصول از ماتریس مصوب هفت محصول تعیین شده است؛ برای جلوگیری از ثبت در قالب اشتباه، انتخاب قالب قفل است.</p>
           )}
           {!isApprovedSevenProduct && (
-            <p className="pro-lead">ثبت باکس‌های این مسیر فعلاً فقط برای هفت شناسهٔ مصوب فعال است.</p>
+            <p className="pro-lead">قالب را مطابق نوع واقعی محصول انتخاب کنید؛ اگر دسته‌بندی قطعی نیست، پیش از ثبت با اپراتور بررسی شود.</p>
           )}
 
           <div className="pro-grid-2" style={{ marginTop: "0.75rem" }}>
@@ -1115,14 +1124,14 @@ export default function ProductIntakePanel({
             </div>
           </div>
 
-          {skinTemplate && (
+          {activeSkinTemplate && (
             <>
-              <h3>باکس‌های اختصاصی گروه: {SKIN_TEMPLATES.find(([value]) => value === skinTemplate)?.[1]}</h3>
+              <h3>باکس‌های اختصاصی گروه: {SKIN_TEMPLATES.find(([value]) => value === activeSkinTemplate)?.[1]}</h3>
               <div className="pro-grid-2">
-                {(SKIN_TEMPLATES.find(([value]) => value === skinTemplate)?.[2] ?? []).map((label) => {
-                  const moisturizerBenefit = skinTemplate === "HYDRATING_MOISTURIZER" && label === "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)";
-                  const boxKey = moisturizerBenefit ? "claimed_benefits" : `template:${skinTemplate}:${label}`;
-                  const mappedField = moisturizerBenefit ? "claimed_benefits" : skinTemplateEvidenceField(skinTemplate, label);
+                {(SKIN_TEMPLATES.find(([value]) => value === activeSkinTemplate)?.[2] ?? []).map((label) => {
+                  const moisturizerBenefit = activeSkinTemplate === "HYDRATING_MOISTURIZER" && label === "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)";
+                  const boxKey = moisturizerBenefit ? "claimed_benefits" : `template:${activeSkinTemplate}:${label}`;
+                  const mappedField = moisturizerBenefit ? "claimed_benefits" : skinTemplateEvidenceField(activeSkinTemplate, label);
                   return (
                     <div key={label}>
                       <label className="pro-label">{label}{mappedField ? " *" : " (ادعای منبع‌دار؛ بدون نگاشت ساختاریافته)"}</label>
