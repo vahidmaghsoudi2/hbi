@@ -861,6 +861,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                 <Field label="محل درگیری">
                   <ChoiceGrid options={AREA_OPTIONS} value={item.areas ?? []} onChange={(next) => updateConcern(item.id, { areas: next })} />
                 </Field>
+                <details className="pro-product-card" open={entryMode === "full"}>
+                  <summary>علائم، عوامل مؤثر و جزئیات تکمیلی این مشکل</summary>
                 <Field label="علائم همراه">
                   <ChoiceGrid options={SYMPTOM_OPTIONS} value={item.symptoms ?? []} onChange={(next) => updateConcern(item.id, { symptoms: next })} />
                 </Field>
@@ -916,6 +918,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                 <Field label="عوامل تسکین‌دهنده از نگاه مشتری">
                   <textarea className="pro-input pro-textarea" rows={2} value={(item.reliefs ?? []).join("، ")} onChange={(e) => updateConcern(item.id, { reliefs: e.target.value.split(/[،,\n]/).map((part) => part.trim()).filter(Boolean) })} placeholder="اختیاری..." />
                 </Field>
+                </details>
               </article>
             ))}
             <button type="button" className="pro-btn-secondary" onClick={addConcern}>افزودن مشکل / نشانه جدید</button>
