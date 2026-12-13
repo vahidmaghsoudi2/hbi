@@ -436,3 +436,19 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - A successful completeness report is therefore a limited structural check, not independent evidence QA or proof of product/problem suitability.
 - PR #594's current P5 ISDIN claim capture is updated to the current Mexico manufacturer page: 22% reduction in visible spot intensity and a 30-subject evaluation (ages 35–65, 84 days). The previous 31-subject / 15%-area wording is not present on the current page and is superseded; all current figures remain MANUFACTURER_CLAIM / UNVERIFIED, not independent evidence.
 - **Current PO correction (2026-12-13):** PR #594 P1 COSRX reference size is **150 ml**. This supersedes older #406 comments recording 200 ml. The old 200 ml test expectation is stale; correct it within the existing PR #594. Keep the PO value distinct from physical package/GTIN/market verification.
+
+
+## Live GitHub disposition refresh — 2026-12-13
+
+The following live GitHub states supersede the older dated status snapshots above. All closures preserve the public PR/Issue body, commits, diff and discussion; no branch or historical record was deleted.
+
+| Item | Verified live disposition | Reason / retained authority |
+|---|---|---|
+| PR #284 | CLOSED / UNMERGED | Superseded by DuplicateCheck UI code already present in Master; historical six-scenario evidence remains in the PR. |
+| PR #312 | CLOSED / UNMERGED | Superseded by corrected cross-shelf audit PR #313; #313 remains the later historical working source. |
+| PR #661 | CLOSED / UNMERGED | Superseded by PR #662, merged 2026-11-25. |
+| PR #668 | CLOSED / UNMERGED | Market metadata non-authoritative policy is already in Master through merged PR #678; no claim that PR #670's other work is implemented or authorized. |
+| PR #685 | CLOSED / UNMERGED | Unsafe no-guess candidate; semantic defects remain documented. Continue Intake-specific standards in PO-designated PR #677; PR #680 remains a separate nullable-identity candidate and must be independently revalidated. |
+| Issue #667 | CLOSED / COMPLETED | Its merge-decision request is complete: PR #666 merged 2026-11-26 and earlier assessment PR #663 also merged. Neither merge applied a QA verdict or ProductKnowledge refresh/read-back; those remain unverified and are not implied by this closure. |
+
+These are controlled retirements of stale or superseded review paths, not a blanket cleanup of unrelated open work. Keep distinct active authorities #403, #406, #276, #283, #396 and the cross-domain registry #683. No Product Master, ProductKnowledge, Evidence, QA, lifecycle, Inventory, application code, schema, API or database data was changed by this status refresh.
