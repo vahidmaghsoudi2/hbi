@@ -173,6 +173,10 @@ const FIELD_LABELS: Record<string, string> = {
   sleep_stress: "خواب و استرس", shaving_hair_removal: "اصلاح و اپیلاسیون",
   main_goal: "هدف اصلی", budget: "محدوده بودجه", texture: "بافت ترجیحی",
   fragrance: "ترجیح درباره عطر", routine_complexity: "میزان سادگی روتین",
+  time_pattern: "زمان یا موقعیت بروز", impact: "اثر بر زندگی روزمره",
+  product_categories_to_review: "دسته‌های محصول برای بررسی", after_cleanse: "حس پوست پس از پاک‌سازی",
+  finish: "بافت و نمای نهایی محصول", white_cast: "سفیدک روی پوست", eye_sting: "سوزش اطراف چشم",
+  package_size: "حجم یا وزن محصول",
 };
 
 function emptyProfile(): JsonRecord {
@@ -203,7 +207,7 @@ function readable(value: unknown, depth = 0): string[] {
   if (typeof value === "object" && depth < 5) {
     return Object.entries(value as JsonRecord).flatMap(([key, item]) => {
       if (key === "id" || key.endsWith("_id")) return [];
-      const label = FIELD_LABELS[key] ?? key.replaceAll("_", " ");
+      const label = FIELD_LABELS[key] ?? "سایر اطلاعات";
       const lines = readable(item, depth + 1);
       return lines.length ? [label + ": " + lines.join("؛ ")] : [];
     });
@@ -215,7 +219,8 @@ function readableLegacyText(value: string): string {
     const parsed = JSON.parse(value);
     if (parsed && typeof parsed === "object") return readable(parsed).join("\n");
   } catch {
-    // Older notes are plain text; keep their original wording.
+    // Preserve legacy plain text, but never expose an unparsed JSON blob.
+    if (/^\s*[\[{]/.test(value)) return "یادداشت ساختاریافته قدیمی با قالب ناسازگار، برای حفظ سابقه نگهداری شده است.";
   }
   return value;
 }
