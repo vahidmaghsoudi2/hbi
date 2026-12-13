@@ -413,21 +413,25 @@ async def register_customer(
     db: Session = Depends(get_db),
     customer_id: str = Depends(get_current_customer_id),
 ):
-    if data.mobile and data.mobile != customer_id:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Customer identity conflict",
-        )
+    supplied_mobile = normalize_iran_mobile(data.mobile) if data.mobile else None
+    token_mobile = None
+    try:
+        token_mobile = normalize_iran_mobile(customer_id) if customer_id and not str(customer_id).startswith("CUST_") else None
+    except ValueError:
+        token_mobile = None
+    if supplied_mobile and token_mobile and supplied_mobile != token_mobile:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict")
 
     facade = CustomerFacade(db)
-    return _to_dict(
-        facade.register(
+    try:
+        return _to_dict(facade.register(
             name=data.name,
             family_name=data.family_name,
-            mobile=data.mobile or customer_id,
+            mobile=supplied_mobile or token_mobile,
             consent=0,
-        )
-    )
+        ))
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
 
 
 @router.post("/guest", status_code=status.HTTP_201_CREATED)
