@@ -2,13 +2,29 @@ from sqlalchemy import create_engine, event, text, inspect
 from sqlalchemy.orm import sessionmaker
 from app.models.base import Base
 import os
+import re
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./data/hbi.db")
 
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
+
+def _normalize_mobile_sql(value):
+    """SQLite helper: normalize Persian/Arabic digits and validate Iranian mobiles."""
+    if value is None:
+        return None
+    translation = str.maketrans(
+        "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+        "01234567890123456789",
+    )
+    candidate = str(value).translate(translation)
+    candidate = re.sub(r"[\s\-()]", "", candidate)
+    return candidate if re.fullmatch(r"09[0-9]{9}", candidate) else None
+
+
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
+    dbapi_connection.create_function("hbi_normalize_mobile", 1, _normalize_mobile_sql)
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
@@ -209,41 +225,31 @@ def _ensure_product_problem_link_assessment_event_immutable_triggers(target_engi
 
 
 def _ensure_customer_mobile_uniqueness():
-    """Canonicalize valid legacy Iranian mobiles and reject future duplicates."""
+    """Preserve legacy rows while enforcing canonical 11-digit, unique mobiles."""
     inspector = inspect(engine)
     if "Customer" not in inspector.get_table_names():
         return
 
-    digit_translation = str.maketrans(
-        "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
-        "01234567890123456789",
-    )
-
-    def normalize(value):
-        if value is None:
-            return None
-        candidate = str(value).translate(digit_translation).strip()
-        for separator in (" ", "-", "(", ")", "\t", "\n"):
-            candidate = candidate.replace(separator, "")
-        if candidate.isdigit() and len(candidate) == 11 and candidate.startswith("09"):
-            return candidate
-        return None
-
     if engine.dialect.name != "sqlite":
         with engine.begin() as conn:
-            existing = conn.execute(text("""SELECT mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> ''""")).fetchall()
-            mobiles = [row[0] for row in existing]
+            rows = conn.execute(
+                text('SELECT mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> \'\'')
+            ).fetchall()
+            mobiles = [row[0] for row in rows]
             if len(mobiles) == len(set(mobiles)):
-                conn.execute(text("""CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> ''"""))
+                conn.execute(text(
+                    'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" '
+                    'ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> \'\''
+                ))
         return
 
     with engine.begin() as conn:
         rows = conn.execute(
-            text("SELECT customer_id, mobile FROM \"Customer\" WHERE mobile IS NOT NULL AND mobile <> ''")
+            text('SELECT customer_id, mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> \'\'')
         ).fetchall()
         grouped = {}
         for customer_id, raw_mobile in rows:
-            canonical = normalize(raw_mobile)
+            canonical = _normalize_mobile_sql(raw_mobile)
             if canonical:
                 grouped.setdefault(canonical, []).append((customer_id, raw_mobile))
 
@@ -252,9 +258,10 @@ def _ensure_customer_mobile_uniqueness():
         for _customer_id, raw_mobile in rows:
             raw_counts[raw_mobile] = raw_counts.get(raw_mobile, 0) + 1
         has_raw_duplicates = any(count > 1 for count in raw_counts.values())
+
+        # Normalize only unambiguous legacy values. Never choose an owner when
+        # two historical customer records resolve to the same mobile.
         for number, records in grouped.items():
-            # Never guess which legacy duplicate owns a number. Preserve every
-            # conflicting record unchanged; the API will flag it for review.
             if number in duplicate_values:
                 continue
             customer_id, raw_mobile = records[0]
@@ -264,30 +271,55 @@ def _ensure_customer_mobile_uniqueness():
                     {"mobile": number, "customer_id": customer_id},
                 )
 
-        # A partial unique index protects normal installations. When legacy
-        # duplicates exist, keep startup healthy and install blocking triggers
-        # instead; no new duplicate can be inserted or assigned.
         if not duplicate_values and not has_raw_duplicates:
             conn.execute(text(
-                "CREATE UNIQUE INDEX IF NOT EXISTS \"uq_customer_mobile_nonempty\" "
-                "ON \"Customer\"(mobile) WHERE mobile IS NOT NULL AND mobile <> ''"
+                'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" '
+                'ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> \'\''
             ))
 
-        conn.execute(text(
-            'CREATE TRIGGER IF NOT EXISTS "trg_customer_mobile_unique_insert" '
+        # Reinstall triggers on every startup so older exact-string guards are
+        # upgraded to canonical comparison (including Persian/Arabic digits).
+        for trigger in (
+            "trg_customer_mobile_unique_insert",
+            "trg_customer_mobile_unique_update",
+            "trg_customer_mobile_validate_insert",
+            "trg_customer_mobile_validate_update",
+        ):
+            conn.exec_driver_sql(f'DROP TRIGGER IF EXISTS "{trigger}"')
+
+        conn.exec_driver_sql(
+            'CREATE TRIGGER "trg_customer_mobile_validate_insert" '
             'BEFORE INSERT ON "Customer" '
             "WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> '' "
-            "AND EXISTS (SELECT 1 FROM \"Customer\" WHERE mobile = NEW.mobile) "
-            "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
-        ))
-        conn.execute(text(
-            'CREATE TRIGGER IF NOT EXISTS "trg_customer_mobile_unique_update" '
+            "AND (hbi_normalize_mobile(NEW.mobile) IS NULL "
+            "OR NEW.mobile <> hbi_normalize_mobile(NEW.mobile)) "
+            "BEGIN SELECT RAISE(ABORT, 'Customer mobile must be canonical 11-digit Iranian mobile'); END"
+        )
+        conn.exec_driver_sql(
+            'CREATE TRIGGER "trg_customer_mobile_validate_update" '
             'BEFORE UPDATE OF mobile ON "Customer" '
             "WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> '' "
-            "AND EXISTS (SELECT 1 FROM \"Customer\" WHERE mobile = NEW.mobile AND customer_id <> NEW.customer_id) "
+            "AND (hbi_normalize_mobile(NEW.mobile) IS NULL "
+            "OR NEW.mobile <> hbi_normalize_mobile(NEW.mobile)) "
+            "BEGIN SELECT RAISE(ABORT, 'Customer mobile must be canonical 11-digit Iranian mobile'); END"
+        )
+        conn.exec_driver_sql(
+            'CREATE TRIGGER "trg_customer_mobile_unique_insert" '
+            'BEFORE INSERT ON "Customer" '
+            "WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> '' "
+            "AND EXISTS (SELECT 1 FROM \"Customer\" "
+            "WHERE hbi_normalize_mobile(mobile) = hbi_normalize_mobile(NEW.mobile)) "
             "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
-        ))
-
+        )
+        conn.exec_driver_sql(
+            'CREATE TRIGGER "trg_customer_mobile_unique_update" '
+            'BEFORE UPDATE OF mobile ON "Customer" '
+            "WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> '' "
+            "AND EXISTS (SELECT 1 FROM \"Customer\" "
+            "WHERE hbi_normalize_mobile(mobile) = hbi_normalize_mobile(NEW.mobile) "
+            "AND customer_id <> NEW.customer_id) "
+            "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
+        )
 
 def init_db():
     from app.models import product, product_knowledge, product_problem_link, product_problem_link_review_decision, evidence, evidence_mutation_log, customer, case, recommendation, inventory, sale, sale_item, category, stock_movement, payment, sale_return, operational_fx_rate, product_mutation_log, duplicate_check_audit, user_role, profile_fact, admin_credential, feedback, follow_up, outcome_assessment
