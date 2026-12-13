@@ -498,9 +498,9 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           <div className="pro-grid-2">
             <Field label="نام"><input className="pro-input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="نام" /></Field>
             <Field label="نام خانوادگی"><input className="pro-input" value={newFamily} onChange={(e) => setNewFamily(e.target.value)} placeholder="نام خانوادگی" /></Field>
-            <Field label="شماره موبایل (اختیاری)"><input className="pro-input" inputMode="numeric" maxLength={11} value={newMobile} onChange={(e) => setNewMobile(e.target.value)} placeholder="در صورت ثبت، دقیقاً ۱۱ رقم" /></Field>
+            <Field label="شماره موبایل (در صورت ثبت، دقیقاً ۱۱ رقم و یکتا)"><input className="pro-input" inputMode="numeric" maxLength={11} value={faDigits(newMobile)} onChange={(e) => setNewMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۰۹۱۲۳۴۵۶۷۸۹" /></Field>
           </div>
-          <p className="pro-muted">برای مشتری بدون شماره نیز شناسه ثابت ساخته می‌شود. شماره واردشده باید یکتا باشد.</p>
+          <p className="pro-muted">اگر شماره وارد شود، باید دقیقاً ۱۱ رقم و یکتا باشد. اگر شماره وارد نشود، پرونده مهمان با شناسه ثابت ساخته می‌شود.</p>
           <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void createCustomer()}>{busy ? "در حال ثبت..." : "ایجاد پرونده مشتری"}</button>
         </fieldset>
       ) : null}
