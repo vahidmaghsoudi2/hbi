@@ -461,3 +461,22 @@ The unmerged S03–S10 / cross-shelf draft group was closed as historical proven
 - Earlier closures retained: PR #305 (superseded by #306) and PR #312 (superseded by #313).
 - The full branch histories, diffs, source text and comments remain available on GitHub; no branch content was merged, deleted or represented as accepted clinical/Need data.
 - Current data/working authority remains the Master P01–P61 Map and Working Records. Issue #683 is the cross-domain navigation/reconciliation front door; this retirement does not close or replace #403/#406/#276/#283/#396.
+
+
+### Additional adjacent historical proposal retirement — 2026-12-13
+
+The following stale documentation/research proposals were closed unmerged after their active authority and acceptance boundary were identified. Their branch histories and unique source material remain preserved on GitHub; none was promoted to current Master behavior or accepted evidence.
+
+| Closed PRs | Historical scope | Current authority / boundary |
+|---|---|---|
+| #295–#300, #314 | Customer-language criteria, source registry, verification/acquisition reports and evidence plan | Issue #294 remains the current discovery gate; its latest recorded result is zero verified sources and corpus creation BLOCKED / NOT AUTHORIZED. |
+| #348 | Early integrated skin consultation intelligence roadmap | Program roadmap #403 and cross-domain registry #683; domain authorities remain separate. |
+| #356 | Product Intake Stage 1–2 reality audit on an old Master SHA | Operational Intake/G8 tracker #283; cross-domain registry #683. |
+| #405 | Correction to former three-domain roadmap | Current program roadmap #403 and cross-domain registry #683. |
+| #412, #416 | Draft dry-skin and S01 evidence/intake packets | Draft/provenance only; Product Knowledge decisions remain under #406. No clinical or evidence acceptance is implied. |
+| #411 | Seven-product research continuity ledger | Historical seven-product provenance only; active Skin V1 scope remains six products P1–P5 and P7 under #406. |
+| #473 | Structural S04–S10 status view | Historical status artifact only; current Problem Bank records remain the P01–P61 Map and Working Records in Master. |
+| #520 | Old v3.4 roadmap branch | #403 is the program-level roadmap; #683 is the cross-domain registry. No parallel roadmap branch remains active. |
+| #608 | Encyclopedia-primary documentation alignment proposal | PO decision in #406 remains authoritative; this branch's documentation is not merged into Master. |
+
+PR #521 (skin selector UI filter), #523 (snapshot exporter), #594 (six-product manifest), #598 (Homepage target IA), #670 (Problem-to-Need proposal), #680 (nullable identity candidate), and #677 (PO-designated Smart Product Intake workspace) were deliberately **not** closed in this pass because they represent distinct unresolved candidate work or an explicit PO-preserved draft. Their current status must be refreshed before any merge or operational claim.
