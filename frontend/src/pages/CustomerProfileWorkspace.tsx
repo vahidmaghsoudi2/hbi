@@ -277,6 +277,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       const created = await createOperatorCustomer({
         name: newName.trim(), family_name: newFamily.trim() || undefined,
         mobile: newMobile.trim() || undefined,
+        guest: !newMobile.trim(),
       }, token);
       await loadCustomer(created);
       setSearchMobile(created.mobile ?? ""); setSearchFamily(created.family_name ?? "");
