@@ -106,7 +106,13 @@ const PROBLEM_FEATURE_MAP: Record<string, string[]> = {
 };
 const CUSTOMER_QUESTIONNAIRE = [
   "پرسشنامه اولیه مراقبت پوست گالری",
+  "نام و نام خانوادگی: ........................................",
+  "شماره موبایل (۱۱ رقم): ........................................",
+  "تاریخ تکمیل: ........................................",
   "لطفاً گزینه‌های مناسب را علامت بزنید. انتخاب چند گزینه مجاز است. اگر پاسخ سؤالی را نمی‌دانید، خالی بگذارید؛ تکمیل همه موارد الزامی نیست.",
+  "",
+  "گروه سنی: □ زیر ۱۸  □ ۱۸ تا ۲۴  □ ۲۵ تا ۳۴  □ ۳۵ تا ۴۴  □ ۴۵ تا ۵۴  □ ۵۵ و بیشتر  □ ترجیح می‌دهم نگویم",
+  "نوع پوست از نگاه خودتان: □ خشک  □ چرب  □ مختلط  □ معمولی  □ حساس  □ نمی‌دانم",
   "",
   "۱) دغدغه‌های اصلی شما (چند گزینه مجاز است):",
   "□ خشکی یا کشیدگی  □ چربی و براقیت  □ جوش  □ لک و تیرگی  □ قرمزی  □ خارش یا سوزش  □ پوسته‌ریزی  □ حساسیت به محصولات  □ ناهمواری بافت  □ مراقبت روزانه و ضدآفتاب  □ مورد دیگر:",
@@ -544,6 +550,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     updateSection("current_routine", { ...routine, [period]: entries.filter((item: JsonRecord) => item.id !== id) });
   }
 
+  const identity = (profile.basic_identity ?? {}) as JsonRecord;
   const baseline = (profile.skin_baseline ?? {}) as JsonRecord;
   const medical = (profile.medical_history ?? {}) as JsonRecord;
   const lifestyle = (profile.lifestyle_environment ?? {}) as JsonRecord;
@@ -641,6 +648,16 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               {legacyNotes.map((line, index) => <p key={index}>{line}</p>)}
             </details>
           ) : null}
+
+          <fieldset className="pro-fieldset">
+            <legend>اطلاعات تکمیلی هویت (اختیاری)</legend>
+            <Field label="گروه سنی">
+              <select className="pro-input" value={identity.age_range ?? ""} onChange={(e) => updateSection("basic_identity", { ...identity, age_range: e.target.value })}>
+                <option value="">ثبت نشده</option>
+                {["زیر ۱۸ سال", "۱۸ تا ۲۴ سال", "۲۵ تا ۳۴ سال", "۳۵ تا ۴۴ سال", "۴۵ تا ۵۴ سال", "۵۵ سال و بیشتر", "ترجیح می‌دهد اعلام نکند"].map((option) => <option key={option}>{option}</option>)}
+              </select>
+            </Field>
+          </fieldset>
 
           <fieldset className="pro-fieldset">
             <legend>۱) مشخصات پایه پوست</legend>
