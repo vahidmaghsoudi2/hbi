@@ -54,18 +54,27 @@ def test_operator_profile_endpoints_require_operator_role(client, db_session):
     assert customer_token.status_code == 403
 
 
-def test_operator_lookup_requires_mobile_and_family_name_match(client, db_session):
+def test_operator_lookup_accepts_mobile_or_family_name_independently(client, db_session):
     customer = _customer(db_session)
     operator = _operator(db_session)
 
-    match = client.get(
+    by_mobile = client.get(
         "/api/v1/customers/operator-search",
         headers=_headers(operator),
-        params={"mobile": customer.mobile, "family_name": "Rahimi"},
+        params={"mobile": customer.mobile},
     )
-    assert match.status_code == 200
-    assert match.json()["found"] is True
-    assert match.json()["customer"]["customer_id"] == customer.customer_id
+    assert by_mobile.status_code == 200
+    assert by_mobile.json()["found"] is True
+    assert by_mobile.json()["customer"]["customer_id"] == customer.customer_id
+
+    by_family = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"family_name": "Rah"},
+    )
+    assert by_family.status_code == 200
+    assert by_family.json()["found"] is True
+    assert by_family.json()["customer"]["customer_id"] == customer.customer_id
 
     mismatch = client.get(
         "/api/v1/customers/operator-search",
@@ -73,18 +82,16 @@ def test_operator_lookup_requires_mobile_and_family_name_match(client, db_sessio
         params={"mobile": customer.mobile, "family_name": "Karimi"},
     )
     assert mismatch.status_code == 200
-    assert mismatch.json() == {"found": False, "customer": None}
+    assert mismatch.json()["matches"] == []
 
 
-
-def test_operator_lookup_resolves_mobile_and_family_name_as_one_identity_pair(client, db_session):
-    first = _customer(db_session, family_name="Karimi")
+def test_operator_lookup_returns_choices_for_repeated_family_names(client, db_session):
+    first = _customer(db_session)
     second = Customer(
         customer_id="CUST-OPERATOR-PROFILE-002",
-        name="Sara",
-        family_name="Rahimi",
-        mobile=first.mobile,
-        consent_to_store_data=0,
+        name="Mina",
+        family_name=first.family_name,
+        mobile="09123456780",
     )
     db_session.add(second)
     db_session.commit()
@@ -93,35 +100,15 @@ def test_operator_lookup_resolves_mobile_and_family_name_as_one_identity_pair(cl
     response = client.get(
         "/api/v1/customers/operator-search",
         headers=_headers(operator),
-        params={"mobile": first.mobile, "family_name": "Rahimi"},
+        params={"family_name": first.family_name},
     )
 
     assert response.status_code == 200
-    assert response.json()["found"] is True
-    assert response.json()["customer"]["customer_id"] == second.customer_id
-
-
-def test_operator_lookup_rejects_ambiguous_duplicate_identity_pair(client, db_session):
-    first = _customer(db_session)
-    duplicate = Customer(
-        customer_id="CUST-OPERATOR-PROFILE-003",
-        name="Sara",
-        family_name=first.family_name,
-        mobile=first.mobile,
-        consent_to_store_data=0,
-    )
-    db_session.add(duplicate)
-    db_session.commit()
-    operator = _operator(db_session)
-
-    response = client.get(
-        "/api/v1/customers/operator-search",
-        headers=_headers(operator),
-        params={"mobile": first.mobile, "family_name": first.family_name},
-    )
-
-    assert response.status_code == 200
-    assert response.json() == {"found": False, "customer": None}
+    assert response.json()["found"] is False
+    assert response.json()["ambiguous"] is True
+    assert {item["customer_id"] for item in response.json()["matches"]} == {
+        first.customer_id, second.customer_id
+    }
 
 def test_operator_profile_save_preserves_previous_versions_and_legacy_observations(client, db_session):
     customer = _customer(db_session, observations="یادداشت قدیمی اپراتور", consent_to_store_data=1)
@@ -165,18 +152,17 @@ def test_operator_profile_save_preserves_previous_versions_and_legacy_observatio
 
 
 
-def test_operator_profile_save_requires_customer_consent(client, db_session):
+def test_operator_profile_save_is_not_blocked_by_legacy_consent_flag(client, db_session):
     customer = _customer(db_session, consent_to_store_data=0)
     operator = _operator(db_session)
     response = client.put(
         f"/api/v1/customers/operator/{customer.customer_id}/profile",
         headers=_headers(operator),
-        json={"profile": {"skin_baseline": "dry"}, "reason": "consent gate"},
+        json={"profile": {"skin_baseline": {"skin_type": "مختلط"}}, "reason": "profile completion"},
     )
-    assert response.status_code == 403
-    assert response.json()["detail"] == "Customer consent to store profile data is not active"
+    assert response.status_code == 200, response.text
     db_session.refresh(customer)
-    assert customer.observations is None
+    assert json.loads(customer.observations)["current"]["skin_baseline"]["skin_type"] == "مختلط"
 
 def test_operator_profile_free_text_is_not_promoted_into_ai_consultation_context(db_session):
     marker = "OPERATOR_ONLY_PROFILE_MUST_NOT_BE_USED_AS_A_CURRENT_FACT"
@@ -218,3 +204,40 @@ def test_operator_profile_read_missing_customer_returns_404(client, db_session):
         headers=_headers(operator),
     )
     assert response.status_code == 404
+
+
+def test_operator_customer_creation_validates_mobile_length_and_uniqueness(client, db_session):
+    operator = _operator(db_session)
+    invalid = client.post(
+        "/api/v1/customers/operator",
+        headers=_headers(operator),
+        json={"name": "Mina", "family_name": "Ahmadi", "mobile": "0912345"},
+    )
+    assert invalid.status_code == 422
+
+    created = client.post(
+        "/api/v1/customers/operator",
+        headers=_headers(operator),
+        json={"name": "Mina", "family_name": "Ahmadi", "mobile": "۰۹۱۲۳۴۵۶۷۸۹"},
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["mobile"] == "09123456789"
+
+    duplicate = client.post(
+        "/api/v1/customers/operator",
+        headers=_headers(operator),
+        json={"name": "Sara", "family_name": "Karimi", "mobile": "09123456789"},
+    )
+    assert duplicate.status_code == 409
+
+
+def test_operator_customer_creation_allows_guest_without_mobile(client, db_session):
+    operator = _operator(db_session)
+    response = client.post(
+        "/api/v1/customers/operator",
+        headers=_headers(operator),
+        json={"name": "مهمان"},
+    )
+    assert response.status_code == 201, response.text
+    assert response.json()["customer_id"].startswith("CUST_GUEST_")
+    assert response.json()["mobile"] is None
