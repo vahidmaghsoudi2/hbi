@@ -327,6 +327,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const [searchFamily, setSearchFamily] = useState("");
   const [searchCustomerId, setSearchCustomerId] = useState("");
   const [questionnaireCopied, setQuestionnaireCopied] = useState(false);
+  const [entryMode, setEntryMode] = useState<"quick" | "full">("quick");
+  const [newGuest, setNewGuest] = useState(false);
   const [matches, setMatches] = useState<CustomerSearchResult[]>([]);
   const [duplicateMobileConflict, setDuplicateMobileConflict] = useState(false);
   const [customer, setCustomer] = useState<CustomerSearchResult | null>(null);
@@ -356,6 +358,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   ).filter((item) => item.status === "SCHEDULED" && item.scheduled_at)
     .sort((a, b) => new Date(String(a.scheduled_at)).getTime() - new Date(String(b.scheduled_at)).getTime()), [cases]);
   const nextFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() >= Date.now()) ?? null, [scheduledFollowUps]);
+  const followupPlan = (profile.consultations_followups ?? {}) as JsonRecord;
+  const displayedNextFollowUp = nextFollowUp?.scheduled_at ?? followupPlan.next_visit_at ?? null;
   const overdueFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() < Date.now()) ?? null, [scheduledFollowUps]);
 
   async function loadProductCatalog() {
@@ -419,7 +423,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       }
       const governance = (defaults.data_governance ?? {}) as JsonRecord;
       defaults.data_governance = { ...governance, legacy_sections: legacy };
-      setCustomer(result.customer); setProfile(defaults); setLegacyNotes(legacy);
+      setCustomer(result.customer); setProfile(defaults); setEntryMode("quick"); setLegacyNotes(legacy);
       setHistory(result.profile.history ?? []); setCases(result.cases ?? []);
       setSearchCustomerId(result.customer.customer_id);
       setFollowCaseId(result.cases?.[0]?.case_id ?? "");
@@ -459,8 +463,11 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   async function createCustomer() {
     setError(null); setMessage(null);
     if (!newName.trim()) { setError("نام مشتری الزامی است."); return; }
-    if (newMobile.trim() && (digitsOnly(newMobile).length !== 11 || !digitsOnly(newMobile).startsWith("09"))) {
-      setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود."); return;
+    if (!newGuest && (digitsOnly(newMobile).length !== 11 || !digitsOnly(newMobile).startsWith("09"))) {
+      setError("برای ثبت مشتری دارای شماره، موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود. اگر مشتری شماره ندارد، گزینه پرونده مهمان را فعال کن."); return;
+    }
+    if (newGuest && newMobile.trim()) {
+      setError("برای پرونده مهمان، شماره موبایل را خالی بگذار."); return;
     }
     setBusy(true);
     try {
@@ -468,12 +475,12 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
       const created = await createOperatorCustomer({
         name: newName.trim(), family_name: newFamily.trim() || undefined,
-        mobile: newMobile.trim() || undefined,
-        guest: !newMobile.trim(),
+        mobile: newGuest ? undefined : digitsOnly(newMobile),
+        guest: newGuest,
       }, token);
       await loadCustomer(created);
       setSearchMobile(created.mobile ?? ""); setSearchFamily(created.family_name ?? "");
-      setNewName(""); setNewFamily(""); setNewMobile("");
+      setNewName(""); setNewFamily(""); setNewMobile(""); setNewGuest(false);
     } catch (err) { setError(err instanceof Error ? err.message : "ثبت مشتری انجام نشد."); }
     finally { setBusy(false); }
   }
@@ -638,7 +645,11 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             <Field label="نام خانوادگی"><input className="pro-input" value={newFamily} onChange={(e) => setNewFamily(e.target.value)} placeholder="نام خانوادگی" /></Field>
             <Field label="شماره موبایل (در صورت ثبت، دقیقاً ۱۱ رقم و یکتا)"><input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(newMobile)} onChange={(e) => setNewMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۰۹۱۲۳۴۵۶۷۸۹" /></Field>
           </div>
-          <p className="pro-muted">اگر شماره وارد شود، باید دقیقاً ۱۱ رقم و یکتا باشد. اگر شماره وارد نشود، پرونده مهمان با شناسه ثابت ساخته می‌شود.</p>
+          <label className="pro-check-card" style={{ margin: "0.5rem 0" }}>
+            <input type="checkbox" checked={newGuest} onChange={(e) => { setNewGuest(e.target.checked); if (e.target.checked) setNewMobile(""); }} />
+            <span>این مراجعه بدون شماره موبایل است؛ پرونده مهمان بساز.</span>
+          </label>
+          <p className="pro-muted">{newGuest ? "پرونده مهمان با شناسه ثابت ساخته می‌شود و بعداً با نام خانوادگی یا شناسه پرونده قابل بازیابی است." : "شماره موبایل برای ثبت مشتری الزامی است و باید دقیقاً ۱۱ رقم و یکتا باشد."}</p>
           <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void createCustomer()}>{busy ? "در حال ثبت..." : "ایجاد پرونده مشتری"}</button>
         </fieldset>
       ) : null}
@@ -653,12 +664,17 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             <p className="pro-muted">موبایل: {faDigits(customer.mobile ?? "ثبت نشده")}</p>
             <div className="pro-grid-2">
               <div><strong>آخرین مراجعه:</strong><p>{formatDate(lastVisit?.created_at)}</p></div>
-              <div><strong>پیگیری بعدی:</strong><p>{nextFollowUp ? formatDate(nextFollowUp.scheduled_at) : "هنوز تعیین نشده"}</p></div>
+              <div><strong>پیگیری / مراجعه بعدی:</strong><p>{displayedNextFollowUp ? formatDate(displayedNextFollowUp) : "هنوز تعیین نشده"}</p>{followupPlan.next_visit_note ? <p className="pro-muted">{String(followupPlan.next_visit_note)}</p> : null}</div>
               {overdueFollowUp ? <div><strong>پیگیری سررسیدگذشته:</strong><p className="pro-error">{formatDate(overdueFollowUp.scheduled_at)}</p></div> : null}
             </div>
             <p className="pro-muted">تاریخ ایجاد پرونده: {formatDate(customer.created_at)} · تعداد مراجعات: {cases.length} · نسخه‌های پرونده: {history.length}</p>
           </section>
 
+          <div className="pro-actions" role="group" aria-label="حالت تکمیل پرونده" style={{ marginTop: "1rem" }}>
+            <button type="button" className={entryMode === "quick" ? "pro-btn-primary" : "pro-btn-secondary"} onClick={() => setEntryMode("quick")}>ثبت سریع در مراجعه</button>
+            <button type="button" className={entryMode === "full" ? "pro-btn-primary" : "pro-btn-secondary"} onClick={() => setEntryMode("full")}>تکمیل کامل پرونده</button>
+          </div>
+          <p className="pro-muted">{entryMode === "quick" ? "حالت سریع: مشخصات پایه، مشکلات فعلی، روتین و هدف مشتری در دسترس است. سایر بخش‌ها هر زمان لازم شد از حالت تکمیل کامل باز می‌شوند." : "حالت کامل: تمام سوابق، محدودیت‌ها، عادت‌ها و ترجیحات برای تکمیل تدریجی نمایش داده می‌شوند."}</p>
           {legacyNotes.length > 0 ? (
             <details className="pro-product-card" style={{ marginTop: "1rem" }}>
               <summary>اطلاعات قدیمی حفظ‌شده از پرونده قبلی</summary>
