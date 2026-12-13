@@ -39,7 +39,6 @@ class CustomerCreateRequest(BaseModel):
 
 class GuestCreateRequest(BaseModel):
     name: str = "مهمان"
-    consent: int = 0
     concerns: Optional[str] = None
 
 
