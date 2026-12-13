@@ -249,6 +249,19 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     const list = Array.isArray(profile.skin_concerns) ? profile.skin_concerns : [];
     updateSection("skin_concerns", list.map((item: JsonRecord) => item.id === id ? { ...item, ...patch } : item));
   }
+  function addPreviousProduct() {
+    const list = Array.isArray(profile.previous_products_treatments) ? profile.previous_products_treatments : [];
+    updateSection("previous_products_treatments", [...list, {
+      id: String(Date.now()) + "-" + list.length,
+      product_name: "", brand: "", category: "", usage_duration: "",
+      response: "", reaction: "", stopped_reason: "",
+    }]);
+  }
+
+  function updatePreviousProduct(id: string, patch: JsonRecord) {
+    updateSection("previous_products_treatments", previousProducts.map((item) => item.id === id ? { ...item, ...patch } : item));
+  }
+
   function addRoutineProduct(period: "morning" | "evening") {
     const routine = (profile.current_routine ?? { morning: [], evening: [] }) as JsonRecord;
     const entries = Array.isArray(routine[period]) ? routine[period] : [];
@@ -272,6 +285,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const medical = (profile.medical_history ?? {}) as JsonRecord;
   const lifestyle = (profile.lifestyle_environment ?? {}) as JsonRecord;
   const goals = (profile.goals_preferences ?? {}) as JsonRecord;
+  const governance = (profile.data_governance ?? {}) as JsonRecord;
+  const previousProducts = Array.isArray(profile.previous_products_treatments) ? profile.previous_products_treatments as JsonRecord[] : [];
   const concerns = Array.isArray(profile.skin_concerns) ? profile.skin_concerns as JsonRecord[] : [];
   const routine = (profile.current_routine ?? { morning: [], evening: [] }) as JsonRecord;
 
@@ -346,7 +361,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <div><strong>آخرین مراجعه:</strong><p>{formatDate(lastVisit?.created_at)}</p></div>
               <div><strong>پیگیری بعدی:</strong><p>{nextFollowUp ? formatDate(nextFollowUp.scheduled_at) : "هنوز تعیین نشده"}</p></div>
             </div>
-            <p className="pro-muted">تعداد مراجعات ثبت‌شده: {cases.length} · نسخه‌های پرونده: {history.length}</p>
+            <p className="pro-muted">تاریخ ایجاد پرونده: {formatDate(customer.created_at)} · تعداد مراجعات: {cases.length} · نسخه‌های پرونده: {history.length}</p>
           </section>
 
           {legacyNotes.length > 0 ? (
@@ -449,6 +464,11 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                       {SOURCE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </Field>
+                  <Field label="وضعیت تکمیل این مورد">
+                    <select className="pro-input" value={item.completion_state ?? "در حال تکمیل"} onChange={(e) => updateConcern(item.id, { completion_state: e.target.value })}>
+                      {["هنوز پرسیده نشده", "در حال تکمیل", "اطلاعات ناقص", "پاسخ نامشخص", "فعلاً قابل پاسخ نیست", "تکمیل اولیه", "نیازمند پیگیری"].map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
                 </div>
                 <Field label="محل درگیری">
                   <ChoiceGrid options={AREA_OPTIONS} value={item.areas ?? []} onChange={(next) => updateConcern(item.id, { areas: next })} />
@@ -527,7 +547,51 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           </fieldset>
 
           <fieldset className="pro-fieldset">
-            <legend>۴) سوابق و محدودیت‌های مرتبط</legend>
+            <legend>۴) محصولات و درمان‌های قبلی</legend>
+            <p className="pro-muted">محصولات قبلی، درمان‌های انجام‌شده، مدت استفاده و نتیجه را جداگانه ثبت کن تا با روتین فعلی اشتباه نشوند.</p>
+            {previousProducts.map((item) => (
+              <article className="pro-product-card" key={item.id} style={{ marginBottom: "0.75rem" }}>
+                <div className="pro-grid-2">
+                  <Field label="نام محصول یا درمان">
+                    <input className="pro-input" value={item.product_name ?? ""} onChange={(e) => updatePreviousProduct(item.id, { product_name: e.target.value })} />
+                  </Field>
+                  <Field label="برند / مرکز ارائه‌دهنده">
+                    <input className="pro-input" value={item.brand ?? ""} onChange={(e) => updatePreviousProduct(item.id, { brand: e.target.value })} />
+                  </Field>
+                  <Field label="دسته محصول">
+                    <select className="pro-input" value={item.category ?? ""} onChange={(e) => updatePreviousProduct(item.id, { category: e.target.value })}>
+                      <option value="">انتخاب نشده</option>
+                      {PRODUCT_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      <option value="TREATMENT">درمان / اقدام کلینیکی</option>
+                    </select>
+                  </Field>
+                  <Field label="مدت استفاده یا زمان انجام">
+                    <select className="pro-input" value={item.usage_duration ?? ""} onChange={(e) => updatePreviousProduct(item.id, { usage_duration: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {DURATION_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="نتیجه از نگاه مشتری">
+                    <select className="pro-input" value={item.response ?? ""} onChange={(e) => updatePreviousProduct(item.id, { response: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["رضایت‌بخش", "بدون تغییر محسوس", "اثر نامطلوب", "بهبود موقت", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="واکنش یا عارضه گزارش‌شده">
+                    <input className="pro-input" value={item.reaction ?? ""} onChange={(e) => updatePreviousProduct(item.id, { reaction: e.target.value })} />
+                  </Field>
+                </div>
+                <Field label="علت قطع مصرف یا پایان درمان">
+                  <input className="pro-input" value={item.stopped_reason ?? ""} onChange={(e) => updatePreviousProduct(item.id, { stopped_reason: e.target.value })} />
+                </Field>
+                <button type="button" className="pro-btn-secondary" onClick={() => updateSection("previous_products_treatments", previousProducts.filter((entry) => entry.id !== item.id))}>حذف این سابقه</button>
+              </article>
+            ))}
+            <button type="button" className="pro-btn-secondary" onClick={addPreviousProduct}>افزودن سابقه محصول یا درمان</button>
+          </fieldset>
+
+          <fieldset className="pro-fieldset">
+            <legend>۵) سوابق و محدودیت‌های مرتبط</legend>
             <p className="pro-muted">این بخش اختیاری است. فقط اطلاعاتی ثبت شود که برای مراقبت پوستی یا ایمنی مصرف محصول ارتباط دارد.</p>
             <div className="pro-grid-2">
               <Field label="داروهای موضعی یا خوراکی مرتبط"><textarea className="pro-input pro-textarea" rows={2} value={medical.medications ?? ""} onChange={(e) => updateSection("medical_history", { ...medical, medications: e.target.value })} /></Field>
@@ -538,7 +602,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           </fieldset>
 
           <fieldset className="pro-fieldset">
-            <legend>۵) سبک زندگی و محیط</legend>
+            <legend>۶) سبک زندگی و محیط</legend>
             <div className="pro-grid-2">
               <Field label="مواجهه روزانه با آفتاب">
                 <select className="pro-input" value={lifestyle.sun_exposure ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, sun_exposure: e.target.value })}>
@@ -571,7 +635,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           </fieldset>
 
           <fieldset className="pro-fieldset">
-            <legend>۶) اهداف و ترجیحات مشتری</legend>
+            <legend>۷) اهداف و ترجیحات مشتری</legend>
             <div className="pro-grid-2">
               <Field label="هدف اصلی">
                 <select className="pro-input" value={goals.main_goal ?? ""} onChange={(e) => updateSection("goals_preferences", { ...goals, main_goal: e.target.value })}>
@@ -607,15 +671,27 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           </fieldset>
 
           <fieldset className="pro-fieldset">
-            <legend>۷) یادداشت‌های تکمیلی و وضعیت اطلاعات</legend>
+            <legend>۸) یادداشت‌های تکمیلی و وضعیت اطلاعات</legend>
             <Field label="یادداشت اپراتور / توضیح تصاویر و مدارک">
               <textarea className="pro-input pro-textarea" rows={3} value={(profile.photos_documents as JsonRecord)?.notes ?? ""} onChange={(e) => updateSection("photos_documents", { ...(profile.photos_documents as JsonRecord), notes: e.target.value })} />
+            </Field>
+            <Field label="روش دریافت اطلاعات این نسخه">
+              <select className="pro-input" value={governance.intake_channel ?? ""} onChange={(e) => updateSection("data_governance", { ...governance, intake_channel: e.target.value })}>
+                <option value="">ثبت نشده</option>
+                {["مصاحبه حضوری با اپراتور", "پرسشنامه تکمیل‌شده پیش از مراجعه", "تماس تلفنی", "پیام شبکه اجتماعی", "پیگیری پس از مراجعه", "انتقال از پرونده قبلی"].map((option) => <option key={option}>{option}</option>)}
+              </select>
+            </Field>
+            <Field label="وضعیت تکمیل پرسشنامه">
+              <select className="pro-input" value={governance.completion_status ?? ""} onChange={(e) => updateSection("data_governance", { ...governance, completion_status: e.target.value })}>
+                <option value="">ثبت نشده</option>
+                {["شروع نشده", "در حال تکمیل", "تکمیل اولیه", "نیازمند تکمیل در مراجعه بعدی", "تکمیل‌شده برای این مرحله"].map((option) => <option key={option}>{option}</option>)}
+              </select>
             </Field>
             <p className="pro-muted">خالی‌بودن یک پاسخ به معنی پاسخ منفی نیست. سؤال‌هایی که هنوز مطرح نشده‌اند خالی می‌مانند؛ «نامشخص» فقط وقتی انتخاب شود که سؤال مطرح شده ولی پاسخ روشن نیست.</p>
           </fieldset>
 
           <section className="pro-fieldset">
-            <h2>۸) تاریخچه مراجعه و پیگیری</h2>
+            <h2>۹) تاریخچه مراجعه و پیگیری</h2>
             {cases.length ? (
               <div className="pro-product-grid">
                 {cases.map((item) => (
