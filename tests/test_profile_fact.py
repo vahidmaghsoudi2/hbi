@@ -26,16 +26,16 @@ def customer(db, consent=1):
     )
 
 
-def test_create_requires_consent(db):
+def test_create_profile_fact_is_not_blocked_by_legacy_flag(db):
     c = customer(db, consent=0)
-    with pytest.raises(ValueError, match="consent"):
-        ProfileFactService(db).create(
-            customer_id=c.customer_id,
-            authorized_customer_id=c.customer_id,
-            attribute_key="skin_profile",
-            value="چرب",
-            actor_id=c.customer_id,
-        )
+    fact = ProfileFactService(db).create(
+        customer_id=c.customer_id,
+        authorized_customer_id=c.customer_id,
+        attribute_key="skin_profile",
+        value="چرب",
+        actor_id=c.customer_id,
+    )
+    assert fact.status == "ACTIVE"
 
 
 def test_create_valid_fact_and_audit(db):
@@ -285,7 +285,7 @@ def test_list_active_excludes_revoked(db):
     assert [x.profile_fact_id for x in listed] == [active.profile_fact_id]
 
 
-def test_supersede_requires_consent(db):
+def test_supersede_profile_fact_is_not_blocked_by_legacy_flag(db):
     c = customer(db)
     svc = ProfileFactService(db)
     fact = svc.create(
@@ -296,21 +296,22 @@ def test_supersede_requires_consent(db):
         actor_id=c.customer_id,
     )
     c.consent_to_store_data = 0
-    with pytest.raises(ValueError, match="consent"):
-        svc.supersede(
-            fact_id=fact.profile_fact_id,
-            authorized_customer_id=c.customer_id,
-            value="مختلط",
-            value_state="KNOWN",
-            provenance="CUSTOMER",
-            actor_id=c.customer_id,
-        )
+    replacement = svc.supersede(
+        fact_id=fact.profile_fact_id,
+        authorized_customer_id=c.customer_id,
+        value="مختلط",
+        value_state="KNOWN",
+        provenance="CUSTOMER",
+        actor_id=c.customer_id,
+    )
+    assert replacement.status == "ACTIVE"
+    assert replacement.value == "مختلط"
 
 
-def test_list_active_requires_consent(db):
+def test_list_active_is_not_blocked_by_legacy_flag(db):
     c = customer(db)
     svc = ProfileFactService(db)
-    svc.create(
+    fact = svc.create(
         customer_id=c.customer_id,
         authorized_customer_id=c.customer_id,
         attribute_key="skin_profile",
@@ -318,5 +319,5 @@ def test_list_active_requires_consent(db):
         actor_id=c.customer_id,
     )
     c.consent_to_store_data = 0
-    with pytest.raises(ValueError, match="consent"):
-        svc.list_active(c.customer_id, c.customer_id)
+    listed = svc.list_active(c.customer_id, c.customer_id)
+    assert [item.profile_fact_id for item in listed] == [fact.profile_fact_id]
