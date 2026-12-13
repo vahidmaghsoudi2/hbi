@@ -139,6 +139,7 @@ const VALUE_LABELS: Record<string, string> = {
   CANCELLED: "لغوشده",
   VERIFIED: "بررسی و تأیید شده", PARTIAL: "اطلاعات ناقص", UNKNOWN: "نامشخص",
   PENDING: "در انتظار بررسی", CONFLICT: "دارای تعارض", NOT_AVAILABLE: "دانش محصول در دسترس نیست",
+  SKIN: "مشاوره پوست", OPEN: "مراجعه عمومی", KNOWN: "ثبت‌شده",
 };
 const FIELD_LABELS: Record<string, string> = {
   basic_identity: "اطلاعات هویتی", name: "نام", family_name: "نام خانوادگی", mobile: "شماره موبایل",
@@ -206,7 +207,13 @@ function formatDate(value?: string | null): string {
 }
 function readable(value: unknown, depth = 0): string[] {
   if (value === null || value === undefined || value === "") return [];
-  if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") { const text = String(value); return [VALUE_LABELS[text] ?? text]; }
+  if (typeof value === "boolean") return [value ? "بله" : "خیر"];
+  if (typeof value === "string" || typeof value === "number") {
+    const text = String(value);
+    if (VALUE_LABELS[text]) return [VALUE_LABELS[text]];
+    if (/^[A-Z][A-Z0-9_]*$/.test(text)) return ["ثبت‌شده"];
+    return [text];
+  }
   if (Array.isArray(value)) return value.flatMap((item) => readable(item, depth + 1).map((line) => "• " + line));
   if (typeof value === "object" && depth < 5) {
     return Object.entries(value as JsonRecord).flatMap(([key, item]) => {
