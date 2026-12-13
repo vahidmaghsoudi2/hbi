@@ -95,6 +95,7 @@ export default function NewHomePage() {
   const [name, setName] = useState("");
   const [familyName, setFamilyName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [consultationGuest, setConsultationGuest] = useState(false);
   const [consultationCustomerId, setConsultationCustomerId] = useState<string | null>(null);
   const [consultationCustomerMatches, setConsultationCustomerMatches] = useState<CustomerSearchResult[]>([]);
   const [consultationLine, setConsultationLine] = useState<string>("SKIN");
@@ -427,6 +428,7 @@ export default function NewHomePage() {
     setName(customer.name ?? "");
     setFamilyName(customer.family_name ?? "");
     setMobile(customer.mobile ?? "");
+    setConsultationGuest(false);
     const populated = Object.values(values).filter((value) => value.trim()).length;
     setStatusMsg(populated
       ? "پرونده دائمی بازیابی شد؛ سوابق قبلی را مرور کن و وضعیت امروز را جداگانه ثبت کن."
@@ -567,6 +569,7 @@ export default function NewHomePage() {
       setName(customer.name ?? "");
       setFamilyName(customer.family_name ?? "");
       setMobile(customer.mobile ?? "");
+    setConsultationGuest(false);
       setConsultationCustomerId(customer.customer_id);
       setConcerns(customer.concerns ? customer.concerns.split(",").map((x) => x.trim()).filter(Boolean) : []);
       setSkin(customer.skin_profile ? customer.skin_profile.split(",").map((x) => x.trim()).filter(Boolean) : []);
@@ -769,6 +772,8 @@ export default function NewHomePage() {
     setError(null);
     setStatusMsg(null);
     if (!name.trim()) return setError("نام مشتری الزامی است.");
+    if (!consultationGuest && !mobile.trim()) return setError("برای ثبت مشتری، شماره موبایل ۱۱ رقمی لازم است؛ در صورت نداشتن شماره، گزینه پرونده مهمان را فعال کن.");
+    if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
     if (mobile.trim()) {
       const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
       if (digits.length !== 11 || !digits.startsWith("09")) return setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
@@ -782,7 +787,7 @@ export default function NewHomePage() {
         mobile: mobile.trim() || undefined,
         concerns: concernsText || undefined,
         skin_profile: skin.length ? skin.join(",") : undefined,
-        guest: false,
+        guest: consultationGuest,
         open_case: false,
       } as CustomerIntakeRequest, currentToken)) as { customer?: { customer_id?: string } };
       const resolvedId = intake?.customer?.customer_id ?? sessionStorage.getItem("hbi_customer_id");
@@ -810,6 +815,7 @@ export default function NewHomePage() {
     setName("");
     setFamilyName("");
     setMobile("");
+    setConsultationGuest(false);
     setConsultationCustomerId(null);
     setConsultationCustomerMatches([]);
     setConsultationLine("SKIN");
@@ -831,6 +837,8 @@ export default function NewHomePage() {
     setRecs([]);
     setShowAllRecommendations(false);
     if (!name.trim()) return setError("نام مشتری الزامی است.");
+    if (!consultationGuest && !mobile.trim()) return setError("برای ثبت مشتری، شماره موبایل ۱۱ رقمی لازم است؛ در صورت نداشتن شماره، گزینه پرونده مهمان را فعال کن.");
+    if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
     if (mobile.trim()) {
       const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
       if (digits.length !== 11 || !digits.startsWith("09")) return setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
@@ -846,7 +854,7 @@ export default function NewHomePage() {
       let targetCustomerId = consultationCustomerId ?? undefined;
       let resolvedFamilyName = familyName.trim();
       let resolvedMobile = mobile.trim();
-      if (!targetCustomerId && (resolvedMobile || resolvedFamilyName)) {
+      if (!consultationGuest && !targetCustomerId && (resolvedMobile || resolvedFamilyName)) {
         const operatorToken = await ensureProductSession();
         if (!operatorToken) throw new Error("نشست اپراتور برای شناسایی مشتری در دسترس نیست.");
         const match = await searchOperatorCustomer({
@@ -878,7 +886,7 @@ export default function NewHomePage() {
           concerns: concernsText,
           skin_profile: skin.length ? skin.join(",") : undefined,
           case_type: consultationLine,
-          guest: false,
+          guest: consultationGuest,
           open_case: true,
         } as CustomerIntakeRequest,
         currentToken
@@ -1445,8 +1453,12 @@ export default function NewHomePage() {
                     <input id="family-name" className="pro-input" value={familyName} onChange={(e) => { setFamilyName(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="نام خانوادگی مشتری" />
                   </div>
                   <div>
-                    <label className="pro-label" htmlFor="mobile">موبایل (در صورت ثبت)</label>
-                    <input id="mobile" className="pro-input" inputMode="numeric" maxLength={20} value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="۱۱ رقم، ۰۹..." />
+                    <label className="pro-label" htmlFor="mobile">موبایل (۱۱ رقم و یکتا)</label>
+                    <input id="mobile" className="pro-input" inputMode="numeric" maxLength={20} value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationGuest(false); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="۱۱ رقم، ۰۹..." />
+                    <label className="pro-check-card" style={{ marginTop: "0.5rem" }}>
+                      <input type="checkbox" checked={consultationGuest} onChange={(e) => { setConsultationGuest(e.target.checked); if (e.target.checked) { setMobile(""); setConsultationCustomerId(null); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); } }} />
+                      <span>مراجعه بدون شماره موبایل؛ پرونده مهمان بساز.</span>
+                    </label>
                   </div>
                 </div>
                 <div className="pro-actions">
