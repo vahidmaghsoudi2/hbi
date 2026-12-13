@@ -445,10 +445,19 @@ The following live GitHub states supersede the older dated status snapshots abov
 | Item | Verified live disposition | Reason / retained authority |
 |---|---|---|
 | PR #284 | CLOSED / UNMERGED | Superseded by DuplicateCheck UI code already present in Master; historical six-scenario evidence remains in the PR. |
-| PR #312 | CLOSED / UNMERGED | Superseded by corrected cross-shelf audit PR #313; #313 remains the later historical working source. |
+| PR #312 | CLOSED / UNMERGED | Superseded by corrected cross-shelf audit PR #313; both are now closed/unmerged historical sources. |
 | PR #661 | CLOSED / UNMERGED | Superseded by PR #662, merged 2026-11-25. |
 | PR #668 | CLOSED / UNMERGED | Market metadata non-authoritative policy is already in Master through merged PR #678; no claim that PR #670's other work is implemented or authorized. |
 | PR #685 | CLOSED / UNMERGED | Unsafe no-guess candidate; semantic defects remain documented. Continue Intake-specific standards in PO-designated PR #677; PR #680 remains a separate nullable-identity candidate and must be independently revalidated. |
 | Issue #667 | CLOSED / COMPLETED | Its merge-decision request is complete: PR #666 merged 2026-11-26 and earlier assessment PR #663 also merged. Neither merge applied a QA verdict or ProductKnowledge refresh/read-back; those remain unverified and are not implied by this closure. |
 
 These are controlled retirements of stale or superseded review paths, not a blanket cleanup of unrelated open work. Keep distinct active authorities #403, #406, #276, #283, #396 and the cross-domain registry #683. No Product Master, ProductKnowledge, Evidence, QA, lifecycle, Inventory, application code, schema, API or database data was changed by this status refresh.
+
+
+### Additional historical draft retirement — 2026-12-13
+
+The unmerged S03–S10 / cross-shelf draft group was closed as historical provenance after confirming that these branches are not accepted current baselines and the active Problem Bank references already live in Master:
+- Closed: PRs #303, #304, #306–#311 and #313.
+- Earlier closures retained: PR #305 (superseded by #306) and PR #312 (superseded by #313).
+- The full branch histories, diffs, source text and comments remain available on GitHub; no branch content was merged, deleted or represented as accepted clinical/Need data.
+- Current data/working authority remains the Master P01–P61 Map and Working Records. Issue #683 is the cross-domain navigation/reconciliation front door; this retirement does not close or replace #403/#406/#276/#283/#396.
