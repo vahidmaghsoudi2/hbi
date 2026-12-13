@@ -57,7 +57,15 @@ if not exist "%PREVIEW_ROOT%\frontend\node_modules" (
   if errorlevel 1 goto :FRONTEND_LINK_FAILED
 )
 
-if not exist "%PREVIEW_ROOT%\data" mkdir "%PREVIEW_ROOT%\data"
+if not exist "%SOURCE_ROOT%\data" mkdir "%SOURCE_ROOT%\data"
+powershell -NoProfile -Command "$i=Get-Item -LiteralPath '%PREVIEW_ROOT%\data' -Force -ErrorAction SilentlyContinue; if ($i -and $i.LinkType -eq 'Junction') { exit 0 } else { exit 1 }"
+if not errorlevel 1 goto :DATA_LINK_READY
+if exist "%PREVIEW_ROOT%\data-preview-original" goto :DATA_BACKUP_CONFLICT
+if exist "%PREVIEW_ROOT%\data" ren "%PREVIEW_ROOT%\data" "data-preview-original"
+if errorlevel 1 goto :DATA_BACKUP_FAILED
+mklink /J "%PREVIEW_ROOT%\data" "%SOURCE_ROOT%\data" >nul
+if errorlevel 1 goto :DATA_LINK_FAILED
+:DATA_LINK_READY
 
 powershell -NoProfile -Command "$x=Get-NetTCPConnection -State Listen -LocalPort 8000,5173 -ErrorAction SilentlyContinue; if ($x) { exit 1 } else { exit 0 }"
 if errorlevel 1 goto :PORT_BUSY
@@ -125,6 +133,15 @@ echo ERROR: Existing Python does not have FastAPI and Uvicorn available. No inst
 goto :STOP
 :FRONTEND_LINK_FAILED
 echo ERROR: Could not connect the preview to the existing frontend packages.
+goto :STOP
+:DATA_BACKUP_CONFLICT
+echo ERROR: A previous preview-data backup already exists. No data was changed.
+goto :STOP
+:DATA_BACKUP_FAILED
+echo ERROR: Could not preserve the previous preview data folder.
+goto :STOP
+:DATA_LINK_FAILED
+echo ERROR: Could not connect the preview to the existing HBI data folder.
 goto :STOP
 :PORT_BUSY
 echo ERROR: Port 8000 or 5173 is already in use. Close the previous HBI service windows.
