@@ -235,6 +235,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const [searchCustomerId, setSearchCustomerId] = useState("");
   const [questionnaireCopied, setQuestionnaireCopied] = useState(false);
   const [matches, setMatches] = useState<CustomerSearchResult[]>([]);
+  const [duplicateMobileConflict, setDuplicateMobileConflict] = useState(false);
   const [customer, setCustomer] = useState<CustomerSearchResult | null>(null);
   const [profile, setProfile] = useState<JsonRecord>(emptyProfile());
   const [legacyNotes, setLegacyNotes] = useState<string[]>([]);
@@ -286,7 +287,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       setHistory(result.profile.history ?? []); setCases(result.cases ?? []);
       setSearchCustomerId(result.customer.customer_id);
       setFollowCaseId(result.cases?.[0]?.case_id ?? "");
-      setMatches([]); setShowCreate(false);
+      setMatches([]); setDuplicateMobileConflict(false); setShowCreate(false);
       setMessage("پرونده مشتری از پایگاه داده بازیابی شد. بخش‌های ناقص را می‌توانی در همین مراجعه تکمیل کنی.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "بازیابی پرونده انجام نشد.");
@@ -294,7 +295,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   }
 
   async function search() {
-    setError(null); setMessage(null); setCustomer(null); setMatches([]);
+    setError(null); setMessage(null); setCustomer(null); setMatches([]); setDuplicateMobileConflict(false);
     const mobile = digitsOnly(searchMobile), familyName = searchFamily.trim(), customerId = searchCustomerId.trim();
     if (!mobile && !familyName && !customerId) { setError("شماره موبایل، نام خانوادگی یا شناسه پرونده را وارد کن."); return; }
     if (mobile && (mobile.length !== 11 || !mobile.startsWith("09"))) {
@@ -305,7 +306,11 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       const token = await getOperatorToken();
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
       const result = await searchOperatorCustomer({ mobile: mobile || undefined, familyName: familyName || undefined, customerId: customerId || undefined }, token);
-      if (result.found && result.customer) await loadCustomer(result.customer);
+      if (result.duplicate_mobile) {
+        setMatches(result.matches ?? []);
+        setDuplicateMobileConflict(true);
+        setError("این شماره موبایل در چند پرونده قدیمی تکرار شده است. برای جلوگیری از اتصال اطلاعات به مشتری اشتباه، انتخاب خودکار غیرفعال شد و باید این موارد ابتدا بررسی شوند.");
+      } else if (result.found && result.customer) await loadCustomer(result.customer);
       else if (result.matches?.length) {
         setMatches(result.matches); setMessage("چند پرونده با این نام پیدا شد. مشتری درست را از فهرست انتخاب کن.");
       } else {
@@ -480,7 +485,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <article className="pro-product-card" key={item.customer_id}>
                 <h3>{item.name} {item.family_name ?? ""}</h3>
                 <p className="pro-muted">موبایل: {faDigits(item.mobile ?? "ثبت نشده")}</p>
-                <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void loadCustomer(item)}>بازکردن این پرونده</button>
+                {duplicateMobileConflict ? <p className="pro-alert">به علت تکرار شماره، این پرونده از این فهرست قابل انتخاب نیست.</p> : <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void loadCustomer(item)}>بازکردن این پرونده</button>}
               </article>
             ))}
           </div>
