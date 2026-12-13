@@ -1,0 +1,135 @@
+"""Operator-only customer lookup and append-only profile history API tests."""
+from __future__ import annotations
+
+import json
+
+from app.core.auth import create_access_token
+from app.models.customer import Customer
+from app.models.user_role import UserRole, ROLE_EDITOR
+
+
+def _headers(subject: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {create_access_token({'sub': subject})}"}
+
+
+def _customer(db_session, **overrides) -> Customer:
+    values = {
+        "customer_id": "CUST-OPERATOR-PROFILE-001",
+        "name": "Sara",
+        "family_name": "Rahimi",
+        "mobile": "09123456789",
+        "consent_to_store_data": 0,
+    }
+    values.update(overrides)
+    customer = Customer(**values)
+    db_session.add(customer)
+    db_session.commit()
+    return customer
+
+
+def _operator(db_session, subject: str = "operator-profile-test") -> str:
+    db_session.add(UserRole(
+        user_role_id="ROLE-" + subject,
+        subject_id=subject,
+        role=ROLE_EDITOR,
+    ))
+    db_session.commit()
+    return subject
+
+
+def test_operator_profile_endpoints_require_operator_role(client, db_session):
+    customer = _customer(db_session)
+
+    no_token = client.get(
+        f"/api/v1/customers/operator/{customer.customer_id}/profile"
+    )
+    assert no_token.status_code == 401
+
+    customer_token = client.get(
+        f"/api/v1/customers/operator/{customer.customer_id}/profile",
+        headers=_headers(customer.customer_id),
+    )
+    assert customer_token.status_code == 403
+
+
+def test_operator_lookup_requires_mobile_and_family_name_match(client, db_session):
+    customer = _customer(db_session)
+    operator = _operator(db_session)
+
+    match = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"mobile": customer.mobile, "family_name": "Rahimi"},
+    )
+    assert match.status_code == 200
+    assert match.json()["found"] is True
+    assert match.json()["customer"]["customer_id"] == customer.customer_id
+
+    mismatch = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"mobile": customer.mobile, "family_name": "Karimi"},
+    )
+    assert mismatch.status_code == 200
+    assert mismatch.json() == {"found": False, "customer": None}
+
+
+def test_operator_profile_save_preserves_previous_versions_and_legacy_observations(client, db_session):
+    customer = _customer(db_session, observations="یادداشت قدیمی اپراتور")
+    operator = _operator(db_session)
+
+    path = f"/api/v1/customers/operator/{customer.customer_id}/profile"
+    first_profile = {
+        "basic_identity": "سن: ۳۲",
+        "skin_baseline": "نوع پوست: مختلط",
+        "skin_concerns": "لک گونه؛ شدت ۴ از ۱۰",
+    }
+    first = client.put(
+        path,
+        headers=_headers(operator),
+        json={"profile": first_profile, "reason": "first intake"},
+    )
+    assert first.status_code == 200, first.text
+    first_body = first.json()
+    assert first_body["profile"]["current"] == first_profile
+    assert len(first_body["profile"]["history"]) == 1
+    assert first_body["profile"]["legacy_observations"] == "یادداشت قدیمی اپراتور"
+
+    second_profile = {**first_profile, "skin_baseline": "نوع پوست: خشک"}
+    second = client.put(
+        path,
+        headers=_headers(operator),
+        json={"profile": second_profile, "reason": "updated observation"},
+    )
+    assert second.status_code == 200, second.text
+    second_body = second.json()
+    assert second_body["profile"]["current"] == second_profile
+    assert len(second_body["profile"]["history"]) == 2
+    assert second_body["profile"]["history"][0]["profile"] == first_profile
+    assert second_body["profile"]["history"][1]["actor_id"] == operator
+
+    db_session.refresh(customer)
+    stored = json.loads(customer.observations)
+    assert stored["current"] == second_profile
+    assert len(stored["history"]) == 2
+    assert stored["legacy_observations"] == "یادداشت قدیمی اپراتور"
+
+
+def test_operator_profile_rejects_unknown_section(client, db_session):
+    customer = _customer(db_session)
+    operator = _operator(db_session)
+    response = client.put(
+        f"/api/v1/customers/operator/{customer.customer_id}/profile",
+        headers=_headers(operator),
+        json={"profile": {"invented_parallel_section": "not allowed"}},
+    )
+    assert response.status_code == 422
+
+
+def test_operator_profile_read_missing_customer_returns_404(client, db_session):
+    operator = _operator(db_session)
+    response = client.get(
+        "/api/v1/customers/operator/CUST-MISSING/profile",
+        headers=_headers(operator),
+    )
+    assert response.status_code == 404
