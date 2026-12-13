@@ -71,6 +71,10 @@ const DURATION_OPTIONS = ["کمتر از دو هفته", "۲ تا ۶ هفته", 
 const COURSE_OPTIONS = ["تازه شروع شده", "در حال بدترشدن", "بدون تغییر محسوس", "در حال بهترشدن", "عودکننده / دوره‌ای", "نامشخص"];
 const TIME_PATTERN_OPTIONS = ["بلافاصله پس از شست‌وشو", "چند ساعت بعد از شست‌وشو", "در پایان روز", "پس از آرایش یا پاک‌کردن آرایش", "پس از مصرف محصول جدید", "پس از آفتاب یا گرما", "در هوای سرد یا خشک", "در روزهای خاص یا دوره‌ای", "زمان مشخصی ندارد", "هنوز پرسیده نشده"];
 const IMPACT_OPTIONS = ["فقط از نظر ظاهر آزاردهنده است", "در آرایش یا پوشاندن مشکل اثر دارد", "در شست‌وشو یا اصلاح مشکل ایجاد می‌کند", "باعث خارش، سوزش یا ناراحتی می‌شود", "در کار یا فعالیت روزانه مزاحمت دارد", "فعلاً اثر محسوسی ندارد", "هنوز پرسیده نشده"];
+const CONCERN_STATUS_OPTIONS = [
+  ["ACTIVE", "فعال / نیازمند پیگیری"], ["IMPROVING", "در حال بهبود"],
+  ["RESOLVED", "برطرف‌شده"], ["RECURRING", "عودکننده"], ["UNKNOWN", "نامشخص"],
+] as const;
 const PROBLEM_PRODUCT_MAP: Record<string, string[]> = {
   P01: ["HYDRATING_MOISTURIZER", "CLEANSING_GEL"],
   P02: ["HYDRATING_MOISTURIZER"],
@@ -206,6 +210,8 @@ const VALUE_LABELS: Record<string, string> = {
   VERIFIED: "بررسی و تأیید شده", PARTIAL: "اطلاعات ناقص", UNKNOWN: "نامشخص",
   PENDING: "در انتظار بررسی", CONFLICT: "دارای تعارض", NOT_AVAILABLE: "دانش محصول در دسترس نیست",
   SKIN: "مشاوره پوست", OPEN: "مراجعه عمومی", KNOWN: "ثبت‌شده",
+  ACTIVE: "فعال / نیازمند پیگیری", IMPROVING: "در حال بهبود",
+  RESOLVED: "برطرف‌شده", RECURRING: "عودکننده",
 };
 const FIELD_LABELS: Record<string, string> = {
   basic_identity: "اطلاعات هویتی", name: "نام", family_name: "نام خانوادگی", mobile: "شماره موبایل",
@@ -245,6 +251,7 @@ const FIELD_LABELS: Record<string, string> = {
   main_goal: "هدف اصلی", budget: "محدوده بودجه", texture: "بافت ترجیحی",
   fragrance: "ترجیح درباره عطر", routine_complexity: "میزان سادگی روتین",
   time_pattern: "زمان یا موقعیت بروز", impact: "اثر بر زندگی روزمره",
+  status: "وضعیت فعلی مشکل", recorded_at: "تاریخ ثبت در پرونده", last_updated_at: "آخرین به‌روزرسانی مشکل",
   product_categories_to_review: "دسته‌های محصول برای بررسی", product_features_to_check: "ویژگی‌های محصول برای بررسی",
   after_cleanse: "حس پوست پس از پاک‌سازی",
   finish: "بافت و نمای نهایی محصول", white_cast: "سفیدک روی پوست", eye_sting: "سوزش اطراف چشم",
@@ -515,6 +522,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     const list = Array.isArray(profile.skin_concerns) ? profile.skin_concerns : [];
     updateSection("skin_concerns", [...list, {
       id: String(Date.now()) + "-" + list.length, problem_id: "", title: "", areas: [],
+      recorded_at: new Date().toISOString(), last_updated_at: new Date().toISOString(), status: "ACTIVE",
       onset: "", duration: "", course: "", severity: "", priority: "", symptoms: [],
       triggers: [], reliefs: [], time_pattern: "", impact: "", product_categories_to_review: [], product_features_to_check: [],
       customer_description: "", operator_observation: "",
@@ -524,7 +532,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   }
   function updateConcern(id: string, patch: JsonRecord) {
     const list = Array.isArray(profile.skin_concerns) ? profile.skin_concerns : [];
-    updateSection("skin_concerns", list.map((item: JsonRecord) => item.id === id ? { ...item, ...patch } : item));
+    updateSection("skin_concerns", list.map((item: JsonRecord) => item.id === id ? { ...item, ...patch, last_updated_at: new Date().toISOString() } : item));
   }
   function addPreviousProduct() {
     const list = Array.isArray(profile.previous_products_treatments) ? profile.previous_products_treatments : [];
@@ -709,7 +717,10 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             {concerns.map((item) => (
               <article className="pro-product-card" key={item.id} style={{ marginBottom: "0.75rem" }}>
                 <div className="pro-panel-head">
-                  <h3>{item.title || "موضوع پوستی جدید"}</h3>
+                  <div>
+                    <h3>{item.title || "موضوع پوستی جدید"}</h3>
+                    <p className="pro-muted">ثبت در پرونده: {formatDate(item.recorded_at)} · آخرین به‌روزرسانی: {formatDate(item.last_updated_at)}</p>
+                  </div>
                   <button type="button" className="pro-btn-secondary" onClick={() => updateSection("skin_concerns", concerns.filter((entry) => entry.id !== item.id))}>حذف این مورد</button>
                 </div>
                 {SAFETY_PROBLEM_IDS.includes(item.problem_id) ? (
@@ -718,6 +729,12 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                   <p className="pro-muted">این گزینه یک عنوان بالینی یا وضعیت نیازمند ارزیابی است؛ انتخاب آن به‌تنهایی تشخیص قطعی یا مجوز پیشنهاد محصول نیست.</p>
                 ) : null}
                 <div className="pro-grid-2">
+                  <Field label="وضعیت فعلی این مشکل">
+                    <select className="pro-input" value={item.status ?? ""} onChange={(e) => updateConcern(item.id, { status: e.target.value })}>
+                      <option value="">هنوز ثبت نشده</option>
+                      {CONCERN_STATUS_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                    </select>
+                  </Field>
                   <Field label="موضوع در بانک مشکلات">
                     <select className="pro-input" value={item.problem_id ?? ""} onChange={(e) => {
                       const option = PROBLEM_OPTIONS.find((entry) => entry[0] === e.target.value);
