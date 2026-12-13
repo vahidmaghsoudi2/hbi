@@ -419,7 +419,7 @@ export default function ProductIntakePanel({
     }
   }
 
-  // The persisted edit target is canonical; draft state may still be initializing on first render.
+  // Existing approved dossiers retain their fixed template; new SKIN products use the operator-selected template.
   const selectedSkinTemplate = SKIN_SEVEN_PRODUCT_TEMPLATES[editProduct?.product_id || draft.product_id] || "";
   const isApprovedSevenProduct = Boolean(selectedSkinTemplate);
   const activeSkinTemplate = selectedSkinTemplate || skinTemplate;
@@ -433,7 +433,7 @@ export default function ProductIntakePanel({
     setErr(null);
     setMsg(null);
     if (!canSaveSkinEvidenceDraft || !researchProductId) {
-      setErr("ثبت باکس‌های ساخت‌یافته فقط برای محصول پوستِ موجود و انتخاب‌شده مجاز است.");
+      setErr("ثبت اطلاعات ساخت‌یافته فقط برای محصول پوستِ ثبت‌شده با قالب انتخاب‌شده مجاز است.");
       return;
     }
     if (!researchSourceType.trim() || !researchSourceReference.trim()) {
@@ -451,7 +451,7 @@ export default function ProductIntakePanel({
     const templateFields = (SKIN_TEMPLATES.find(([value]) => value === activeSkinTemplate)?.[2] ?? [])
       .filter((label) => !(activeSkinTemplate === "HYDRATING_MOISTURIZER" && label === "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)"))
       .map((label) => {
-        const field = activeSkinTemplateEvidenceField(activeSkinTemplate, label);
+        const field = skinTemplateEvidenceField(activeSkinTemplate, label);
         return {
           field,
           label,
@@ -471,11 +471,11 @@ export default function ProductIntakePanel({
     });
     const fields = [
       ...sharedFields,
-      ...(skinTemplate === "HYDRATING_MOISTURIZER"
+      ...(activeSkinTemplate === "HYDRATING_MOISTURIZER"
         ? [{
             field: "claimed_benefits",
             label: "ادعای آبرسانی یا حفظ رطوبت",
-            value: (skinBoxValues[`template:${skinTemplate}:ادعای آبرسانی یا حفظ رطوبت (متن + منبع)`] || skinBoxValues.claimed_benefits || "").trim(),
+            value: (skinBoxValues[`template:${activeSkinTemplate}:ادعای آبرسانی یا حفظ رطوبت (متن + منبع)`] || skinBoxValues.claimed_benefits || "").trim(),
             claimType: researchClaimType || "UNKNOWN",
             boxKind: "template",
           }]
