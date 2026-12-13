@@ -106,7 +106,7 @@ const FIELD_LABELS: Record<string, string> = {
   customer_description: "شرح مشتری", operator_observation: "مشاهده اپراتور",
   information_source: "منشأ اطلاعات", category: "دسته محصول", product_name: "نام محصول",
   brand: "برند", frequency: "دفعات مصرف", usage_duration: "مدت مصرف",
-  response: "نتیجه از نگاه مشتری", reaction: "واکنش پوست", medications: "داروهای مرتبط",
+  response: "نتیجه از نگاه مشتری", reaction: "واکنش پوست", amount: "مقدار مصرف", medications: "داروهای مرتبط",
   affected_areas: "مناطق درگیر", aggravating_factors: "عوامل تشدیدکننده", current_products: "محصولات فعلی",
   intake_channel: "روش دریافت اطلاعات", completion_status: "وضعیت تکمیل پرسشنامه",
   created_at: "تاریخ ایجاد پرونده", updated_at: "آخرین به‌روزرسانی",
@@ -119,6 +119,9 @@ const FIELD_LABELS: Record<string, string> = {
   procedures: "اقدامات پوستی اخیر", sun_exposure: "مواجهه با آفتاب",
   sunscreen_use: "دفعات استفاده از ضدآفتاب", sunscreen_reapply: "تمدید ضدآفتاب",
   cleansing_habit: "عادت پاک‌سازی", work_exposure: "شرایط محیط کار",
+  makeup_use: "میزان استفاده از آرایش", makeup_removal: "روش پاک‌کردن آرایش",
+  sweat_exercise: "تعریق و فعالیت بدنی", climate: "شرایط آب‌وهوایی",
+  sleep_stress: "خواب و استرس", shaving_hair_removal: "اصلاح و اپیلاسیون",
   main_goal: "هدف اصلی", budget: "محدوده بودجه", texture: "بافت ترجیحی",
   fragrance: "ترجیح درباره عطر", routine_complexity: "میزان سادگی روتین",
 };
@@ -641,6 +644,12 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                           {DURATION_OPTIONS.map((option) => <option key={option}>{option}</option>)}
                         </select>
                       </Field>
+                      <Field label="مقدار مصرف معمول">
+                        <select className="pro-input" value={item.amount ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { amount: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {["کمتر از مقدار توصیه‌شده", "طبق مقدار توصیه‌شده", "بیشتر از مقدار توصیه‌شده", "مقدار متغیر", "نمی‌داند"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
                       <Field label="نتیجه از نگاه مشتری">
                         <select className="pro-input" value={item.response ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { response: e.target.value })}>
                           <option value="">ثبت نشده</option>
@@ -771,6 +780,42 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                 <select className="pro-input" value={lifestyle.cleansing_habit ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, cleansing_habit: e.target.value })}>
                   <option value="">ثبت نشده</option>
                   {["یک‌بار در روز", "صبح و شب", "فقط شب", "پس از ورزش یا تعریق", "نامنظم"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="میزان استفاده از آرایش">
+                <select className="pro-input" value={lifestyle.makeup_use ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, makeup_use: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["هر روز", "بیشتر روزها", "گاهی", "به‌ندرت", "استفاده نمی‌کند"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="روش پاک‌کردن آرایش">
+                <select className="pro-input" value={lifestyle.makeup_removal ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, makeup_removal: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["پاک‌کننده مخصوص و سپس شوینده", "فقط شوینده", "دستمال مرطوب", "نامنظم", "آرایش ندارد"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="تعریق و فعالیت بدنی">
+                <select className="pro-input" value={lifestyle.sweat_exercise ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, sweat_exercise: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["کم", "متوسط", "زیاد / ورزش منظم", "کار بدنی و تعریق زیاد", "متغیر"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="شرایط آب‌وهوایی محل زندگی یا کار">
+                <select className="pro-input" value={lifestyle.climate ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, climate: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["گرم و خشک", "گرم و مرطوب", "سرد و خشک", "سرد و مرطوب", "متغیر"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="خواب و استرس (از نگاه مشتری)">
+                <select className="pro-input" value={lifestyle.sleep_stress ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, sleep_stress: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["خواب منظم / استرس کم", "خواب نامنظم", "استرس زیاد", "هر دو نامنظم / زیاد", "ترجیح می‌دهد مطرح نکند"].map((item) => <option key={item}>{item}</option>)}
+                </select>
+              </Field>
+              <Field label="اصلاح یا اپیلاسیون ناحیه صورت">
+                <select className="pro-input" value={lifestyle.shaving_hair_removal ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, shaving_hair_removal: e.target.value })}>
+                  <option value="">ثبت نشده</option>
+                  {["تیغ", "وکس یا بند", "کرم موبر", "لیزر", "روش دیگر", "انجام نمی‌دهد"].map((item) => <option key={item}>{item}</option>)}
                 </select>
               </Field>
             </div>
