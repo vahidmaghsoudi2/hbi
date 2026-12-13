@@ -1,10 +1,10 @@
 # HBI — مرجع Canonical محصولات، بانک مشکلات پوستی و مشاوره
 
 **Document ID:** HBI-PRODUCT-SKIN-CONSULTATION-SSOT-V1  
-**Status:** DOCUMENTATION BASELINE — منتظر بازبینی و Merge  
+**Status:** ACTIVE CANONICAL SOURCE — merged to `master` via PR #684 on 2026-12-12  
 **Created:** 2026-12-12  
 **Governing Issue:** [#683 — HBI Canonical Source of Truth](https://github.com/vahidmaghsoudi2/hbi/issues/683)  
-**Repository baseline:** `master @ 31ff501d5751872638be985630060d93955bb766`  
+**Initial audit baseline (historical):** `master @ 31ff501d5751872638be985630060d93955bb766`  
 **Scope:** Product Gallery · Product Master · ProductKnowledge · Evidence · Skin Problem Bank · ProductProblemLink · Problem-to-Need · Consultation · Recommendation
 
 > این سند مرجع یکپارچه و نقطه ورود این دامنه است. تا زمان Merge، فقط پیشنهاد مستنداتی در شاخه PR است. پس از Merge، Issue #683 و همین سند مرجع اصلی یکپارچه‌سازی می‌شوند. مراجع قدیمی در بخش تاریخچه و provenance حفظ می‌شوند؛ هیچ منبع تاریخی حذف یا بی‌دلیل بازنویسی نمی‌شود.
@@ -261,7 +261,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 4. تصمیم Product Owner را در موارد سیاستی حفظ کند؛
 5. از ایجاد مسیر یا بانک موازی جلوگیری کند.
 
-**Current disposition:** DOCUMENTATION PROPOSAL — NOT MERGED / NOT YET CANONICAL.
+**Current disposition (verified 2026-12-13):** ACTIVE CANONICAL SOURCE — PR #684 merged to `master` at `7760401fd8c43a8446cc09d7dbf3eda5c8657be7`. The SHA above is the historical audit baseline, not the current Master SHA. Current cross-domain navigation is governed by Issue #683; domain authorities #403, #406, #276 and #283 remain distinct.
 
 ## 11. تکمیل مرجع‌های عملیاتی و وضعیت واقعی Homepage / Product Intake
 
@@ -436,3 +436,64 @@ No implementation, data mutation, QA decision, lifecycle change, stock operation
 - A successful completeness report is therefore a limited structural check, not independent evidence QA or proof of product/problem suitability.
 - PR #594's current P5 ISDIN claim capture is updated to the current Mexico manufacturer page: 22% reduction in visible spot intensity and a 30-subject evaluation (ages 35–65, 84 days). The previous 31-subject / 15%-area wording is not present on the current page and is superseded; all current figures remain MANUFACTURER_CLAIM / UNVERIFIED, not independent evidence.
 - **Current PO correction (2026-12-13):** PR #594 P1 COSRX reference size is **150 ml**. This supersedes older #406 comments recording 200 ml. The old 200 ml test expectation is stale; correct it within the existing PR #594. Keep the PO value distinct from physical package/GTIN/market verification.
+
+
+## Live GitHub disposition refresh — 2026-12-13
+
+The following live GitHub states supersede the older dated status snapshots above. All closures preserve the public PR/Issue body, commits, diff and discussion; no branch or historical record was deleted.
+
+| Item | Verified live disposition | Reason / retained authority |
+|---|---|---|
+| PR #284 | CLOSED / UNMERGED | Superseded by DuplicateCheck UI code already present in Master; historical six-scenario evidence remains in the PR. |
+| PR #312 | CLOSED / UNMERGED | Superseded by corrected cross-shelf audit PR #313; both are now closed/unmerged historical sources. |
+| PR #661 | CLOSED / UNMERGED | Superseded by PR #662, merged 2026-11-25. |
+| PR #668 | CLOSED / UNMERGED | Market metadata non-authoritative policy is already in Master through merged PR #678; no claim that PR #670's other work is implemented or authorized. |
+| PR #685 | CLOSED / UNMERGED | Unsafe no-guess candidate; semantic defects remain documented. Continue Intake-specific standards in PO-designated PR #677; PR #680 remains a separate nullable-identity candidate and must be independently revalidated. |
+| Issue #667 | CLOSED / COMPLETED | Its merge-decision request is complete: PR #666 merged 2026-11-26 and earlier assessment PR #663 also merged. Neither merge applied a QA verdict or ProductKnowledge refresh/read-back; those remain unverified and are not implied by this closure. |
+
+These are controlled retirements of stale or superseded review paths, not a blanket cleanup of unrelated open work. Keep distinct active authorities #403, #406, #276, #283, #396 and the cross-domain registry #683. No Product Master, ProductKnowledge, Evidence, QA, lifecycle, Inventory, application code, schema, API or database data was changed by this status refresh.
+
+
+### Additional historical draft retirement — 2026-12-13
+
+The unmerged S03–S10 / cross-shelf draft group was closed as historical provenance after confirming that these branches are not accepted current baselines and the active Problem Bank references already live in Master:
+- Closed: PRs #303, #304, #306–#311 and #313.
+- Earlier closures retained: PR #305 (superseded by #306) and PR #312 (superseded by #313).
+- The full branch histories, diffs, source text and comments remain available on GitHub; no branch content was merged, deleted or represented as accepted clinical/Need data.
+- Current data/working authority remains the Master P01–P61 Map and Working Records. Issue #683 is the cross-domain navigation/reconciliation front door; this retirement does not close or replace #403/#406/#276/#283/#396.
+
+
+### Additional adjacent historical proposal retirement — 2026-12-13
+
+The following stale documentation/research proposals were closed unmerged after their active authority and acceptance boundary were identified. Their branch histories and unique source material remain preserved on GitHub; none was promoted to current Master behavior or accepted evidence.
+
+| Closed PRs | Historical scope | Current authority / boundary |
+|---|---|---|
+| #295–#300, #314 | Customer-language criteria, source registry, verification/acquisition reports and evidence plan | Issue #294 remains the current discovery gate; its latest recorded result is zero verified sources and corpus creation BLOCKED / NOT AUTHORIZED. |
+| #348 | Early integrated skin consultation intelligence roadmap | Program roadmap #403 and cross-domain registry #683; domain authorities remain separate. |
+| #356 | Product Intake Stage 1–2 reality audit on an old Master SHA | Operational Intake/G8 tracker #283; cross-domain registry #683. |
+| #405 | Correction to former three-domain roadmap | Current program roadmap #403 and cross-domain registry #683. |
+| #412, #416 | Draft dry-skin and S01 evidence/intake packets | Draft/provenance only; Product Knowledge decisions remain under #406. No clinical or evidence acceptance is implied. |
+| #411 | Seven-product research continuity ledger | Historical seven-product provenance only; active Skin V1 scope remains six products P1–P5 and P7 under #406. |
+| #473 | Structural S04–S10 status view | Historical status artifact only; current Problem Bank records remain the P01–P61 Map and Working Records in Master. |
+| #520 | Old v3.4 roadmap branch | #403 is the program-level roadmap; #683 is the cross-domain registry. No parallel roadmap branch remains active. |
+| #608 | Encyclopedia-primary documentation alignment proposal | PO decision in #406 remains authoritative; this branch's documentation is not merged into Master. |
+
+PR #521 (skin selector UI filter), #523 (snapshot exporter), #594 (six-product manifest), #598 (Homepage target IA), #670 (Problem-to-Need proposal), #680 (nullable identity candidate), and #677 (PO-designated Smart Product Intake workspace) were deliberately **not** closed in this pass because they represent distinct unresolved candidate work or an explicit PO-preserved draft. Their current status must be refreshed before any merge or operational claim.
+
+
+### Older audit and predecessor PR retirement — 2026-12-13
+
+Additional stale review paths were closed unmerged after confirming their dated baseline or explicit successor. Their full history remains preserved:
+
+| Closed PR | Disposition | Current reference |
+|---|---|---|
+| #261, #265 | Historical customer-consultation / operational reality audits pinned to old Master SHAs | #403 / #683; use live Master for current state. |
+| #271 | Historical Product Intake roadmap/ledger reconciliation on an old SHA | #283 operational tracker; #403 program roadmap; #683 cross-domain registry. |
+| #289, #315 | Early strategic / consolidated roadmap proposals, not accepted current baselines | #403 / #683. |
+| #342 | Old pilot browser-proof draft; not current G8 acceptance or merge authorization | #283; G8 remains BLOCKED / NOT VERIFIED. |
+| #355 | Disposable in-memory Product Intake test; not identity evidence or live G8 acceptance | #283 / #683. |
+| #358 | Dated Stage 5–6 reality audit on an old Master SHA | #403 / #683. |
+| #465 | Earlier ProductKnowledge read-only GET implementation | Superseded by merged PR #537 (e6e9cdd08cd74df38cf719f499622b17605e6305), which includes no-write GET behavior and additional read-only fields/tests. |
+
+These closures retire obsolete review paths only. They do not delete the underlying evidence or assert completion of any separate operational acceptance gate.
