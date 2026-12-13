@@ -204,6 +204,7 @@ export function searchOperatorCustomer(
   if (criteria.mobile?.trim()) params.set("mobile", criteria.mobile.trim());
   if (criteria.familyName?.trim()) params.set("family_name", criteria.familyName.trim());
   if (criteria.customerId?.trim()) params.set("customer_id", criteria.customerId.trim());
+  if (criteria.customerId?.trim()) params.set("customer_id", criteria.customerId.trim());
   return request(
     `/customers/operator-search?${params.toString()}`,
     {},
