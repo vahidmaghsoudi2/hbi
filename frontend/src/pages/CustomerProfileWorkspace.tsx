@@ -715,11 +715,11 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           <fieldset className="pro-fieldset">
             <legend>۲) مشکلات و نشانه‌های پوستی</legend>
             <p className="pro-muted">هر مشکل را جداگانه اضافه کن. شناسه‌های بانک صرفاً برای اتصال به فهرست کاری HBI هستند و به‌تنهایی تشخیص پزشکی یا تأیید تناسب محصول محسوب نمی‌شوند.</p>
-            {concerns.map((item) => (
+            {concerns.map((item, index) => (
               <article className="pro-product-card" key={item.id} style={{ marginBottom: "0.75rem" }}>
                 <div className="pro-panel-head">
                   <div>
-                    <h3>{item.title || "موضوع پوستی جدید"}</h3>
+                    <h3>مشکل {faDigits(String(index + 1))}: {item.title || "موضوع پوستی جدید"}</h3>
                     <p className="pro-muted">ثبت در پرونده: {formatDate(item.recorded_at)} · آخرین به‌روزرسانی: {formatDate(item.last_updated_at)}</p>
                   </div>
                   <button type="button" className="pro-btn-secondary" onClick={() => updateSection("skin_concerns", concerns.filter((entry) => entry.id !== item.id))}>حذف این مورد</button>
