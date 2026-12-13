@@ -360,6 +360,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const nextFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() >= Date.now()) ?? null, [scheduledFollowUps]);
   const followupPlan = (profile.consultations_followups ?? {}) as JsonRecord;
   const displayedNextFollowUp = nextFollowUp?.scheduled_at ?? followupPlan.next_visit_at ?? null;
+  const followupPlan = (profile.consultations_followups ?? {}) as JsonRecord;
+  const displayedNextFollowUp = nextFollowUp?.scheduled_at ?? followupPlan.next_visit_at ?? null;
   const overdueFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() < Date.now()) ?? null, [scheduledFollowUps]);
 
   async function loadProductCatalog() {
@@ -1276,6 +1278,18 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
 
           <section className="pro-fieldset">
             <h2>۹) تاریخچه مراجعه و پیگیری</h2>
+            <div className="pro-panel" style={{ marginTop: "1rem" }}>
+              <h3>برنامه مراجعه بعدی</h3>
+              <p className="pro-muted">تاریخ را اپراتور ثبت می‌کند. این یادداشت حتی اگر هنوز جلسه مشاوره‌ای ساخته نشده باشد، در پرونده مشتری حفظ می‌شود.</p>
+              <div className="pro-grid-2">
+                <Field label="تاریخ و ساعت مراجعه یا پیگیری بعدی">
+                  <input className="pro-input" type="datetime-local" value={followupPlan.next_visit_at ? String(followupPlan.next_visit_at).slice(0, 16) : ""} onChange={(e) => updateSection("consultations_followups", { ...followupPlan, next_visit_at: e.target.value || null })} />
+                </Field>
+                <Field label="یادداشت پیگیری">
+                  <input className="pro-input" value={followupPlan.next_visit_note ?? ""} onChange={(e) => updateSection("consultations_followups", { ...followupPlan, next_visit_note: e.target.value })} placeholder="مثلاً بررسی تحمل محصول پس از دو هفته" />
+                </Field>
+              </div>
+            </div>
             {cases.length ? (
               <div className="pro-product-grid">
                 {cases.map((item) => (
