@@ -1,13 +1,15 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   createOperatorCustomer,
   createOperatorCustomerFollowUp,
   getOperatorCustomerProfile,
   saveOperatorCustomerProfile,
   searchOperatorCustomer,
+  getProductKnowledge,
+  listManageableProducts,
   type OperatorCustomerCaseDTO,
 } from "../api/client";
-import type { CustomerSearchResult } from "../types/api";
+import type { CustomerSearchResult, ProductDTO, ProductKnowledgeDTO } from "../types/api";
 
 type JsonRecord = Record<string, any>;
 
@@ -251,6 +253,11 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const [newMobile, setNewMobile] = useState("");
   const [followCaseId, setFollowCaseId] = useState("");
   const [followDate, setFollowDate] = useState("");
+  const [catalogProducts, setCatalogProducts] = useState<ProductDTO[]>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [productKnowledge, setProductKnowledge] = useState<Record<string, ProductKnowledgeDTO>>({});
+  const [knowledgeLoading, setKnowledgeLoading] = useState<string[]>([]);
 
   const lastVisit = useMemo(() => cases[0] ?? null, [cases]);
   const scheduledFollowUps = useMemo(() => cases.flatMap((item) =>
@@ -259,6 +266,44 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     .sort((a, b) => new Date(String(a.scheduled_at)).getTime() - new Date(String(b.scheduled_at)).getTime()), [cases]);
   const nextFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() >= Date.now()) ?? null, [scheduledFollowUps]);
   const overdueFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() < Date.now()) ?? null, [scheduledFollowUps]);
+
+  async function loadProductCatalog() {
+    setCatalogLoading(true);
+    setCatalogError(null);
+    try {
+      const token = await getOperatorToken();
+      if (!token) throw new Error("نشست اپراتور برای دریافت کاتالوگ در دسترس نیست.");
+      const products = await listManageableProducts(token);
+      setCatalogProducts(products.filter((item) => !item.product_line || item.product_line.toUpperCase() === "SKIN"));
+    } catch (err) {
+      setCatalogError(err instanceof Error ? err.message : "دریافت کاتالوگ محصولات انجام نشد.");
+    } finally {
+      setCatalogLoading(false);
+    }
+  }
+
+  async function loadKnowledge(productId: string) {
+    if (!productId || productKnowledge[productId] || knowledgeLoading.includes(productId)) return;
+    setKnowledgeLoading((previous) => [...previous, productId]);
+    try {
+      const token = await getOperatorToken();
+      if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
+      const knowledge = await getProductKnowledge(productId, token);
+      setProductKnowledge((previous) => ({ ...previous, [productId]: knowledge }));
+    } catch {
+      setProductKnowledge((previous) => ({ ...previous, [productId]: {
+        product_id: productId,
+        product_knowledge_id: "",
+        evidence_status: "NOT_AVAILABLE",
+      } }));
+    } finally {
+      setKnowledgeLoading((previous) => previous.filter((item) => item !== productId));
+    }
+  }
+
+  useEffect(() => {
+    void loadProductCatalog();
+  }, []);
 
   function updateSection(key: string, value: unknown) {
     setProfile((previous) => ({ ...previous, [key]: value }));
@@ -723,13 +768,33 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
 
           <fieldset className="pro-fieldset">
             <legend>۳) روتین فعلی و محصولات مصرفی</legend>
-            <p className="pro-muted">دسته‌ها با قالب‌های محصولات پوستی ثبت‌شده در HBI هم‌راستا هستند. نام محصول را دقیق بنویس تا بعداً بتوان آن را با محصول ثبت‌شده در کاتالوگ تطبیق داد.</p>
+            <p className="pro-muted">دسته‌ها با قالب‌های محصولات پوستی HBI هم‌راستا هستند. می‌توانی محصول گالری را انتخاب کنی تا ترکیبات، ادعاها، دستور مصرف و محدودیت‌های ثبت‌شده آن را ببینی؛ محصول خارج از کاتالوگ نیز قابل ثبت است.</p>
+            {catalogLoading ? <p className="pro-muted">در حال دریافت کاتالوگ محصولات...</p> : null}
+            {catalogError ? <p className="pro-muted">{catalogError}</p> : null}
             {(["morning", "evening"] as const).map((period) => (
               <section key={period} className="pro-product-card" style={{ marginBottom: "0.75rem" }}>
                 <h3>{period === "morning" ? "روتین صبح" : "روتین شب"}</h3>
                 {(Array.isArray(routine[period]) ? routine[period] : []).map((item: JsonRecord) => (
                   <article key={item.id} className="pro-panel" style={{ marginBottom: "0.5rem" }}>
                     <div className="pro-grid-2">
+                      <Field label="محصول ثبت‌شده در کاتالوگ گالری (اختیاری)">
+                        <select className="pro-input" value={item.product_id ?? ""} onChange={(e) => {
+                          const selected = catalogProducts.find((product) => product.product_id === e.target.value);
+                          updateRoutineProduct(period, item.id, {
+                            product_id: selected?.product_id ?? "",
+                            product_name: selected?.product_name ?? item.product_name,
+                            brand: selected?.brand ?? item.brand,
+                          });
+                          if (selected) void loadKnowledge(selected.product_id);
+                        }}>
+                          <option value="">محصول خارج از کاتالوگ / هنوز تطبیق نشده</option>
+                          {catalogProducts.map((product) => (
+                            <option key={product.product_id} value={product.product_id}>
+                              {product.brand} · {product.product_name}
+                            </option>
+                          ))}
+                        </select>
+                      </Field>
                       <Field label="دسته محصول">
                         <select className="pro-input" value={item.category ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { category: e.target.value })}>
                           <option value="">انتخاب نشده</option>
@@ -841,6 +906,26 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                           </select>
                         </Field>
                       </div>
+                    ) : null}
+                    {item.product_id ? (
+                      <details className="pro-product-card" style={{ marginTop: "0.5rem" }}>
+                        <summary>ویژگی‌ها و دانش ثبت‌شده این محصول در HBI</summary>
+                        {knowledgeLoading.includes(item.product_id) ? <p className="pro-muted">در حال دریافت اطلاعات ثبت‌شده محصول...</p> : null}
+                        {productKnowledge[item.product_id] ? (
+                          <>
+                            {productKnowledge[item.product_id].ingredients ? <p><strong>ترکیبات ثبت‌شده:</strong> {productKnowledge[item.product_id].ingredients}</p> : null}
+                            {productKnowledge[item.product_id].ingredient_roles ? <p><strong>نقش ترکیبات:</strong> {productKnowledge[item.product_id].ingredient_roles}</p> : null}
+                            {productKnowledge[item.product_id].known_use_cases ? <p><strong>کاربردهای ثبت‌شده:</strong> {productKnowledge[item.product_id].known_use_cases}</p> : null}
+                            {productKnowledge[item.product_id].claimed_benefits ? <p><strong>مزایای ادعاشده:</strong> {productKnowledge[item.product_id].claimed_benefits}</p> : null}
+                            {productKnowledge[item.product_id].manufacturer_claims ? <p><strong>ادعاهای سازنده:</strong> {productKnowledge[item.product_id].manufacturer_claims}</p> : null}
+                            {productKnowledge[item.product_id].usage_instructions ? <p><strong>دستور مصرف ثبت‌شده:</strong> {productKnowledge[item.product_id].usage_instructions}</p> : null}
+                            {productKnowledge[item.product_id].contraindications ? <p><strong>محدودیت‌ها و هشدارهای ثبت‌شده:</strong> {productKnowledge[item.product_id].contraindications}</p> : null}
+                            {productKnowledge[item.product_id].other_attributes ? <p><strong>ویژگی‌های دیگر:</strong> {productKnowledge[item.product_id].other_attributes}</p> : null}
+                            {!productKnowledge[item.product_id].ingredients && !productKnowledge[item.product_id].known_use_cases && !productKnowledge[item.product_id].claimed_benefits && !productKnowledge[item.product_id].manufacturer_claims && !productKnowledge[item.product_id].usage_instructions && !productKnowledge[item.product_id].contraindications ? <p className="pro-muted">برای این محصول هنوز دانش قابل نمایش ثبت نشده است.</p> : null}
+                            <p className="pro-muted">ادعاهای سازنده از اطلاعات قطعی و شواهد مستقل جدا نگه داشته می‌شوند؛ این نمایش به‌تنهایی تناسب محصول برای مشتری را تأیید نمی‌کند.</p>
+                          </>
+                        ) : null}
+                      </details>
                     ) : null}
                     <Field label="واکنش یا نکته مصرف">
                       <input className="pro-input" value={item.reaction ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { reaction: e.target.value })} placeholder="مثلاً سوزش، خشکی، جوش یا بدون واکنش" />
