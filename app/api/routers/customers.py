@@ -236,26 +236,39 @@ async def operator_search_customer(
         raise HTTPException(status_code=422, detail="شماره موبایل، نام خانوادگی یا شناسه پرونده را وارد کنید.")
 
     query = db.query(Customer)
-    if supplied_customer_id:
-        query = query.filter(Customer.customer_id == supplied_customer_id)
-    candidates = query.order_by(Customer.family_name, Customer.name).all()
-    matches = []
-    for candidate in candidates:
-        if supplied_mobile:
+    if supplied_mobile:
+        # Check the number globally before applying optional name or ID filters.
+        mobile_matches = []
+        for candidate in query.order_by(Customer.family_name, Customer.name).all():
             try:
                 candidate_mobile = normalize_iran_mobile(candidate.mobile)
             except ValueError:
                 continue
-            if candidate_mobile != supplied_mobile:
-                continue
-        if supplied_family:
-            stored_family = (candidate.family_name or "").strip().casefold()
-            if supplied_family not in stored_family:
-                continue
-        matches.append(candidate)
+            if candidate_mobile == supplied_mobile:
+                mobile_matches.append(candidate)
+        duplicate_mobile = len(mobile_matches) > 1
+        if duplicate_mobile:
+            matches = mobile_matches
+        else:
+            matches = [
+                item for item in mobile_matches
+                if (not supplied_family or supplied_family in (item.family_name or "").strip().casefold())
+                and (not supplied_customer_id or supplied_customer_id == item.customer_id)
+            ]
+    else:
+        if supplied_customer_id:
+            query = query.filter(Customer.customer_id == supplied_customer_id)
+        candidates = query.order_by(Customer.family_name, Customer.name).all()
+        matches = []
+        for candidate in candidates:
+            if supplied_family:
+                stored_family = (candidate.family_name or "").strip().casefold()
+                if supplied_family not in stored_family:
+                    continue
+            matches.append(candidate)
+        duplicate_mobile = False
 
     public_matches = [_customer_public(item) for item in matches[:50]]
-    duplicate_mobile = bool(supplied_mobile and len(matches) > 1)
     if len(matches) == 1:
         return {"found": True, "customer": public_matches[0], "matches": public_matches, "ambiguous": False, "duplicate_mobile": False}
     return {
