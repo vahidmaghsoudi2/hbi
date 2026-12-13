@@ -137,6 +137,8 @@ const VALUE_LABELS: Record<string, string> = {
   SCHEDULED: "برنامه‌ریزی‌شده",
   COMPLETED: "انجام‌شده",
   CANCELLED: "لغوشده",
+  VERIFIED: "بررسی و تأیید شده", PARTIAL: "اطلاعات ناقص", UNKNOWN: "نامشخص",
+  PENDING: "در انتظار بررسی", CONFLICT: "دارای تعارض", NOT_AVAILABLE: "دانش محصول در دسترس نیست",
 };
 const FIELD_LABELS: Record<string, string> = {
   basic_identity: "اطلاعات هویتی", name: "نام", family_name: "نام خانوادگی", mobile: "شماره موبایل",
@@ -156,6 +158,8 @@ const FIELD_LABELS: Record<string, string> = {
   information_source: "منشأ اطلاعات", category: "دسته محصول", product_name: "نام محصول",
   brand: "برند", frequency: "دفعات مصرف", usage_duration: "مدت مصرف",
   response: "نتیجه از نگاه مشتری", reaction: "واکنش پوست", amount: "مقدار مصرف", medications: "داروهای مرتبط",
+  ingredient: "ترکیب", ingredient_role: "نقش ترکیب", texture: "بافت", ph: "پی‌اچ",
+  fragrance: "عطر", packaging: "بسته‌بندی", product_category: "دسته محصول",
   affected_areas: "مناطق درگیر", aggravating_factors: "عوامل تشدیدکننده", current_products: "محصولات فعلی",
   intake_channel: "روش دریافت اطلاعات", completion_status: "وضعیت تکمیل پرسشنامه",
   created_at: "تاریخ ایجاد پرونده", updated_at: "آخرین به‌روزرسانی",
@@ -918,14 +922,15 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                         {knowledgeLoading.includes(item.product_id) ? <p className="pro-muted">در حال دریافت اطلاعات ثبت‌شده محصول...</p> : null}
                         {productKnowledge[item.product_id] ? (
                           <>
-                            {productKnowledge[item.product_id].ingredients ? <p><strong>ترکیبات ثبت‌شده:</strong> {productKnowledge[item.product_id].ingredients}</p> : null}
-                            {productKnowledge[item.product_id].ingredient_roles ? <p><strong>نقش ترکیبات:</strong> {productKnowledge[item.product_id].ingredient_roles}</p> : null}
-                            {productKnowledge[item.product_id].known_use_cases ? <p><strong>کاربردهای ثبت‌شده:</strong> {productKnowledge[item.product_id].known_use_cases}</p> : null}
-                            {productKnowledge[item.product_id].claimed_benefits ? <p><strong>مزایای ادعاشده:</strong> {productKnowledge[item.product_id].claimed_benefits}</p> : null}
-                            {productKnowledge[item.product_id].manufacturer_claims ? <p><strong>ادعاهای سازنده:</strong> {productKnowledge[item.product_id].manufacturer_claims}</p> : null}
-                            {productKnowledge[item.product_id].usage_instructions ? <p><strong>دستور مصرف ثبت‌شده:</strong> {productKnowledge[item.product_id].usage_instructions}</p> : null}
-                            {productKnowledge[item.product_id].contraindications ? <p><strong>محدودیت‌ها و هشدارهای ثبت‌شده:</strong> {productKnowledge[item.product_id].contraindications}</p> : null}
-                            {productKnowledge[item.product_id].other_attributes ? <p><strong>ویژگی‌های دیگر:</strong> {productKnowledge[item.product_id].other_attributes}</p> : null}
+                            <p><strong>وضعیت دانش محصول:</strong> {VALUE_LABELS[productKnowledge[item.product_id].evidence_status ?? productKnowledge[item.product_id].domain_evidence_status ?? "UNKNOWN"] ?? "وضعیت ثبت‌شده"}</p>
+                            {productKnowledge[item.product_id].ingredients ? <p><strong>ترکیبات ثبت‌شده:</strong> {readableLegacyText(productKnowledge[item.product_id].ingredients)}</p> : null}
+                            {productKnowledge[item.product_id].ingredient_roles ? <p><strong>نقش ترکیبات:</strong> {readableLegacyText(productKnowledge[item.product_id].ingredient_roles)}</p> : null}
+                            {productKnowledge[item.product_id].known_use_cases ? <p><strong>کاربردهای ثبت‌شده:</strong> {readableLegacyText(productKnowledge[item.product_id].known_use_cases)}</p> : null}
+                            {productKnowledge[item.product_id].claimed_benefits ? <p><strong>مزایای ادعاشده:</strong> {readableLegacyText(productKnowledge[item.product_id].claimed_benefits)}</p> : null}
+                            {productKnowledge[item.product_id].manufacturer_claims ? <p><strong>ادعاهای سازنده:</strong> {readableLegacyText(productKnowledge[item.product_id].manufacturer_claims)}</p> : null}
+                            {productKnowledge[item.product_id].usage_instructions ? <p><strong>دستور مصرف ثبت‌شده:</strong> {readableLegacyText(productKnowledge[item.product_id].usage_instructions)}</p> : null}
+                            {productKnowledge[item.product_id].contraindications ? <p><strong>محدودیت‌ها و هشدارهای ثبت‌شده:</strong> {readableLegacyText(productKnowledge[item.product_id].contraindications)}</p> : null}
+                            {productKnowledge[item.product_id].other_attributes ? <p><strong>ویژگی‌های دیگر:</strong> {readableLegacyText(productKnowledge[item.product_id].other_attributes)}</p> : null}
                             {!productKnowledge[item.product_id].ingredients && !productKnowledge[item.product_id].known_use_cases && !productKnowledge[item.product_id].claimed_benefits && !productKnowledge[item.product_id].manufacturer_claims && !productKnowledge[item.product_id].usage_instructions && !productKnowledge[item.product_id].contraindications ? <p className="pro-muted">برای این محصول هنوز دانش قابل نمایش ثبت نشده است.</p> : null}
                             <p className="pro-muted">ادعاهای سازنده از اطلاعات قطعی و شواهد مستقل جدا نگه داشته می‌شوند؛ این نمایش به‌تنهایی تناسب محصول برای مشتری را تأیید نمی‌کند.</p>
                           </>
