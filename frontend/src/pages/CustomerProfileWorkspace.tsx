@@ -293,7 +293,8 @@ function readable(value: unknown, depth = 0): string[] {
     return Object.entries(value as JsonRecord).flatMap(([key, item]) => {
       if (key === "id" || key.endsWith("_id")) return [];
       const label = FIELD_LABELS[key] ?? "سایر اطلاعات";
-      const lines = readable(item, depth + 1);
+      const dateValue = typeof item === "string" && /(?:_at|_date)$/.test(key) ? item : null;
+      const lines = dateValue ? [formatDate(dateValue)] : readable(item, depth + 1);
       return lines.length ? [label + ": " + lines.join("؛ ")] : [];
     });
   }
