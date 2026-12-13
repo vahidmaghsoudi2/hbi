@@ -1443,7 +1443,7 @@ export default function NewHomePage() {
                   </div>
                   <div>
                     <label className="pro-label" htmlFor="mobile">موبایل (در صورت ثبت)</label>
-                    <input id="mobile" className="pro-input" inputMode="numeric" maxLength={11} value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="۱۱ رقم، ۰۹..." />
+                    <input id="mobile" className="pro-input" inputMode="numeric" maxLength={20} value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="۱۱ رقم، ۰۹..." />
                   </div>
                 </div>
                 <div className="pro-actions">
