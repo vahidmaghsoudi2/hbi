@@ -231,7 +231,7 @@ def _ensure_customer_mobile_uniqueness():
 
     with engine.begin() as conn:
         rows = conn.execute(
-            text('SELECT customer_id, mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> ""')
+            text("SELECT customer_id, mobile FROM \"Customer\" WHERE mobile IS NOT NULL AND mobile <> ''")
         ).fetchall()
         grouped = {}
         for customer_id, raw_mobile in rows:
@@ -261,22 +261,22 @@ def _ensure_customer_mobile_uniqueness():
         # instead; no new duplicate can be inserted or assigned.
         if not duplicate_values and not has_raw_duplicates:
             conn.execute(text(
-                'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" '
-                'ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> ""'
+                "CREATE UNIQUE INDEX IF NOT EXISTS \"uq_customer_mobile_nonempty\" "
+                "ON \"Customer\"(mobile) WHERE mobile IS NOT NULL AND mobile <> ''"
             ))
 
         conn.execute(text(
             'CREATE TRIGGER IF NOT EXISTS "trg_customer_mobile_unique_insert" '
             'BEFORE INSERT ON "Customer" '
-            'WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> "" '
-            'AND EXISTS (SELECT 1 FROM "Customer" WHERE mobile = NEW.mobile) '
+            "WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> '' "
+            "AND EXISTS (SELECT 1 FROM \"Customer\" WHERE mobile = NEW.mobile) "
             "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
         ))
         conn.execute(text(
             'CREATE TRIGGER IF NOT EXISTS "trg_customer_mobile_unique_update" '
             'BEFORE UPDATE OF mobile ON "Customer" '
             'WHEN NEW.mobile IS NOT NULL AND NEW.mobile <> "" '
-            'AND EXISTS (SELECT 1 FROM "Customer" WHERE mobile = NEW.mobile AND customer_id <> NEW.customer_id) '
+            "AND EXISTS (SELECT 1 FROM \"Customer\" WHERE mobile = NEW.mobile AND customer_id <> NEW.customer_id) "
             "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
         ))
 
