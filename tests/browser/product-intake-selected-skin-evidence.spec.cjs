@@ -241,3 +241,148 @@ test("Anua soothing claim maps to manufacturer claims, not ingredients", async (
   });
   expect(productCreateCount).toBe(0);
 });
+
+test("newly registered skin product can save source-bound template evidence drafts", async ({ page }) => {
+  await page.addInitScript(() => {
+    sessionStorage.setItem("hbi_admin_access_token", "new-skin-evidence-fixture-token");
+  });
+
+  const productId = "HBI-PROD-NEW-SKIN-FIXTURE01";
+  let productCreateCount = 0;
+  let researchPayload = null;
+  let researchRequestCount = 0;
+
+  // Isolated browser fixtures only; no live API or database writes.
+  await page.route("**/api/v1/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const path = url.pathname;
+    const method = request.method();
+
+    if (path.endsWith("/auth/pilot-operator-token") && method === "POST") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ access_token: "fixture-operator-token", refresh_token: "fixture-refresh-token", token_type: "bearer" }),
+      });
+    }
+
+    if (path.endsWith("/products/duplicate-check/") && method === "POST") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ result: "NEW", check_id: "DUP-NEW-SKIN-001", reason: "isolated fixture", candidates: [] }),
+      });
+    }
+
+    if (path.endsWith("/products/") && method === "POST") {
+      productCreateCount += 1;
+      const body = request.postDataJSON();
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({
+          product_id: productId,
+          brand: body.brand,
+          product_name: body.product_name,
+          product_line: body.product_line,
+          variant: body.variant,
+          size_value: body.size_value,
+          size_unit: body.size_unit,
+          identity_status: "NEEDS_REVIEW",
+          qa_verdict: "PENDING",
+          status: "DRAFT",
+        }),
+      });
+    }
+
+    if (path.endsWith(`/products/${productId}/research-draft`) && method === "POST") {
+      researchRequestCount += 1;
+      researchPayload = request.postDataJSON();
+      return route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify((researchPayload.assertions || []).map((item, index) => ({
+          evidence_id: `NEW-SKIN-EVIDENCE-${index + 1}`,
+          product_id: productId,
+          claim: item.claim,
+          field: item.field,
+          claim_type: item.claim_type,
+          source_type: item.source_type,
+          source_reference: item.source_reference,
+          qa_status: "PENDING",
+          evidence_status: "UNKNOWN",
+          conflict_status: "NONE",
+        }))),
+      });
+    }
+
+    if (path.endsWith("/evidence/") || path.endsWith("/products/manage") || path.endsWith("/products/sellable")) {
+      return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+    }
+
+    if (path.endsWith("/reports/sales/period/today")) {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ sale_count: 0, revenue_toman: 0, revenue_usd: 0 }),
+      });
+    }
+
+    return route.fulfill({ status: 200, contentType: "application/json", body: "[]" });
+  });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "فضای کاری مدیر" })).toBeVisible();
+  await page.getByRole("button", { name: "ورود به مدیریت محصولات" }).click();
+  await page.getByRole("button", { name: "شروع ورود محصول" }).click();
+
+  await page.getByLabel("۱) خلاصه معرفی شما").fill("سرم درمانی آزمایشی, برند: TestBrand, حجم 30 ml");
+  await page.getByRole("button", { name: "تکمیل هوشمند اطلاعات" }).click();
+  await page.locator("#product-line-select").selectOption("SKIN");
+  await page.locator("#skin-template").selectOption("SERUM_TREATMENT");
+
+  await page.getByRole("button", { name: "بررسی تکراری بودن" }).click();
+  await expect(page.getByText("بررسی تکراری: NEW", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "ثبت محصول به‌صورت Draft" }).click();
+  await expect(page.getByRole("status")).toContainText(productId);
+
+  const activeIngredient = page.locator("label.pro-label")
+    .filter({ hasText: "مواد فعال اعلام‌شده" })
+    .locator("..").locator("textarea");
+  await expect(activeIngredient).toBeEnabled();
+  await activeIngredient.fill("Niacinamide is listed in the cited manufacturer INCI.");
+
+  const usage = page.locator("label.pro-label")
+    .filter({ hasText: "روش و تناوب مصرف طبق برچسب" })
+    .locator("..").locator("textarea");
+  await usage.fill("Apply according to the manufacturer's directions.");
+
+  await page.locator("label.pro-label")
+    .filter({ hasText: "نشانی یا مرجع دقیق منبع" })
+    .locator("..").locator("input")
+    .fill("https://manufacturer.example/product/serum");
+
+  const saveEvidence = page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" });
+  await expect(saveEvidence).toBeEnabled();
+  await saveEvidence.click();
+  await expect(page.getByRole("status")).toContainText("QA=PENDING");
+
+  expect(productCreateCount).toBe(1);
+  expect(researchRequestCount).toBe(1);
+  expect(researchPayload.assertions).toHaveLength(2);
+  expect(researchPayload.assertions[0]).toMatchObject({
+    claim: "Niacinamide is listed in the cited manufacturer INCI.",
+    field: "ingredients",
+    claim_type: "MANUFACTURER_CLAIM",
+    source_type: "MANUFACTURER",
+    source_reference: "https://manufacturer.example/product/serum",
+  });
+  expect(researchPayload.assertions[1]).toMatchObject({
+    claim: "Apply according to the manufacturer's directions.",
+    field: "usage_instructions",
+    claim_type: "MANUFACTURER_CLAIM",
+    source_type: "MANUFACTURER",
+    source_reference: "https://manufacturer.example/product/serum",
+  });
+});
