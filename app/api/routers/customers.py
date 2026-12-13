@@ -19,6 +19,8 @@ from app.services.case_service import CaseService
 from app.services.feedback_service import FeedbackService
 from app.models.case import Case
 from app.models.customer import Customer
+from app.services.customer_service import normalize_iran_mobile
+from app.services.follow_up_service import FollowUpService
 
 
 router = APIRouter()
@@ -113,9 +115,10 @@ def _customer_public(c) -> Dict[str, Any]:
         "name": c.name,
         "family_name": getattr(c, "family_name", None),
         "mobile": c.mobile,
-        "consent_to_store_data": c.consent_to_store_data,
         "concerns": getattr(c, "concerns", None),
         "skin_profile": getattr(c, "skin_profile", None),
+        "created_at": c.created_at.isoformat() if getattr(c, "created_at", None) else None,
+        "updated_at": c.updated_at.isoformat() if getattr(c, "updated_at", None) else None,
     }
 
 
@@ -132,6 +135,19 @@ OPERATOR_PROFILE_SECTIONS = frozenset({
     "consultations_followups",
     "data_governance",
 })
+
+
+class OperatorCustomerCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    family_name: Optional[str] = Field(default=None, max_length=120)
+    mobile: Optional[str] = None
+
+
+class OperatorFollowUpRequest(BaseModel):
+    case_id: str
+    scheduled_at: datetime
+    recommendation_id: Optional[str] = None
+    feedback_id: Optional[str] = None
 
 
 class OperatorCustomerProfileRequest(BaseModel):
@@ -158,30 +174,77 @@ def _operator_profile_document(raw: Optional[str]) -> Dict[str, Any]:
     }
 
 
-@router.get("/operator-search")
-async def operator_search_customer(
-    mobile: str = Query(..., min_length=5),
-    family_name: str = Query(..., min_length=1),
+@router.post("/operator", status_code=status.HTTP_201_CREATED)
+async def create_operator_customer(
+    data: OperatorCustomerCreateRequest,
     db: Session = Depends(get_db),
     operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
 ):
-    """Internal operator lookup. Both mobile and family name must match."""
-    digits = "".join(ch for ch in mobile if ch.isdigit())
-    if len(digits) < 10:
-        raise HTTPException(status_code=422, detail="A valid mobile number is required")
-    supplied_family = family_name.strip().casefold()
-    # Resolve the pair together. Looking up mobile first can select a legacy
-    # duplicate with a different family name and hide the correct customer.
-    candidates = db.query(Customer).all()
-    matches = [
-        candidate for candidate in candidates
-        if "".join(ch for ch in (candidate.mobile or "") if ch.isdigit()) == digits
-        and candidate.family_name
-        and candidate.family_name.strip().casefold() == supplied_family
-    ]
-    if len(matches) != 1:
-        return {"found": False, "customer": None}
-    return {"found": True, "customer": _customer_public(matches[0])}
+    """Create one durable customer record from the operator workspace."""
+    service = CustomerService(db)
+    try:
+        mobile = normalize_iran_mobile(data.mobile)
+        if mobile and service.find_by_mobile(mobile):
+            raise HTTPException(status_code=409, detail="این شماره موبایل قبلاً ثبت شده است.")
+        if mobile:
+            customer = service.register_customer(
+                name=data.name.strip(),
+                family_name=data.family_name,
+                mobile=mobile,
+            )
+        else:
+            customer = service.register_guest(
+                name=data.name.strip(),
+                family_name=data.family_name.strip() if data.family_name else None,
+            )
+        db.commit()
+        audit_event(
+            "operator_customer_created",
+            customer_id=operator[0],
+            path="/api/v1/customers/operator",
+            outcome="ok",
+            detail=customer.customer_id,
+            extra={"target_customer_id": customer.customer_id, "mobile_present": bool(mobile)},
+        )
+        return _customer_public(customer)
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.get("/operator-search")
+async def operator_search_customer(
+    mobile: Optional[str] = Query(default=None),
+    family_name: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    """Operator lookup by mobile OR family name; both may be supplied to narrow results."""
+    supplied_mobile = normalize_iran_mobile(mobile) if mobile and mobile.strip() else None
+    supplied_family = (family_name or "").strip().casefold()
+    if not supplied_mobile and not supplied_family:
+        raise HTTPException(status_code=422, detail="شماره موبایل یا نام خانوادگی را وارد کنید.")
+
+    candidates = db.query(Customer).order_by(Customer.family_name, Customer.name).all()
+    matches = []
+    for candidate in candidates:
+        if supplied_mobile:
+            try:
+                candidate_mobile = normalize_iran_mobile(candidate.mobile)
+            except ValueError:
+                continue
+            if candidate_mobile != supplied_mobile:
+                continue
+        if supplied_family:
+            stored_family = (candidate.family_name or "").strip().casefold()
+            if supplied_family not in stored_family:
+                continue
+        matches.append(candidate)
+
+    public_matches = [_customer_public(item) for item in matches[:50]]
+    if len(matches) == 1:
+        return {"found": True, "customer": public_matches[0], "matches": public_matches, "ambiguous": False}
+    return {"found": False, "customer": None, "matches": public_matches, "ambiguous": len(matches) > 1}
 
 
 @router.get("/operator/{target_customer_id}/profile")
@@ -193,10 +256,77 @@ async def get_operator_customer_profile(
     customer = db.get(Customer, target_customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
+    cases = (
+        db.query(Case)
+        .filter(Case.customer_id == target_customer_id)
+        .order_by(Case.created_at.desc())
+        .all()
+    )
+    follow_up_service = FollowUpService(db)
+    case_history = []
+    for case in cases:
+        followups = follow_up_service.list_by_case(case.case_id)
+        case_history.append({
+            "case_id": case.case_id,
+            "case_type": case.case_type,
+            "created_at": case.created_at.isoformat() if case.created_at else None,
+            "updated_at": case.updated_at.isoformat() if case.updated_at else None,
+            "consultation_context": CaseService(db).get_consultation_context(case.case_id),
+            "followups": [{
+                "follow_up_id": item.follow_up_id,
+                "scheduled_at": item.scheduled_at.isoformat() if item.scheduled_at else None,
+                "status": item.status,
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+            } for item in followups],
+        })
     return {
         "customer": _customer_public(customer),
         "profile": _operator_profile_document(customer.observations),
+        "cases": case_history,
     }
+
+
+
+
+@router.post("/operator/{target_customer_id}/follow-ups", status_code=status.HTTP_201_CREATED)
+async def create_operator_customer_follow_up(
+    target_customer_id: str,
+    data: OperatorFollowUpRequest,
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    customer = db.get(Customer, target_customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    case = db.get(Case, data.case_id)
+    if case is None or case.customer_id != target_customer_id:
+        raise HTTPException(status_code=404, detail="جلسه مشاوره متعلق به این مشتری پیدا نشد.")
+    try:
+        item = FollowUpService(db).create(
+            case_id=data.case_id,
+            recommendation_id=data.recommendation_id,
+            feedback_id=data.feedback_id,
+            scheduled_at=data.scheduled_at,
+            actor_id=operator[0],
+        )
+        db.commit()
+        audit_event(
+            "operator_customer_follow_up_created",
+            customer_id=operator[0],
+            path=f"/api/v1/customers/operator/{target_customer_id}/follow-ups",
+            outcome="ok",
+            detail=item.follow_up_id,
+            extra={"target_customer_id": target_customer_id, "case_id": data.case_id, "scheduled_at": data.scheduled_at.isoformat()},
+        )
+        return {
+            "follow_up_id": item.follow_up_id,
+            "case_id": item.case_id,
+            "scheduled_at": item.scheduled_at.isoformat(),
+            "status": item.status,
+        }
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.put("/operator/{target_customer_id}/profile")
@@ -209,11 +339,6 @@ async def save_operator_customer_profile(
     customer = db.get(Customer, target_customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
-    if customer.consent_to_store_data != 1:
-        raise HTTPException(
-            status_code=403,
-            detail="Customer consent to store profile data is not active",
-        )
     unknown_sections = set(data.profile) - OPERATOR_PROFILE_SECTIONS
     if unknown_sections:
         raise HTTPException(
@@ -250,8 +375,10 @@ async def save_operator_customer_profile(
 def _looks_like_mobile(value: Optional[str]) -> bool:
     if not value:
         return False
-    digits = "".join(ch for ch in value if ch.isdigit())
-    return len(digits) >= 10
+    try:
+        return normalize_iran_mobile(value) is not None
+    except ValueError:
+        return False
 
 
 def _guest_client_ip(request: Request) -> str:
@@ -452,7 +579,10 @@ async def quick_intake(
     token is A → generate returns 403 Access denied.
     """
     svc = CustomerService(db)
-    mobile = data.mobile
+    try:
+        mobile = normalize_iran_mobile(data.mobile)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
     if (
         mobile
@@ -590,8 +720,12 @@ async def search_customers_by_name_or_mobile(
     """جست‌وجوی مشتری با شماره موبایل یا نام خانوادگی؛ نام کوچک شناسه نیست."""
     svc = CustomerService(db)
     query = q.strip()
-    if _looks_like_mobile(query):
-        found = svc.find_by_mobile(query)
+    if any(ch.isdigit() for ch in query):
+        try:
+            normalized = normalize_iran_mobile(query)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        found = svc.find_by_mobile(normalized)
         return [_customer_public(found)] if found else []
     found = svc.find_by_family_name(query)
     return [_customer_public(c) for c in found[:20]]
