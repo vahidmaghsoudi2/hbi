@@ -146,13 +146,14 @@ def test_intake_requires_auth_401(client):
     assert r.status_code == 401
 
 
-def test_intake_invalid_consent_422(client):
+def test_intake_ignores_removed_legacy_consent_field(client):
     r = client.post(
         "/api/v1/customers/intake",
         headers=_auth(),
-        json={"name": "بد", "mobile": "09130000099", "consent": 3, "open_case": False},
+        json={"name": "مشتری", "mobile": "09130000099", "consent": 3, "open_case": False},
     )
-    assert r.status_code == 422
+    assert r.status_code == 201, r.text
+    assert r.json()["customer"]["mobile"] == "09130000099"
 
 
 def test_intake_mobile_mismatch_409(client):
