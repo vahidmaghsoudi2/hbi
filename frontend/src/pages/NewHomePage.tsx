@@ -526,6 +526,9 @@ export default function NewHomePage() {
     setSymptomSeverity("");
     setAggravatingFactors("");
     setCurrentProducts("");
+      setConsultationProfileValues({});
+      setConsultationProfileLoaded(false);
+      setConsultationProfileReviewed(false);
       setRecs([]);
       setRecDone(false);
       setShowAllRecommendations(false);
@@ -533,7 +536,24 @@ export default function NewHomePage() {
       setLastSale(null);
       const history = await listSalesByCustomer(customer.customer_id, pair.access_token);
       setPurchaseHistory(Array.isArray(history) ? history : []);
-      setStatusMsg(`مشتری انتخاب شد و ${history.length} خرید قبلی بارگذاری شد. برای شروع مشاوره، جداگانه وارد بخش مشاوره شوید.`);
+      // Load the permanent operator-owned profile alongside purchase history.
+      // Profile retrieval is additive: a profile-service failure must not block consultation.
+      try {
+        const operatorToken = await ensureProductSession();
+        if (operatorToken) {
+          const savedProfile = await getOperatorCustomerProfile(customer.customer_id, operatorToken);
+          const values: Record<string, string> = {};
+          for (const section of CUSTOMER_PROFILE_SECTIONS) {
+            const value = savedProfile.profile.current?.[section.key];
+            values[section.key] = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value, null, 2);
+          }
+          setConsultationProfileValues(values);
+          setConsultationProfileLoaded(true);
+        }
+      } catch {
+        // Keep the customer and purchase history usable if profile retrieval is unavailable.
+      }
+      setStatusMsg(`مشتری انتخاب شد؛ ${history.length} خرید قبلی بارگذاری شد و پرونده دائمی برای مرور در فرم مشاوره آماده است.`);
       setCustomerSearchResults([]);
       setActive("previous");
       setPageView("content");
