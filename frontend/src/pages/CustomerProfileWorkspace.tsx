@@ -54,6 +54,12 @@ const FIELD_LABELS: Record<string, string> = {
   information_source: "منشأ اطلاعات", category: "دسته محصول", product_name: "نام محصول",
   brand: "برند", frequency: "دفعات مصرف", usage_duration: "مدت مصرف",
   response: "نتیجه از نگاه مشتری", reaction: "واکنش پوست", medications: "داروهای مرتبط",
+  intake_channel: "روش دریافت اطلاعات", completion_status: "وضعیت تکمیل پرسشنامه",
+  completion_state: "وضعیت تکمیل این مورد", appearance: "ظاهر لک", sun_relation: "ارتباط با آفتاب",
+  acne_type: "نوع ضایعه آکنه", dryness_pattern: "الگوی خشکی یا حساسیت",
+  purpose: "هدف مصرف محصول", active_ingredients: "ترکیبات یا مواد مؤثره ذکرشده",
+  used_as_directed: "نحوه مصرف نسبت به دستور محصول", spf_label: "عدد SPF روی بسته",
+  reapplication: "تمدید ضدآفتاب", stopped_reason: "علت قطع مصرف",
   diagnosed_conditions: "سوابق تشخیص‌داده‌شده", allergies: "حساسیت‌ها و واکنش‌ها",
   procedures: "اقدامات پوستی اخیر", sun_exposure: "مواجهه با آفتاب",
   sunscreen_use: "دفعات استفاده از ضدآفتاب", sunscreen_reapply: "تمدید ضدآفتاب",
@@ -242,7 +248,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       id: String(Date.now()) + "-" + list.length, problem_id: "", title: "", areas: [],
       onset: "", duration: "", course: "", severity: "", priority: "", symptoms: [],
       triggers: [], reliefs: [], customer_description: "", operator_observation: "",
-      information_source: "CUSTOMER", completion_state: "در حال تکمیل",
+      information_source: "CUSTOMER", completion_state: "هنوز پرسیده نشده",
+      appearance: "", sun_relation: "", acne_type: "", dryness_pattern: "",
     }]);
   }
   function updateConcern(id: string, patch: JsonRecord) {
@@ -469,6 +476,38 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                       {["هنوز پرسیده نشده", "در حال تکمیل", "اطلاعات ناقص", "پاسخ نامشخص", "فعلاً قابل پاسخ نیست", "تکمیل اولیه", "نیازمند پیگیری"].map((option) => <option key={option}>{option}</option>)}
                     </select>
                   </Field>
+                  {["P17", "P18", "P19", "P22"].includes(item.problem_id) ? (
+                    <>
+                      <Field label="رنگ / ظاهر لک از نگاه مشتری">
+                        <select className="pro-input" value={item.appearance ?? ""} onChange={(e) => updateConcern(item.id, { appearance: e.target.value })}>
+                          <option value="">پرسیده نشده</option>
+                          {["قهوه‌ای", "قهوه‌ای تیره", "خاکستری یا آبی‌خاکستری", "قرمز یا صورتی", "ترکیبی", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                      <Field label="ارتباطی که مشتری با آفتاب گزارش می‌کند">
+                        <select className="pro-input" value={item.sun_relation ?? ""} onChange={(e) => updateConcern(item.id, { sun_relation: e.target.value })}>
+                          <option value="">پرسیده نشده</option>
+                          {["پس از آفتاب بیشتر می‌شود", "در فصل آفتابی پررنگ‌تر است", "تغییر مشخصی ندارد", "مطمئن نیست"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                    </>
+                  ) : null}
+                  {["P08", "P09", "P10", "P11", "P12"].includes(item.problem_id) ? (
+                    <Field label="نوع ضایعه یا جوش گزارش‌شده">
+                      <select className="pro-input" value={item.acne_type ?? ""} onChange={(e) => updateConcern(item.id, { acne_type: e.target.value })}>
+                        <option value="">پرسیده نشده</option>
+                        {["سرسیاه", "سرسفید", "قرمز و ملتهب", "عمقی یا دردناک", "ترکیبی", "جای جوش / تیرگی پس از جوش", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                      </select>
+                    </Field>
+                  ) : null}
+                  {["P01", "P02", "P05", "P24", "P25", "P27"].includes(item.problem_id) ? (
+                    <Field label="الگوی خشکی / حساسیت / قرمزی">
+                      <select className="pro-input" value={item.dryness_pattern ?? ""} onChange={(e) => updateConcern(item.id, { dryness_pattern: e.target.value })}>
+                        <option value="">پرسیده نشده</option>
+                        {["پس از شست‌وشو", "در هوای سرد یا خشک", "پس از بعضی محصولات", "در گرما یا تعریق", "در بیشتر روزها", "دوره‌ای", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                      </select>
+                    </Field>
+                  ) : null}
                 </div>
                 <Field label="محل درگیری">
                   <ChoiceGrid options={AREA_OPTIONS} value={item.areas ?? []} onChange={(next) => updateConcern(item.id, { areas: next })} />
@@ -535,6 +574,38 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                         </select>
                       </Field>
                     </div>
+                    <div className="pro-grid-2">
+                      <Field label="هدف مصرف از نگاه مشتری">
+                        <input className="pro-input" value={item.purpose ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { purpose: e.target.value })} placeholder="مثلاً لک، جوش، خشکی یا محافظت" />
+                      </Field>
+                      <Field label="مصرف طبق دستور روی محصول">
+                        <select className="pro-input" value={item.used_as_directed ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { used_as_directed: e.target.value })}>
+                          <option value="">ثبت نشده</option>
+                          {["بله", "خیر", "تا حدی", "دستور محصول در دسترس نیست", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                        </select>
+                      </Field>
+                    </div>
+                    {["SERUM_TREATMENT", "EXFOLIANT", "ANTI_ACNE", "BRIGHTENING_SPOT"].includes(item.category) ? (
+                      <Field label="ترکیبات یا مواد مؤثره‌ای که روی بسته ذکر شده">
+                        <input className="pro-input" value={item.active_ingredients ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { active_ingredients: e.target.value })} placeholder="فقط موارد خوانده‌شده از بسته یا منبع محصول؛ در غیر این صورت خالی" />
+                      </Field>
+                    ) : null}
+                    {item.category === "SUNSCREEN" ? (
+                      <div className="pro-grid-2">
+                        <Field label="عدد SPF روی بسته">
+                          <select className="pro-input" value={item.spf_label ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { spf_label: e.target.value })}>
+                            <option value="">ثبت نشده</option>
+                            {["کمتر از ۳۰", "۳۰ تا ۴۹", "۵۰", "بیشتر از ۵۰", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                          </select>
+                        </Field>
+                        <Field label="تمدید در طول روز">
+                          <select className="pro-input" value={item.reapplication ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { reapplication: e.target.value })}>
+                            <option value="">ثبت نشده</option>
+                            {["هر ۲ تا ۳ ساعت هنگام مواجهه", "یک‌بار در روز", "پس از شست‌وشو یا تعریق", "تمدید نمی‌کند", "نامشخص"].map((option) => <option key={option}>{option}</option>)}
+                          </select>
+                        </Field>
+                      </div>
+                    ) : null}
                     <Field label="واکنش یا نکته مصرف">
                       <input className="pro-input" value={item.reaction ?? ""} onChange={(e) => updateRoutineProduct(period, item.id, { reaction: e.target.value })} placeholder="مثلاً سوزش، خشکی، جوش یا بدون واکنش" />
                     </Field>
