@@ -35,7 +35,6 @@ class CustomerCreateRequest(BaseModel):
     name: str
     family_name: Optional[str] = None
     mobile: Optional[str] = None
-    consent: int = 0
 
 
 class GuestCreateRequest(BaseModel):
@@ -72,8 +71,6 @@ class IntakeRequest(BaseModel):
         default=None,
         description="نیاز/دغدغه امروز؛ به موتور توصیه به‌صورت concerns پاس داده می‌شود",
     )
-    # None means no new decision during this visit; preserve existing consent.
-    consent: Optional[int] = None
     skin_profile: Optional[str] = None
     guest: bool = False
     case_type: str = Field(
@@ -425,7 +422,7 @@ async def register_customer(
             name=data.name,
             family_name=data.family_name,
             mobile=data.mobile or customer_id,
-            consent=data.consent,
+            consent=0,
         )
     )
 
@@ -445,7 +442,7 @@ async def register_guest(
 
     svc = CustomerService(db)
     try:
-        kwargs: Dict[str, Any] = {"consent_to_store_data": data.consent}
+        kwargs: Dict[str, Any] = {}
         if data.concerns is not None:
             kwargs["concerns"] = data.concerns
         customer = svc.register_guest(name=data.name, **kwargs)
@@ -605,8 +602,6 @@ async def quick_intake(
         if authenticated is not None:
             # Continue the same identity as the JWT (Home Front Door path).
             fields: Dict[str, Any] = {}
-            if data.consent is not None:
-                fields["consent_to_store_data"] = data.consent
             # Preserve the legacy display-name field for established customers.
             # The new family_name field is authoritative for identity checks.
             if authenticated.customer_id.startswith("CUST_GUEST_"):
@@ -633,8 +628,6 @@ async def quick_intake(
                     fields["concerns"] = data.concerns
                 if data.skin_profile is not None:
                     fields["skin_profile"] = data.skin_profile
-            if data.consent == 1:
-                fields["consent_date"] = datetime.now()
             if mobile and not data.guest:
                 fields["mobile"] = mobile
             customer = svc.repository.update(authenticated.customer_id, **fields) or authenticated
@@ -646,7 +639,6 @@ async def quick_intake(
                 # When opening a Case, today's concerns/profile belong to
                 # that consultation payload, not the reusable Customer record.
                 concerns=data.concerns if not data.open_case else None,
-                consent=data.consent if data.consent is not None else 0,
                 skin_profile=data.skin_profile if not data.open_case else None,
                 guest=data.guest or not mobile,
             )
