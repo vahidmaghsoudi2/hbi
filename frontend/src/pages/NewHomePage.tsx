@@ -359,7 +359,7 @@ export default function NewHomePage() {
       }
       if (valueLabels[trimmed]) return valueLabels[trimmed];
       if (/^[A-Z][A-Z0-9_]*$/.test(trimmed)) return "ثبت‌شده";
-      return value;
+      return value.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
     }
     if (typeof value === "number") return new Intl.NumberFormat("fa-IR").format(value);
     if (typeof value === "boolean") return value ? "بله" : "خیر";
@@ -406,7 +406,10 @@ export default function NewHomePage() {
       };
       return Object.entries(value as Record<string, unknown>).map(([key, item]) => {
         if (key === "id" || key.endsWith("_id")) return "";
-        const formatted = formatOperatorProfileValue(item, depth + 1);
+        const dateValue = typeof item === "string" && /(?:_at|_date)$/.test(key) ? new Date(item) : null;
+        const formatted = dateValue && !Number.isNaN(dateValue.getTime())
+          ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(dateValue)
+          : formatOperatorProfileValue(item, depth + 1);
         return formatted ? (labels[key] ?? "سایر اطلاعات") + ": " + formatted : "";
       }).filter(Boolean).join("\n");
     }
