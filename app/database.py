@@ -24,6 +24,8 @@ def _normalize_mobile_sql(value):
 
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
+    if engine.dialect.name != "sqlite":
+        return
     dbapi_connection.create_function("hbi_normalize_mobile", 1, _normalize_mobile_sql)
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
