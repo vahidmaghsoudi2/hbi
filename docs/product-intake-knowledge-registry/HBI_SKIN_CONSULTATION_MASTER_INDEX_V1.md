@@ -503,10 +503,10 @@ PRهای قدیمی و superseded که در ممیزی 2026-12-13 بسته شد�
 
 ---
 
-## 15. Final status
+## 15. Final status — post-merge checkpoint (2026-12-13)
 
-**Documentation consolidation:** PREPARED FOR OPERATOR BRANCH/PR — NOT YET MERGED.
-**Code / Schema / API / DB / Product / Evidence / QA / Inventory:** NOT CHANGED.
+**Documentation consolidation:** MERGED into `master` through PR #690; merge commit `a6714e27cf2cec102347aacea7aa3e5b3a24b9ec`.
+**Code / Schema / API / DB / Product / Evidence / QA / Inventory:** NOT CHANGED by PR #690.
 **G8:** BLOCKED / NOT VERIFIED.
 **Operational E2E:** NOT VERIFIED on a fresh current runtime.
-**Next action:** run the isolated PowerShell preparation script, inspect its exact diff, push the documentation branch, then create/review a PR. Merge only after exact-head checks and operator/PO review.
+**Next action:** continue the remaining work in Section 12 through its existing authoritative Issues/PRs. The documentation merge does not constitute Product, Evidence, QA, G8, or operational E2E acceptance.
