@@ -361,8 +361,6 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const nextFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() >= Date.now()) ?? null, [scheduledFollowUps]);
   const followupPlan = (profile.consultations_followups ?? {}) as JsonRecord;
   const displayedNextFollowUp = nextFollowUp?.scheduled_at ?? followupPlan.next_visit_at ?? null;
-  const followupPlan = (profile.consultations_followups ?? {}) as JsonRecord;
-  const displayedNextFollowUp = nextFollowUp?.scheduled_at ?? followupPlan.next_visit_at ?? null;
   const overdueFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() < Date.now()) ?? null, [scheduledFollowUps]);
 
   async function loadProductCatalog() {
