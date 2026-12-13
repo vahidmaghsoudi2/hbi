@@ -451,7 +451,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             {questionnaireCopied ? "پرسشنامه کپی شد" : "کپی پرسشنامه پیش از مراجعه"}
           </button>
           <button type="button" className="pro-btn-secondary" onClick={() => {
-            setCustomer(null); setMatches([]); setProfile(emptyProfile()); setHistory([]); setCases([]);
+            setCustomer(null); setMatches([]); setDuplicateMobileConflict(false); setProfile(emptyProfile()); setHistory([]); setCases([]);
             setSearchMobile(""); setSearchFamily(""); setSearchCustomerId(""); setShowCreate(false); setError(null); setMessage(null); setQuestionnaireCopied(false);
           }}>پاک‌کردن انتخاب</button>
         </div>
@@ -473,7 +473,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         <p className="pro-muted">جست‌وجو با هرکدام به‌تنهایی ممکن است. واردکردن هر دو، نتایج را دقیق‌تر می‌کند.</p>
         <div className="pro-actions">
           <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void search()}>{busy ? "در حال جست‌وجو..." : "جست‌وجو و بازکردن پرونده"}</button>
-          <button type="button" className="pro-btn-secondary" onClick={() => { setShowCreate(true); setCustomer(null); setMatches([]); }}>ثبت مشتری جدید</button>
+          <button type="button" className="pro-btn-secondary" onClick={() => { setShowCreate(true); setCustomer(null); setMatches([]); setDuplicateMobileConflict(false); }}>ثبت مشتری جدید</button>
         </div>
       </fieldset>
 
