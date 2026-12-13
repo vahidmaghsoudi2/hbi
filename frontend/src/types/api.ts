@@ -100,7 +100,6 @@ export interface CustomerSearchResult {
   name: string;
   family_name?: string | null;
   mobile?: string | null;
-  consent_to_store_data?: number;
   concerns?: string | null;
   skin_profile?: string | null;
 }
@@ -111,7 +110,6 @@ export interface CustomerIntakeRequest {
   family_name?: string;
   mobile?: string;
   concerns?: string;
-  consent?: number;
   skin_profile?: unknown;
   guest?: boolean;
   case_type?: string;
