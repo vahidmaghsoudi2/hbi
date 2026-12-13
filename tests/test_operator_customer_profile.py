@@ -216,6 +216,13 @@ def test_operator_customer_creation_validates_mobile_length_and_uniqueness(clien
     )
     assert invalid.status_code == 422
 
+    missing_mobile = client.post(
+        "/api/v1/customers/operator",
+        headers=_headers(operator),
+        json={"name": "Mina", "family_name": "Ahmadi"},
+    )
+    assert missing_mobile.status_code == 422
+
     created = client.post(
         "/api/v1/customers/operator",
         headers=_headers(operator),
@@ -257,6 +264,23 @@ def test_operator_can_recover_guest_customer_by_mobile_after_homepage_restart(cl
         "/api/v1/customers/operator-search",
         headers=_headers(operator),
         params={"mobile": "09123456789"},
+    )
+    assert response.status_code == 200
+    assert response.json()["found"] is True
+    assert response.json()["customer"]["customer_id"] == customer.customer_id
+
+
+def test_operator_can_recover_customer_by_exact_internal_id(client, db_session):
+    customer = _customer(
+        db_session,
+        customer_id="CUST_GUEST_20261214201858536634_c2c3c4",
+        mobile=None,
+    )
+    operator = _operator(db_session)
+    response = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"customer_id": customer.customer_id},
     )
     assert response.status_code == 200
     assert response.json()["found"] is True
