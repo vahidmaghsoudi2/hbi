@@ -1,10 +1,10 @@
 # HBI — مرجع Canonical محصولات، بانک مشکلات پوستی و مشاوره
 
 **Document ID:** HBI-PRODUCT-SKIN-CONSULTATION-SSOT-V1  
-**Status:** DOCUMENTATION BASELINE — منتظر بازبینی و Merge  
+**Status:** ACTIVE CANONICAL SOURCE — merged to `master` via PR #684 on 2026-12-12  
 **Created:** 2026-12-12  
 **Governing Issue:** [#683 — HBI Canonical Source of Truth](https://github.com/vahidmaghsoudi2/hbi/issues/683)  
-**Repository baseline:** `master @ 31ff501d5751872638be985630060d93955bb766`  
+**Initial audit baseline (historical):** `master @ 31ff501d5751872638be985630060d93955bb766`  
 **Scope:** Product Gallery · Product Master · ProductKnowledge · Evidence · Skin Problem Bank · ProductProblemLink · Problem-to-Need · Consultation · Recommendation
 
 > این سند مرجع یکپارچه و نقطه ورود این دامنه است. تا زمان Merge، فقط پیشنهاد مستنداتی در شاخه PR است. پس از Merge، Issue #683 و همین سند مرجع اصلی یکپارچه‌سازی می‌شوند. مراجع قدیمی در بخش تاریخچه و provenance حفظ می‌شوند؛ هیچ منبع تاریخی حذف یا بی‌دلیل بازنویسی نمی‌شود.
@@ -261,7 +261,7 @@ PR #678 در 2026-12-07 ادغام شد و Market metadata را از منطق au
 4. تصمیم Product Owner را در موارد سیاستی حفظ کند؛
 5. از ایجاد مسیر یا بانک موازی جلوگیری کند.
 
-**Current disposition:** DOCUMENTATION PROPOSAL — NOT MERGED / NOT YET CANONICAL.
+**Current disposition (verified 2026-12-13):** ACTIVE CANONICAL SOURCE — PR #684 merged to `master` at `7760401fd8c43a8446cc09d7dbf3eda5c8657be7`. The SHA above is the historical audit baseline, not the current Master SHA. Current cross-domain navigation is governed by Issue #683; domain authorities #403, #406, #276 and #283 remain distinct.
 
 ## 11. تکمیل مرجع‌های عملیاتی و وضعیت واقعی Homepage / Product Intake
 
