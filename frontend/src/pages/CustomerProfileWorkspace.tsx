@@ -425,7 +425,6 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       defaults.data_governance = { ...governance, legacy_sections: legacy };
       setCustomer(result.customer); setProfile(defaults); setEntryMode("quick"); setLegacyNotes(legacy);
       setHistory(result.profile.history ?? []); setCases(result.cases ?? []);
-      setSearchCustomerId(result.customer.customer_id);
       setFollowCaseId(result.cases?.[0]?.case_id ?? "");
       setMatches([]); setDuplicateMobileConflict(false); setShowCreate(false);
       setMessage("پرونده مشتری از پایگاه داده بازیابی شد. بخش‌های ناقص را می‌توانی در همین مراجعه تکمیل کنی.");
@@ -606,10 +605,10 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         <legend>جست‌وجوی مشتری</legend>
         <div className="pro-grid-2">
           <Field label="شماره موبایل">
-            <input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(searchMobile)} onChange={(e) => setSearchMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
+            <input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(searchMobile)} onChange={(e) => { setSearchMobile(digitsOnly(e.target.value).slice(0, 11)); setSearchCustomerId(""); }} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
           </Field>
           <Field label="نام خانوادگی">
-            <input className="pro-input" value={searchFamily} onChange={(e) => setSearchFamily(e.target.value)} placeholder="نام خانوادگی مشتری" />
+            <input className="pro-input" value={searchFamily} onChange={(e) => { setSearchFamily(e.target.value); setSearchCustomerId(""); }} placeholder="نام خانوادگی مشتری" />
           </Field>
           <Field label="شناسه پرونده (برای بازیابی مستقیم)">
             <input className="pro-input" value={searchCustomerId} onChange={(e) => setSearchCustomerId(e.target.value)} placeholder="CUST_..." />
