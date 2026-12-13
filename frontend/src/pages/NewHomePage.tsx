@@ -374,6 +374,7 @@ export default function NewHomePage() {
     setStatusMsg(populated
       ? "پرونده دائمی بازیابی شد؛ سوابق قبلی را مرور کن و وضعیت امروز را جداگانه ثبت کن."
       : "مشتری شناسایی شد، اما هنوز اطلاعاتی در پروفایل دائمی ثبت نشده است.");
+    return populated;
   }
 
   async function loadConsultationCustomerProfile() {
@@ -797,8 +798,10 @@ export default function NewHomePage() {
           targetCustomerId = match.customer.customer_id;
           resolvedFamilyName = resolvedFamilyName || match.customer.family_name || "";
           resolvedMobile = resolvedMobile || match.customer.mobile || "";
-          setFamilyName(resolvedFamilyName);
-          setMobile(resolvedMobile);
+          const populated = await applyConsultationCustomerProfile(match.customer, operatorToken);
+          if (populated > 0) {
+            throw new Error("پرونده قبلی مشتری بازیابی شد. ابتدا خلاصه سوابق را مرور و تأیید کن، سپس ثبت مشاوره را دوباره اجرا کن.");
+          }
         } else if (match.matches?.length) {
           setConsultationCustomerMatches(match.matches);
           throw new Error("چند مشتری با این مشخصات پیدا شد. ابتدا پرونده درست را از فهرست انتخاب کن.");
