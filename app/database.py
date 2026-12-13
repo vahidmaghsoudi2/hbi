@@ -240,6 +240,10 @@ def _ensure_customer_mobile_uniqueness():
                 grouped.setdefault(canonical, []).append((customer_id, raw_mobile))
 
         duplicate_values = {number for number, records in grouped.items() if len(records) > 1}
+        raw_counts = {}
+        for _customer_id, raw_mobile in rows:
+            raw_counts[raw_mobile] = raw_counts.get(raw_mobile, 0) + 1
+        has_raw_duplicates = any(count > 1 for count in raw_counts.values())
         for number, records in grouped.items():
             # Never guess which legacy duplicate owns a number. Preserve every
             # conflicting record unchanged; the API will flag it for review.
@@ -255,7 +259,7 @@ def _ensure_customer_mobile_uniqueness():
         # A partial unique index protects normal installations. When legacy
         # duplicates exist, keep startup healthy and install blocking triggers
         # instead; no new duplicate can be inserted or assigned.
-        if not duplicate_values:
+        if not duplicate_values and not has_raw_duplicates:
             conn.execute(text(
                 'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" '
                 'ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> ""'
