@@ -193,6 +193,7 @@ export interface OperatorCustomerSearchResponse {
   customer: CustomerSearchResult | null;
   matches: CustomerSearchResult[];
   ambiguous: boolean;
+  duplicate_mobile?: boolean;
 }
 
 export function searchOperatorCustomer(
