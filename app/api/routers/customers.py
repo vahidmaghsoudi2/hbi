@@ -209,6 +209,11 @@ async def save_operator_customer_profile(
     customer = db.get(Customer, target_customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
+    if customer.consent_to_store_data != 1:
+        raise HTTPException(
+            status_code=403,
+            detail="Customer consent to store profile data is not active",
+        )
     unknown_sections = set(data.profile) - OPERATOR_PROFILE_SECTIONS
     if unknown_sections:
         raise HTTPException(
