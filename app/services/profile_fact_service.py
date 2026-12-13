@@ -28,14 +28,6 @@ class ProfileFactService:
             raise ValueError("ProfileFact not found")
         return fact
 
-    def _require_customer_consent(self, customer_id: str) -> None:
-        from app.models.customer import Customer
-        customer = self.db.get(Customer, customer_id)
-        if customer is None:
-            raise ValueError("Customer not found")
-        if customer.consent_to_store_data != 1:
-            raise ValueError("Customer consent is required for ProfileFact storage")
-
     @staticmethod
     def _validate_inputs(attribute_key: str, value: Optional[str], value_state: str,
                          provenance: str, status: str) -> None:
@@ -78,7 +70,6 @@ class ProfileFactService:
     ) -> ProfileFact:
         if authorized_customer_id != customer_id:
             raise ValueError("Customer ownership mismatch")
-        self._require_customer_consent(customer_id)
         self._validate_inputs(attribute_key, value, value_state, provenance, "ACTIVE")
 
         fact = ProfileFact(
@@ -121,7 +112,6 @@ class ProfileFactService:
         current = self._get(fact_id)
         if authorized_customer_id != current.customer_id:
             raise ValueError("Customer ownership mismatch")
-        self._require_customer_consent(current.customer_id)
         if current.status != "ACTIVE":
             raise ValueError("Only ACTIVE ProfileFact can be superseded")
         self._validate_inputs(current.attribute_key, value, value_state, provenance, "ACTIVE")
