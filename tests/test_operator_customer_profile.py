@@ -76,6 +76,53 @@ def test_operator_lookup_requires_mobile_and_family_name_match(client, db_sessio
     assert mismatch.json() == {"found": False, "customer": None}
 
 
+
+def test_operator_lookup_resolves_mobile_and_family_name_as_one_identity_pair(client, db_session):
+    first = _customer(db_session, family_name="Karimi")
+    second = Customer(
+        customer_id="CUST-OPERATOR-PROFILE-002",
+        name="Sara",
+        family_name="Rahimi",
+        mobile=first.mobile,
+        consent_to_store_data=0,
+    )
+    db_session.add(second)
+    db_session.commit()
+    operator = _operator(db_session)
+
+    response = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"mobile": first.mobile, "family_name": "Rahimi"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["found"] is True
+    assert response.json()["customer"]["customer_id"] == second.customer_id
+
+
+def test_operator_lookup_rejects_ambiguous_duplicate_identity_pair(client, db_session):
+    first = _customer(db_session)
+    duplicate = Customer(
+        customer_id="CUST-OPERATOR-PROFILE-003",
+        name="Sara",
+        family_name=first.family_name,
+        mobile=first.mobile,
+        consent_to_store_data=0,
+    )
+    db_session.add(duplicate)
+    db_session.commit()
+    operator = _operator(db_session)
+
+    response = client.get(
+        "/api/v1/customers/operator-search",
+        headers=_headers(operator),
+        params={"mobile": first.mobile, "family_name": first.family_name},
+    )
+
+    assert response.status_code == 200
+    assert response.json() == {"found": False, "customer": None}
+
 def test_operator_profile_save_preserves_previous_versions_and_legacy_observations(client, db_session):
     customer = _customer(db_session, observations="یادداشت قدیمی اپراتور", consent_to_store_data=1)
     operator = _operator(db_session)
