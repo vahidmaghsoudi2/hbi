@@ -582,7 +582,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         <legend>جست‌وجوی مشتری</legend>
         <div className="pro-grid-2">
           <Field label="شماره موبایل">
-            <input className="pro-input" inputMode="numeric" maxLength={11} value={faDigits(searchMobile)} onChange={(e) => setSearchMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
+            <input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(searchMobile)} onChange={(e) => setSearchMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
           </Field>
           <Field label="نام خانوادگی">
             <input className="pro-input" value={searchFamily} onChange={(e) => setSearchFamily(e.target.value)} placeholder="نام خانوادگی مشتری" />
@@ -619,7 +619,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           <div className="pro-grid-2">
             <Field label="نام"><input className="pro-input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="نام" /></Field>
             <Field label="نام خانوادگی"><input className="pro-input" value={newFamily} onChange={(e) => setNewFamily(e.target.value)} placeholder="نام خانوادگی" /></Field>
-            <Field label="شماره موبایل (در صورت ثبت، دقیقاً ۱۱ رقم و یکتا)"><input className="pro-input" inputMode="numeric" maxLength={11} value={faDigits(newMobile)} onChange={(e) => setNewMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۰۹۱۲۳۴۵۶۷۸۹" /></Field>
+            <Field label="شماره موبایل (در صورت ثبت، دقیقاً ۱۱ رقم و یکتا)"><input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(newMobile)} onChange={(e) => setNewMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۰۹۱۲۳۴۵۶۷۸۹" /></Field>
           </div>
           <p className="pro-muted">اگر شماره وارد شود، باید دقیقاً ۱۱ رقم و یکتا باشد. اگر شماره وارد نشود، پرونده مهمان با شناسه ثابت ساخته می‌شود.</p>
           <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void createCustomer()}>{busy ? "در حال ثبت..." : "ایجاد پرونده مشتری"}</button>
