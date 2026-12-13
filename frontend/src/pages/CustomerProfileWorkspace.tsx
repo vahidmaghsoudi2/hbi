@@ -92,7 +92,9 @@ const VALUE_LABELS: Record<string, string> = {
   CANCELLED: "لغوشده",
 };
 const FIELD_LABELS: Record<string, string> = {
-  basic_identity: "اطلاعات هویتی", skin_baseline: "مشخصات پایه پوست",
+  basic_identity: "اطلاعات هویتی", name: "نام", family_name: "نام خانوادگی", mobile: "شماره موبایل",
+  age_range: "گروه سنی", skin_profile: "مشخصات پوست", created_at: "تاریخ ایجاد پرونده", updated_at: "آخرین به‌روزرسانی",
+  skin_baseline: "مشخصات پایه پوست",
   skin_concerns: "مشکلات و نشانه‌های پوستی", medical_history: "سوابق و محدودیت‌های مرتبط",
   current_routine: "روتین فعلی", previous_products_treatments: "محصولات و درمان‌های قبلی",
   lifestyle_environment: "سبک زندگی و محیط", goals_preferences: "اهداف و ترجیحات",
@@ -206,7 +208,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const nextFollowUp = useMemo(() => cases.flatMap((item) =>
     (item.followups ?? []).map((followup) => ({ ...followup, case_id: item.case_id }))
   ).filter((item) => item.status === "SCHEDULED" && item.scheduled_at)
-    .sort((a, b) => String(a.scheduled_at).localeCompare(String(b.scheduled_at)))[0] ?? null, [cases]);
+    .sort((a, b) => new Date(String(a.scheduled_at)).getTime() - new Date(String(b.scheduled_at)).getTime())[0] ?? null, [cases]);
 
   function updateSection(key: string, value: unknown) {
     setProfile((previous) => ({ ...previous, [key]: value }));
