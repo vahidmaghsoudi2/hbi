@@ -350,7 +350,7 @@ export default function NewHomePage() {
         medications: "داروهای مرتبط", allergies: "حساسیت‌ها", notes: "توضیحات",
       };
       return Object.entries(value as Record<string, unknown>).map(([key, item]) => {
-        if (key === "id" || key.endsWith("_id") && key !== "problem_id") return "";
+        if (key === "id" || key.endsWith("_id")) return "";
         const formatted = formatOperatorProfileValue(item, depth + 1);
         return formatted ? (labels[key] ?? key.replaceAll("_", " ")) + ": " + formatted : "";
       }).filter(Boolean).join("\n");
