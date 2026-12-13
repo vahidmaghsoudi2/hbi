@@ -81,6 +81,29 @@ const PROBLEM_PRODUCT_MAP: Record<string, string[]> = {
   P25: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P27: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER"],
   P43: ["CLEANSING_GEL", "EXFOLIANT", "SERUM_TREATMENT"],
 };
+const PRODUCT_FEATURE_OPTIONS = [
+  "ترکیبات کلیدی و مواد مؤثره ثبت‌شده",
+  "کارکرد اصلی اعلام‌شده برای محصول",
+  "ادعاهای سازنده و سطح شواهد آن‌ها",
+  "دستور و دفعات مصرف",
+  "هشدارها و محدودیت‌های مصرف",
+  "بافت و فرم محصول",
+  "عطر و مواد حساسیت‌زای احتمالی در فهرست ترکیبات",
+  "SPF و محافظت اعلام‌شده در ضدآفتاب",
+];
+const PROBLEM_FEATURE_MAP: Record<string, string[]> = {
+  P01: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "کارکرد اصلی اعلام‌شده برای محصول", "بافت و فرم محصول", "دستور و دفعات مصرف", "هشدارها و محدودیت‌های مصرف"],
+  P02: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "کارکرد اصلی اعلام‌شده برای محصول", "بافت و فرم محصول", "دستور و دفعات مصرف"],
+  P03: ["کارکرد اصلی اعلام‌شده برای محصول", "بافت و فرم محصول", "دستور و دفعات مصرف", "هشدارها و محدودیت‌های مصرف"],
+  P05: ["عطر و مواد حساسیت‌زای احتمالی در فهرست ترکیبات", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول", "ترکیبات کلیدی و مواد مؤثره ثبت‌شده"],
+  P08: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "دستور و دفعات مصرف", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول"],
+  P17: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
+  P18: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
+  P19: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
+  P22: ["ترکیبات کلیدی و مواد مؤثره ثبت‌شده", "ادعاهای سازنده و سطح شواهد آن‌ها", "SPF و محافظت اعلام‌شده در ضدآفتاب", "هشدارها و محدودیت‌های مصرف"],
+  P24: ["عطر و مواد حساسیت‌زای احتمالی در فهرست ترکیبات", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول", "دستور و دفعات مصرف"],
+  P27: ["عطر و مواد حساسیت‌زای احتمالی در فهرست ترکیبات", "هشدارها و محدودیت‌های مصرف", "بافت و فرم محصول", "دستور و دفعات مصرف"],
+};
 const CUSTOMER_QUESTIONNAIRE = [
   "پرسشنامه اولیه مراقبت پوست گالری",
   "لطفاً فقط به پرسش‌هایی که پاسخ آن‌ها را می‌دانید جواب دهید. پاسخ‌های ناقص در جلسه مشاوره تکمیل می‌شوند.",
@@ -179,7 +202,8 @@ const FIELD_LABELS: Record<string, string> = {
   main_goal: "هدف اصلی", budget: "محدوده بودجه", texture: "بافت ترجیحی",
   fragrance: "ترجیح درباره عطر", routine_complexity: "میزان سادگی روتین",
   time_pattern: "زمان یا موقعیت بروز", impact: "اثر بر زندگی روزمره",
-  product_categories_to_review: "دسته‌های محصول برای بررسی", after_cleanse: "حس پوست پس از پاک‌سازی",
+  product_categories_to_review: "دسته‌های محصول برای بررسی", product_features_to_check: "ویژگی‌های محصول برای بررسی",
+  after_cleanse: "حس پوست پس از پاک‌سازی",
   finish: "بافت و نمای نهایی محصول", white_cast: "سفیدک روی پوست", eye_sting: "سوزش اطراف چشم",
   package_size: "حجم یا وزن محصول",
 };
@@ -449,7 +473,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     updateSection("skin_concerns", [...list, {
       id: String(Date.now()) + "-" + list.length, problem_id: "", title: "", areas: [],
       onset: "", duration: "", course: "", severity: "", priority: "", symptoms: [],
-      triggers: [], reliefs: [], time_pattern: "", impact: "", product_categories_to_review: [],
+      triggers: [], reliefs: [], time_pattern: "", impact: "", product_categories_to_review: [], product_features_to_check: [],
       customer_description: "", operator_observation: "",
       information_source: "CUSTOMER", completion_state: "هنوز پرسیده نشده",
       appearance: "", sun_relation: "", acne_type: "", dryness_pattern: "",
@@ -765,6 +789,13 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                       </label>;
                     })}
                   </div>
+                </Field>
+                <Field label="ویژگی‌های اطلاعات محصول که هنگام بررسی باید کنترل شوند (بر اساس مشکل انتخاب‌شده)">
+                  <ChoiceGrid
+                    options={PROBLEM_FEATURE_MAP[item.problem_id] ?? PRODUCT_FEATURE_OPTIONS}
+                    value={item.product_features_to_check ?? []}
+                    onChange={(next) => updateConcern(item.id, { product_features_to_check: next })}
+                  />
                 </Field>
                 <div className="pro-grid-2">
                   <Field label="شرح مشتری">
