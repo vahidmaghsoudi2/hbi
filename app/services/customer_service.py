@@ -104,7 +104,7 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
         skin_profile: Optional[str] = None,
         guest: bool = False,
     ) -> Customer:
-        """ثبت سریع گالری: نام + موبایل/مهمان + نگرانی امروز + رضایت."""
+        """ثبت سریع گالری: هویت مشتری و دغدغه‌های مراجعه."""
         # The legacy consent argument is accepted but ignored.
         fields: Dict[str, Any] = {}
         if concerns is not None:
