@@ -537,7 +537,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       onset: "", duration: "", course: "", severity: "", priority: "", symptoms: [],
       triggers: [], reliefs: [], time_pattern: "", impact: "", product_categories_to_review: [], product_features_to_check: [],
       customer_description: "", operator_observation: "",
-      information_source: "CUSTOMER", completion_state: "هنوز پرسیده نشده",
+      information_source: "CUSTOMER", completion_state: "هنوز پرسیده نشده", last_confirmed_at: null,
       appearance: "", sun_relation: "", acne_type: "", dryness_pattern: "",
     }]);
   }
@@ -812,6 +812,14 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                       {["هنوز پرسیده نشده", "در حال تکمیل", "اطلاعات ناقص", "پاسخ نامشخص", "فعلاً قابل پاسخ نیست", "تکمیل اولیه", "نیازمند پیگیری"].map((option) => <option key={option}>{option}</option>)}
                     </select>
                   </Field>
+                  <Field label="وضعیت فعلی مشکل نسبت به مراجعه‌های قبلی">
+                    <select className="pro-input" value={item.status ?? "ACTIVE"} onChange={(e) => updateConcern(item.id, { status: e.target.value })}>
+                      <option value="ACTIVE">هنوز وجود دارد</option>
+                      <option value="IMPROVING">در حال بهبود</option>
+                      <option value="RESOLVED">برطرف شده</option>
+                      <option value="RECURRING">عودکننده / دوره‌ای</option>
+                    </select>
+                  </Field>
                   {["P17", "P18", "P19", "P22"].includes(item.problem_id) ? (
                     <>
                       <Field label="رنگ / ظاهر لک از نگاه مشتری">
@@ -845,6 +853,11 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                     </Field>
                   ) : null}
                 </div>
+                <div className="pro-grid-2" style={{ alignItems: "center" }}>
+                  <p className="pro-muted">تاریخ ثبت این مورد: {formatDate(item.recorded_at)}</p>
+                  <p className="pro-muted">آخرین تأیید در مراجعه: {formatDate(item.last_confirmed_at)}</p>
+                </div>
+                <button type="button" className="pro-btn-secondary" onClick={() => updateConcern(item.id, { last_confirmed_at: new Date().toISOString() })}>تأیید مجدد این اطلاعات در مراجعه امروز</button>
                 <Field label="محل درگیری">
                   <ChoiceGrid options={AREA_OPTIONS} value={item.areas ?? []} onChange={(next) => updateConcern(item.id, { areas: next })} />
                 </Field>
