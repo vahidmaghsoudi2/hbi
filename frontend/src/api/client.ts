@@ -56,7 +56,26 @@ async function request<T>(
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`HTTP ${res.status}: ${body}`);
+    let message = res.status === 409
+      ? "این اطلاعات با یک پرونده موجود تعارض دارد."
+      : res.status === 422
+        ? "اطلاعات واردشده معتبر نیست؛ موارد مشخص‌شده را بررسی کن."
+        : res.status === 404
+          ? "پرونده یا اطلاعات درخواستی پیدا نشد."
+          : res.status === 403
+            ? "دسترسی لازم برای این عملیات وجود ندارد."
+            : "انجام درخواست با خطا روبه‌رو شد.";
+    try {
+      const parsed = JSON.parse(body) as { detail?: unknown; message?: unknown };
+      const detail = parsed.detail ?? parsed.message;
+      if (typeof detail === "string" && detail.trim()) message = detail;
+      else if (detail && typeof detail === "object" && "message" in detail && typeof (detail as { message?: unknown }).message === "string") {
+        message = String((detail as { message: string }).message);
+      }
+    } catch {
+      if (body.trim() && !body.trim().startsWith("{")) message = body.trim();
+    }
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
