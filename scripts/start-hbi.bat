@@ -62,14 +62,6 @@ REM Keep preview database isolated. Never junction preview data to the live proj
 powershell -NoProfile -Command "$p='%PREVIEW_ROOT%\data'; $i=Get-Item -LiteralPath $p -Force -ErrorAction SilentlyContinue; if ($i -and $i.LinkType -eq 'Junction') { Remove-Item -LiteralPath $p -Force -ErrorAction Stop }; if (-not (Test-Path -LiteralPath $p)) { robocopy '%SOURCE_ROOT%\data' $p /E /COPY:DAT /DCOPY:DAT /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null; if ($LASTEXITCODE -ge 8) { exit 3 } }; exit 0"
 if errorlevel 1 goto :DATA_ISOLATION_FAILED
 :DATA_LINK_READY
-if exist "%PREVIEW_ROOT%\data-preview-original" goto :DATA_BACKUP_CONFLICT
-if exist "%PREVIEW_ROOT%\data" (
-  ren "%PREVIEW_ROOT%\data" "data-preview-original"
-  if errorlevel 1 goto :DATA_BACKUP_FAILED
-)
-mklink /J "%PREVIEW_ROOT%\data" "%SOURCE_ROOT%\data" >nul
-if errorlevel 1 goto :DATA_LINK_FAILED
-:DATA_LINK_READY
 
 powershell -NoProfile -Command "$x=Get-NetTCPConnection -State Listen -LocalPort 8000,5173 -ErrorAction SilentlyContinue; if ($x) { exit 1 } else { exit 0 }"
 if errorlevel 1 goto :PORT_BUSY
