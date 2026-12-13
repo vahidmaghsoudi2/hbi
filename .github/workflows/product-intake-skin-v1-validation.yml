@@ -1,0 +1,85 @@
+name: Product Intake Skin V1 Validation
+
+on:
+  push:
+    branches: [feat/product-intake-skin-v1-20261213]
+  pull_request:
+    branches: [fix/consultation-market-neutral-20261128]
+
+permissions:
+  contents: read
+
+jobs:
+  product-intake-skin-v1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HBI_ENV: development
+      DATABASE_URL: sqlite:////tmp/hbi-g8-pilot/pilot-browser-proof.sqlite
+      HBI_PILOT_FIXTURE_MODE: browser-fixture
+      HBI_CORS_ORIGINS: http://127.0.0.1:4173,http://localhost:4173
+      HBI_TEST_API_URL: http://127.0.0.1:8765/api/v1
+      HBI_TEST_WEB_URL: http://127.0.0.1:4173
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest httpx
+      - name: Install frontend and Playwright
+        working-directory: frontend
+        run: |
+          npm install --no-audit --no-fund --include=optional
+          ROLLUP_VERSION="$(node -p "require('rollup/package.json').version")"
+          npm install --no-save --no-audit --no-fund "@rollup/rollup-linux-x64-gnu@${ROLLUP_VERSION}"
+          node -e "require('rollup')"
+          npx playwright install --with-deps chromium
+      - name: Typecheck and build frontend
+        working-directory: frontend
+        run: |
+          npm run typecheck
+          npm run build
+      - name: Prepare isolated SQLite fixture
+        run: |
+          mkdir -p /tmp/hbi-g8-pilot
+          rm -f /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite-shm /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite-wal
+          python scripts/prepare_pilot_browser_db.py
+      - name: Start API and frontend
+        run: |
+          (uvicorn app.main:app --host 127.0.0.1 --port 8765 > /tmp/hbi-product-api.log 2>&1 & echo $! > /tmp/hbi-product-api.pid)
+          (cd frontend && VITE_API_BASE=http://127.0.0.1:8765/api/v1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/hbi-product-web.log 2>&1 & echo $! > /tmp/hbi-product-web.pid)
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8765/health >/dev/null && curl -fsS http://127.0.0.1:4173/pilot >/dev/null; then exit 0; fi
+            sleep 2
+          done
+          cat /tmp/hbi-product-api.log
+          cat /tmp/hbi-product-web.log
+          exit 1
+      - name: Run product intake browser regression
+        env:
+          NODE_PATH: ${{ github.workspace }}/frontend/node_modules
+        run: ./frontend/node_modules/.bin/playwright test --config=playwright.config.cjs tests/browser/product-intake-category-evidence.spec.cjs tests/browser/product-intake-selected-skin-evidence.spec.cjs
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-intake-skin-v1-${{ github.sha }}
+          if-no-files-found: warn
+          path: |
+            playwright-report/
+            test-results/
+            /tmp/hbi-product-api.log
+            /tmp/hbi-product-web.log
+      - name: Cleanup isolated services
+        if: always()
+        run: |
+          if [ -f /tmp/hbi-product-api.pid ]; then kill "$(cat /tmp/hbi-product-api.pid)" || true; fi
+          if [ -f /tmp/hbi-product-web.pid ]; then kill "$(cat /tmp/hbi-product-web.pid)" || true; fi
+          rm -f /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite-shm /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite-wal
