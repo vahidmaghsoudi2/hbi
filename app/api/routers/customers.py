@@ -217,7 +217,10 @@ async def operator_search_customer(
     operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
 ):
     """Operator lookup by mobile OR family name; both may be supplied to narrow results."""
-    supplied_mobile = normalize_iran_mobile(mobile) if mobile and mobile.strip() else None
+    try:
+        supplied_mobile = normalize_iran_mobile(mobile) if mobile and mobile.strip() else None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     supplied_family = (family_name or "").strip().casefold()
     if not supplied_mobile and not supplied_family:
         raise HTTPException(status_code=422, detail="شماره موبایل یا نام خانوادگی را وارد کنید.")
@@ -608,16 +611,19 @@ async def quick_intake(
                 fields["name"] = data.name
             supplied_family = data.family_name.strip() if data.family_name and data.family_name.strip() else None
             if mobile and not data.guest:
-                if not supplied_family:
-                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict: family_name is required with mobile")
                 other_customer = svc.find_by_mobile(mobile)
                 if other_customer and other_customer.customer_id != authenticated.customer_id:
-                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict: select the existing customer by mobile and family name; ownership is never transferred")
+                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً به پرونده مشتری دیگری متصل است؛ همان پرونده را بازیابی کن.")
                 if not authenticated.customer_id.startswith("CUST_GUEST_"):
+                    stored_mobile = normalize_iran_mobile(authenticated.mobile)
+                    if stored_mobile != mobile:
+                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="شماره موبایل با شناسه مشتری فعال مطابقت ندارد.")
                     stored_family = authenticated.family_name.strip() if authenticated.family_name else None
-                    if not stored_family or stored_family.casefold() != supplied_family.casefold():
-                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict: mobile and family_name must both match")
-                fields["family_name"] = supplied_family
+                    if supplied_family and stored_family and stored_family.casefold() != supplied_family.casefold():
+                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="نام خانوادگی با پرونده موجود مطابقت ندارد.")
+                    fields["family_name"] = supplied_family or stored_family
+                elif supplied_family:
+                    fields["family_name"] = supplied_family
             elif supplied_family:
                 fields["family_name"] = supplied_family
             # A consultation is case-scoped input. Do not overwrite the
