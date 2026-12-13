@@ -32,7 +32,6 @@ import {
 import ProductIntakePanel from "./ProductIntakePanel";
 import ProductReviewPanel from "./ProductReviewPanel";
 import CustomerProfileWorkspace from "./CustomerProfileWorkspace";
-import CustomerProfileWorkspace from "./CustomerProfileWorkspace";
 import SkinProductEncyclopedia from "./SkinProductEncyclopedia";
 import SkinProblemBank from "./SkinProblemBank";
 import type {
