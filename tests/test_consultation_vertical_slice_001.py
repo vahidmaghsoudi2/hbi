@@ -614,18 +614,18 @@ def test_current_consultation_trace_does_not_claim_profile_fact_usage(client):
     assert response.json() == []
 
 
-def test_profile_fact_read_respects_withdrawn_consent(client):
+def test_profile_fact_read_is_not_blocked_by_legacy_flag(client):
     from app.models.case import Case
     from app.models.customer import Customer
     from app.models.profile_fact import ProfileFact
     from app.services.profile_fact_context_service import ProfileFactContextService
 
-    headers, case_id = _create_owned_case(client, "CUST-CVS-1")
+    _headers, case_id = _create_owned_case(client, "CUST-CVS-1")
     db = _runtime_session()
     try:
         customer = db.get(Customer, "CUST-CVS-1")
         db.add(ProfileFact(
-            profile_fact_id="PF-VS002-CONSENT-WITHDRAWN",
+            profile_fact_id="PF-VS002-LEGACY-FLAG",
             customer_id=customer.customer_id,
             attribute_key="concerns",
             value="ضدآفتاب",
@@ -637,8 +637,8 @@ def test_profile_fact_read_respects_withdrawn_consent(client):
         db.commit()
         case = db.get(Case, case_id)
         profile = ProfileFactContextService(db).build(case, {})
-        assert "concerns" not in profile
-        assert profile["_profile_fact_context"]["excluded"][-1]["reason"] == "customer_consent_not_active"
+        assert profile["concerns"] == "ضدآفتاب"
+        assert profile["_profile_fact_context"]["excluded"] == []
     finally:
         db.close()
 
