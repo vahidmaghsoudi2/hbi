@@ -102,6 +102,8 @@ export interface CustomerSearchResult {
   mobile?: string | null;
   concerns?: string | null;
   skin_profile?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 /** POST /api/v1/customers/intake request */
