@@ -621,7 +621,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         <p className="pro-muted">جست‌وجو با هرکدام به‌تنهایی ممکن است. واردکردن هر دو، نتایج را دقیق‌تر می‌کند.</p>
         <div className="pro-actions">
           <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void search()}>{busy ? "در حال جست‌وجو..." : "جست‌وجو و بازکردن پرونده"}</button>
-          <button type="button" className="pro-btn-secondary" onClick={() => { setShowCreate(true); setCustomer(null); setMatches([]); setDuplicateMobileConflict(false); }}>ثبت مشتری جدید</button>
+          <button type="button" className="pro-btn-secondary" onClick={() => { setShowCreate(true); setCustomer(null); setMatches([]); setDuplicateMobileConflict(false); setNewGuest(false); setNewName(""); setNewFamily(""); setNewMobile(""); }}>ثبت مشتری جدید</button>
         </div>
       </fieldset>
 
@@ -646,7 +646,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           <div className="pro-grid-2">
             <Field label="نام"><input className="pro-input" value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="نام" /></Field>
             <Field label="نام خانوادگی"><input className="pro-input" value={newFamily} onChange={(e) => setNewFamily(e.target.value)} placeholder="نام خانوادگی" /></Field>
-            <Field label="شماره موبایل (در صورت ثبت، دقیقاً ۱۱ رقم و یکتا)"><input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(newMobile)} onChange={(e) => setNewMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۰۹۱۲۳۴۵۶۷۸۹" /></Field>
+            <Field label="شماره موبایل (۱۱ رقم و یکتا)"><input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(newMobile)} onChange={(e) => setNewMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۰۹۱۲۳۴۵۶۷۸۹" /></Field>
           </div>
           <label className="pro-check-card" style={{ margin: "0.5rem 0" }}>
             <input type="checkbox" checked={newGuest} onChange={(e) => { setNewGuest(e.target.checked); if (e.target.checked) setNewMobile(""); }} />
