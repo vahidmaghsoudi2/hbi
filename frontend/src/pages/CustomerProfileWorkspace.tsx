@@ -67,6 +67,51 @@ const PRODUCT_CATEGORIES = [
 const FREQUENCY_OPTIONS = ["هر روز صبح", "هر روز شب", "صبح و شب", "چند بار در هفته", "گاه‌به‌گاه", "فقط هنگام نیاز", "مصرف نمی‌کند", "نامشخص"];
 const DURATION_OPTIONS = ["کمتر از دو هفته", "۲ تا ۶ هفته", "۱ تا ۳ ماه", "۳ تا ۶ ماه", "بیش از ۶ ماه", "نامشخص"];
 const COURSE_OPTIONS = ["تازه شروع شده", "در حال بدترشدن", "بدون تغییر محسوس", "در حال بهترشدن", "عودکننده / دوره‌ای", "نامشخص"];
+const TIME_PATTERN_OPTIONS = ["بلافاصله پس از شست‌وشو", "چند ساعت بعد از شست‌وشو", "در پایان روز", "پس از آرایش یا پاک‌کردن آرایش", "پس از مصرف محصول جدید", "پس از آفتاب یا گرما", "در هوای سرد یا خشک", "در روزهای خاص یا دوره‌ای", "زمان مشخصی ندارد", "هنوز پرسیده نشده"];
+const IMPACT_OPTIONS = ["فقط از نظر ظاهر آزاردهنده است", "در آرایش یا پوشاندن مشکل اثر دارد", "در شست‌وشو یا اصلاح مشکل ایجاد می‌کند", "باعث خارش، سوزش یا ناراحتی می‌شود", "در کار یا فعالیت روزانه مزاحمت دارد", "فعلاً اثر محسوسی ندارد", "هنوز پرسیده نشده"];
+const PROBLEM_PRODUCT_MAP: Record<string, string[]> = {
+  P01: ["HYDRATING_MOISTURIZER", "CLEANSING_GEL"], P02: ["HYDRATING_MOISTURIZER"],
+  P03: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P05: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
+  P08: ["CLEANSING_GEL", "ANTI_ACNE", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P09: ["CLEANSING_GEL", "ANTI_ACNE"],
+  P10: ["CLEANSING_GEL", "ANTI_ACNE"], P11: ["ANTI_ACNE", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P12: ["ANTI_ACNE"],
+  P17: ["SUNSCREEN", "BRIGHTENING_SPOT"], P18: ["SUNSCREEN", "BRIGHTENING_SPOT"], P19: ["SUNSCREEN", "BRIGHTENING_SPOT"],
+  P22: ["SUNSCREEN", "BRIGHTENING_SPOT"], P24: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"],
+  P25: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER", "SUNSCREEN"], P27: ["CLEANSING_GEL", "HYDRATING_MOISTURIZER"],
+  P43: ["CLEANSING_GEL", "EXFOLIANT", "SERUM_TREATMENT"],
+};
+const CUSTOMER_QUESTIONNAIRE = [
+  "پرسشنامه اولیه مراقبت پوست گالری",
+  "لطفاً فقط به پرسش‌هایی که پاسخ آن‌ها را می‌دانید جواب دهید. پاسخ‌های ناقص در جلسه مشاوره تکمیل می‌شوند.",
+  "",
+  "۱) دغدغه اصلی: خشکی یا کشیدگی؛ چربی و براقیت؛ جوش؛ لک و تیرگی؛ قرمزی؛ خارش یا سوزش؛ پوسته‌ریزی؛ حساسیت به محصولات؛ ناهمواری بافت؛ مراقبت روزانه و ضدآفتاب؛ مورد دیگر.",
+  "پاسخ:",
+  "۲) محل مشکل: پیشانی؛ گونه راست یا چپ؛ بینی؛ اطراف بینی؛ چانه؛ خط فک؛ دور چشم؛ لب؛ گردن؛ دست‌ها؛ سایر نواحی.",
+  "پاسخ:",
+  "۳) زمان شروع و روند تغییر مشکل:",
+  "پاسخ:",
+  "۴) شدت ناراحتی از ۰ تا ۱۰ و مهم‌ترین دغدغه شما:",
+  "پاسخ:",
+  "۵) علائم همراه: خارش؛ سوزش؛ قرمزی؛ کشیدگی؛ پوسته‌ریزی؛ درد یا حساسیت به لمس؛ براقیت؛ بدون علامت آزاردهنده؛ مورد دیگر.",
+  "پاسخ:",
+  "۶) عوامل تشدید یا تسکین: شست‌وشو؛ آفتاب؛ گرما یا سرما؛ تعریق؛ ماسک یا اصطکاک؛ اصلاح؛ آرایش؛ شوینده؛ عطر؛ محصول جدید؛ مورد دیگر.",
+  "پاسخ:",
+  "۷) محصولات فعلی: نام دقیق و برند شوینده، میسلار، تونر، مرطوب‌کننده، ضدآفتاب، ضدلک، ضدجوش، لایه‌بردار یا سرم و زمان مصرف.",
+  "پاسخ:",
+  "۸) واکنش به محصولات: بدون واکنش؛ سوزش؛ قرمزی؛ خشکی؛ جوش؛ چربی یا سنگینی؛ سفیدک؛ گلوله‌شدن روی پوست؛ مطمئن نیستم.",
+  "پاسخ:",
+  "۹) ضدآفتاب: دفعات استفاده، SPF، میزان حضور در فضای باز، تمدید، سفیدک، چربی، سنگینی یا سوزش چشم.",
+  "پاسخ:",
+  "۱۰) محصولات یا درمان‌های قبلی و نتیجه آن‌ها:",
+  "پاسخ:",
+  "۱۱) حساسیت یا واکنش شناخته‌شده به محصول، دارو یا ترکیب خاص:",
+  "پاسخ:",
+  "۱۲) دارو یا درمان پوستی مرتبط فعلی (در صورت ارتباط با مراقبت پوست):",
+  "پاسخ:",
+  "۱۳) هدف مشاوره و ترجیحات شما درباره بافت، محدوده قیمت یا تعداد محصولات:",
+  "پاسخ:",
+  "۱۴) نکته دیگری که در مشاوره مهم است:",
+  "پاسخ:",
+].join("\n");
 const SOURCE_OPTIONS = [
   ["CUSTOMER", "اظهار مشتری"], ["OPERATOR_OBSERVATION", "مشاهده اپراتور"],
   ["DOCUMENT", "مدرک یا گزارش ارائه‌شده"], ["PHYSICIAN_DIAGNOSIS", "تشخیص ثبت‌شده پزشک"],
@@ -187,6 +232,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 export default function CustomerProfileWorkspace({ getOperatorToken }: { getOperatorToken: () => Promise<string | null> }) {
   const [searchMobile, setSearchMobile] = useState("");
   const [searchFamily, setSearchFamily] = useState("");
+  const [searchCustomerId, setSearchCustomerId] = useState("");
+  const [questionnaireCopied, setQuestionnaireCopied] = useState(false);
   const [matches, setMatches] = useState<CustomerSearchResult[]>([]);
   const [customer, setCustomer] = useState<CustomerSearchResult | null>(null);
   const [profile, setProfile] = useState<JsonRecord>(emptyProfile());
@@ -205,10 +252,12 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const [followDate, setFollowDate] = useState("");
 
   const lastVisit = useMemo(() => cases[0] ?? null, [cases]);
-  const nextFollowUp = useMemo(() => cases.flatMap((item) =>
+  const scheduledFollowUps = useMemo(() => cases.flatMap((item) =>
     (item.followups ?? []).map((followup) => ({ ...followup, case_id: item.case_id }))
   ).filter((item) => item.status === "SCHEDULED" && item.scheduled_at)
-    .sort((a, b) => new Date(String(a.scheduled_at)).getTime() - new Date(String(b.scheduled_at)).getTime())[0] ?? null, [cases]);
+    .sort((a, b) => new Date(String(a.scheduled_at)).getTime() - new Date(String(b.scheduled_at)).getTime()), [cases]);
+  const nextFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() >= Date.now()) ?? null, [scheduledFollowUps]);
+  const overdueFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() < Date.now()) ?? null, [scheduledFollowUps]);
 
   function updateSection(key: string, value: unknown) {
     setProfile((previous) => ({ ...previous, [key]: value }));
@@ -235,6 +284,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       defaults.data_governance = { ...governance, legacy_sections: legacy };
       setCustomer(result.customer); setProfile(defaults); setLegacyNotes(legacy);
       setHistory(result.profile.history ?? []); setCases(result.cases ?? []);
+      setSearchCustomerId(result.customer.customer_id);
+      setFollowCaseId(result.cases?.[0]?.case_id ?? "");
       setMatches([]); setShowCreate(false);
       setMessage("پرونده مشتری از پایگاه داده بازیابی شد. بخش‌های ناقص را می‌توانی در همین مراجعه تکمیل کنی.");
     } catch (err) {
@@ -244,16 +295,16 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
 
   async function search() {
     setError(null); setMessage(null); setCustomer(null); setMatches([]);
-    const mobile = searchMobile.trim(), familyName = searchFamily.trim();
-    if (!mobile && !familyName) { setError("شماره موبایل یا نام خانوادگی را وارد کن."); return; }
-    if (mobile && (digitsOnly(mobile).length !== 11 || !digitsOnly(mobile).startsWith("09"))) {
+    const mobile = digitsOnly(searchMobile), familyName = searchFamily.trim(), customerId = searchCustomerId.trim();
+    if (!mobile && !familyName && !customerId) { setError("شماره موبایل، نام خانوادگی یا شناسه پرونده را وارد کن."); return; }
+    if (mobile && (mobile.length !== 11 || !mobile.startsWith("09"))) {
       setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود."); return;
     }
     setBusy(true);
     try {
       const token = await getOperatorToken();
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
-      const result = await searchOperatorCustomer({ mobile: mobile || undefined, familyName: familyName || undefined }, token);
+      const result = await searchOperatorCustomer({ mobile: mobile || undefined, familyName: familyName || undefined, customerId: customerId || undefined }, token);
       if (result.found && result.customer) await loadCustomer(result.customer);
       else if (result.matches?.length) {
         setMatches(result.matches); setMessage("چند پرونده با این نام پیدا شد. مشتری درست را از فهرست انتخاب کن.");
@@ -299,6 +350,18 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     finally { setSaving(false); }
   }
 
+  async function copyPreVisitQuestionnaire() {
+    try {
+      await navigator.clipboard.writeText(CUSTOMER_QUESTIONNAIRE);
+      setQuestionnaireCopied(true);
+      setMessage("متن پرسشنامه آماده ارسال کپی شد. می‌توانی آن را در پیام‌رسان یا شبکه اجتماعی گالری ارسال کنی.");
+      setError(null);
+    } catch {
+      setQuestionnaireCopied(false);
+      setError("مرورگر اجازه کپی خودکار نداد؛ متن پرسشنامه کپی نشد.");
+    }
+  }
+
   async function scheduleFollowUp() {
     if (!customer || !followCaseId || !followDate) { setError("جلسه مشاوره و تاریخ پیگیری را مشخص کن."); return; }
     setBusy(true); setError(null);
@@ -307,7 +370,9 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
       await createOperatorCustomerFollowUp(customer.customer_id, { case_id: followCaseId, scheduled_at: new Date(followDate).toISOString() }, token);
       const refreshed = await getOperatorCustomerProfile(customer.customer_id, token);
-      setCases(refreshed.cases ?? []); setFollowDate("");
+      setCases(refreshed.cases ?? []);
+      setFollowCaseId(refreshed.cases?.[0]?.case_id ?? followCaseId);
+      setFollowDate("");
       setMessage("تاریخ پیگیری در پرونده ثبت شد.");
     } catch (err) { setError(err instanceof Error ? err.message : "ثبت تاریخ پیگیری انجام نشد."); }
     finally { setBusy(false); }
@@ -318,7 +383,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     updateSection("skin_concerns", [...list, {
       id: String(Date.now()) + "-" + list.length, problem_id: "", title: "", areas: [],
       onset: "", duration: "", course: "", severity: "", priority: "", symptoms: [],
-      triggers: [], reliefs: [], customer_description: "", operator_observation: "",
+      triggers: [], reliefs: [], time_pattern: "", impact: "", product_categories_to_review: [],
+      customer_description: "", operator_observation: "",
       information_source: "CUSTOMER", completion_state: "هنوز پرسیده نشده",
       appearance: "", sun_relation: "", acne_type: "", dryness_pattern: "",
     }]);
@@ -375,20 +441,28 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           <h1>پرونده دائمی مشتری</h1>
           <p className="pro-lead">پرونده فقط در فضای اپراتور نمایش داده می‌شود. ثبت اطلاعات می‌تواند مرحله‌ای باشد؛ لازم نیست همه سؤال‌ها در یک مراجعه پاسخ داده شوند.</p>
         </div>
-        <button type="button" className="pro-btn-secondary" onClick={() => {
-          setCustomer(null); setMatches([]); setProfile(emptyProfile()); setHistory([]); setCases([]);
-          setSearchMobile(""); setSearchFamily(""); setShowCreate(false); setError(null); setMessage(null);
-        }}>پاک‌کردن انتخاب</button>
+        <div className="pro-actions">
+          <button type="button" className="pro-btn-secondary" onClick={() => void copyPreVisitQuestionnaire()}>
+            {questionnaireCopied ? "پرسشنامه کپی شد" : "کپی پرسشنامه پیش از مراجعه"}
+          </button>
+          <button type="button" className="pro-btn-secondary" onClick={() => {
+            setCustomer(null); setMatches([]); setProfile(emptyProfile()); setHistory([]); setCases([]);
+            setSearchMobile(""); setSearchFamily(""); setSearchCustomerId(""); setShowCreate(false); setError(null); setMessage(null); setQuestionnaireCopied(false);
+          }}>پاک‌کردن انتخاب</button>
+        </div>
       </div>
 
       <fieldset className="pro-fieldset">
         <legend>جست‌وجوی مشتری</legend>
         <div className="pro-grid-2">
           <Field label="شماره موبایل">
-            <input className="pro-input" inputMode="numeric" maxLength={11} value={searchMobile} onChange={(e) => setSearchMobile(e.target.value)} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
+            <input className="pro-input" inputMode="numeric" maxLength={11} value={faDigits(searchMobile)} onChange={(e) => setSearchMobile(digitsOnly(e.target.value).slice(0, 11))} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
           </Field>
           <Field label="نام خانوادگی">
             <input className="pro-input" value={searchFamily} onChange={(e) => setSearchFamily(e.target.value)} placeholder="نام خانوادگی مشتری" />
+          </Field>
+          <Field label="شناسه پرونده (برای بازیابی مستقیم)">
+            <input className="pro-input" value={searchCustomerId} onChange={(e) => setSearchCustomerId(e.target.value)} placeholder="CUST_..." />
           </Field>
         </div>
         <p className="pro-muted">جست‌وجو با هرکدام به‌تنهایی ممکن است. واردکردن هر دو، نتایج را دقیق‌تر می‌کند.</p>
@@ -437,6 +511,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             <div className="pro-grid-2">
               <div><strong>آخرین مراجعه:</strong><p>{formatDate(lastVisit?.created_at)}</p></div>
               <div><strong>پیگیری بعدی:</strong><p>{nextFollowUp ? formatDate(nextFollowUp.scheduled_at) : "هنوز تعیین نشده"}</p></div>
+              {overdueFollowUp ? <div><strong>پیگیری سررسیدگذشته:</strong><p className="pro-error">{formatDate(overdueFollowUp.scheduled_at)}</p></div> : null}
             </div>
             <p className="pro-muted">تاریخ ایجاد پرونده: {formatDate(customer.created_at)} · تعداد مراجعات: {cases.length} · نسخه‌های پرونده: {history.length}</p>
           </section>
@@ -595,8 +670,35 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                 <Field label="علائم همراه">
                   <ChoiceGrid options={SYMPTOM_OPTIONS} value={item.symptoms ?? []} onChange={(next) => updateConcern(item.id, { symptoms: next })} />
                 </Field>
+                <div className="pro-grid-2">
+                  <Field label="چه زمان یا در چه موقعیتی بیشتر متوجه مشکل می‌شوید؟">
+                    <select className="pro-input" value={item.time_pattern ?? ""} onChange={(e) => updateConcern(item.id, { time_pattern: e.target.value })}>
+                      <option value="">هنوز پرسیده نشده</option>
+                      {TIME_PATTERN_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="این مشکل در زندگی روزمره چه اثری دارد؟">
+                    <select className="pro-input" value={item.impact ?? ""} onChange={(e) => updateConcern(item.id, { impact: e.target.value })}>
+                      <option value="">هنوز پرسیده نشده</option>
+                      {IMPACT_OPTIONS.map((option) => <option key={option}>{option}</option>)}
+                    </select>
+                  </Field>
+                </div>
                 <Field label="عوامل احتمالی تشدیدکننده">
                   <ChoiceGrid options={TRIGGER_OPTIONS} value={item.triggers ?? []} onChange={(next) => updateConcern(item.id, { triggers: next })} />
+                </Field>
+                <Field label="دسته‌های محصولی که برای این مشکل باید بررسی شوند (راهنمای بررسی، نه پیشنهاد خودکار)">
+                  <div className="pro-checks">
+                    {(PROBLEM_PRODUCT_MAP[item.problem_id] ?? PRODUCT_CATEGORIES.map(([value]) => value)).map((category) => {
+                      const option = PRODUCT_CATEGORIES.find(([value]) => value === category);
+                      if (!option) return null;
+                      const selected = (item.product_categories_to_review ?? []) as string[];
+                      return <label key={category} className="pro-check-card">
+                        <input type="checkbox" checked={selected.includes(category)} onChange={() => updateConcern(item.id, { product_categories_to_review: selected.includes(category) ? selected.filter((value) => value !== category) : [...selected, category] })} />
+                        <span>{option[1]}</span>
+                      </label>;
+                    })}
+                  </div>
                 </Field>
                 <div className="pro-grid-2">
                   <Field label="شرح مشتری">
