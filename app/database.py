@@ -229,6 +229,14 @@ def _ensure_customer_mobile_uniqueness():
             return candidate
         return None
 
+    if engine.dialect.name != "sqlite":
+        with engine.begin() as conn:
+            existing = conn.execute(text("""SELECT mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> ''""")).fetchall()
+            mobiles = [row[0] for row in existing]
+            if len(mobiles) == len(set(mobiles)):
+                conn.execute(text("""CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> ''"""))
+        return
+
     with engine.begin() as conn:
         rows = conn.execute(
             text("SELECT customer_id, mobile FROM \"Customer\" WHERE mobile IS NOT NULL AND mobile <> ''")
