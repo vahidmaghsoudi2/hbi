@@ -19,6 +19,9 @@ import {
   getTotalSales,
   getCustomerById,
   searchCustomers,
+  searchOperatorCustomer,
+  getOperatorCustomerProfile,
+  saveOperatorCustomerProfile,
   getInventoryByProduct,
   getCurrentFx,
   listSalesByCustomer,
@@ -61,6 +64,20 @@ const CONCERN_OPTIONS = [
 const SKIN_OPTIONS = ["خشک", "چرب", "مختلط", "معمولی", "حساس"] as const;
 const CONSULTATION_LINES = [{ id: "SKIN", label: "پوست" }] as const;
 const INITIAL_RECOMMENDATION_LIMIT = 5;
+
+const CUSTOMER_PROFILE_SECTIONS = [
+  { key: "basic_identity", title: "۱. اطلاعات پایه مشتری", help: "نام، موبایل، تاریخ تولد، سن، جنسیت در صورت ارتباط، محل زندگی، شغل، تاریخ مراجعه اول و شناسه پرونده." },
+  { key: "skin_baseline", title: "۲. مشخصات پایه پوست", help: "نوع پوست، کم‌آبی، حساسیت، قرمزی، آکنه، لک، خشکی، منافذ، بافت، نواحی صورت، تیپ فیتزپاتریک، واکنش به آفتاب و تغییرات فصلی." },
+  { key: "skin_concerns", title: "۳. مشکلات پوست", help: "برای هر مشکل: شرح مشتری، محل، اولویت، شروع و مدت، روند، شدت از ۰ تا ۱۰، علائم، ظاهر، عوامل تشدید/تسکین، سابقه، درمان‌ها و نتیجه." },
+  { key: "medical_history", title: "۴. سابقه پزشکی و محدودیت‌ها", help: "تشخیص‌های پزشک، بیماری‌های مرتبط، آلرژی و واکنش، حساسیت به ترکیبات، داروهای فعلی/قبلی، اقدامات کلینیکی، بارداری/شیردهی در صورت ارتباط و سابقه خانوادگی." },
+  { key: "current_routine", title: "۵. روتین فعلی", help: "صبح و شب، دسته محصول، نام و برند، شروع مصرف، دفعات، مقدار، ترتیب، واکنش، نتیجه و وضعیت مصرف." },
+  { key: "previous_products_treatments", title: "۶. محصولات و درمان‌های قبلی", help: "محصول یا درمان، برند، مواد کلیدی، مشکل هدف، مدت و دفعات، پایبندی، نتیجه، عارضه و دلیل قطع." },
+  { key: "lifestyle_environment", title: "۷. سبک زندگی و محیط", help: "آفتاب، کار بیرون، ضدآفتاب و تمدید، آب‌وهوا، آلودگی، محرک شغلی، تماس با آب و شوینده، تعریق، اصطکاک، خواب، استرس و فصل." },
+  { key: "goals_preferences", title: "۸. اهداف و ترجیحات", help: "اولویت، نتیجه مطلوب، زمان مورد انتظار، بودجه، بافت، عطر، ترکیبات ممنوع، سادگی روتین، برندهای ترجیحی، تجربه خوب/بد و محدودیت‌ها." },
+  { key: "photos_documents", title: "۹. عکس‌ها و اسناد", help: "توضیح عکس روبرو، نیم‌رخ‌ها، کلوزآپ مشکلات، ناحیه، تاریخ، شرح، اسناد و مقایسه تصاویر قبلی. فایل‌ها جداگانه پیوست شوند." },
+  { key: "consultations_followups", title: "۱۰. مشاوره و پیگیری", help: "تاریخ جلسه، مشکلات بررسی‌شده، اطلاعات ناقص، محصولات بررسی/پیشنهاد/انتخاب، منطق، روش مصرف، پرهیزها، ارجاع، پیگیری، پایبندی، نتیجه و واکنش." },
+  { key: "data_governance", title: "۱۱. منشأ و حاکمیت داده", help: "برای هر داده منشأ را مشخص کن: اظهار مشتری، مشاهده اپراتور، سند یا تشخیص پزشک. موارد نامشخص را UNKNOWN بنویس؛ برداشت مشتری را تشخیص پزشکی ثبت نکن؛ تعارض‌ها را جدا نگه دار." },
+] as const;
 
 type Panel = "home" | "consult" | "previous" | "profile" | "catalog" | "review" | "intake" | "results" | "sales" | "about" | "skin-encyclopedia" | "skin-problems";
 type MainSection = "home" | "customers" | "consultation" | "sales" | "products" | "inventory" | "purchases" | "reports" | "encyclopedia" | "skin-knowledge";
@@ -111,6 +128,11 @@ export default function NewHomePage() {
   const [totalSales, setTotalSales] = useState<number | null>(null);
   const [editProduct, setEditProduct] = useState<ProductDTO | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [operatorMobile, setOperatorMobile] = useState("");
+  const [operatorFamilyName, setOperatorFamilyName] = useState("");
+  const [operatorCustomer, setOperatorCustomer] = useState<CustomerSearchResult | null>(null);
+  const [operatorProfileValues, setOperatorProfileValues] = useState<Record<string, string>>({});
+  const [operatorProfileHistoryCount, setOperatorProfileHistoryCount] = useState(0);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerSearchResults, setCustomerSearchResults] = useState<CustomerSearchResult[]>([]);
   const [purchaseHistory, setPurchaseHistory] = useState<SaleDTO[]>([]);
@@ -306,6 +328,70 @@ export default function NewHomePage() {
 
   function toggleIn(list: string[], value: string, setter: (v: string[]) => void) {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
+  }
+
+  async function searchOperatorCustomerRecord() {
+    setError(null);
+    setStatusMsg(null);
+    if (!operatorMobile.trim() || !operatorFamilyName.trim()) {
+      setError("شماره موبایل و نام خانوادگی هر دو الزامی هستند.");
+      return;
+    }
+    setCustomerSearchBusy(true);
+    try {
+      const operatorToken = await ensureProductSession();
+      if (!operatorToken) throw new Error("نشست اپراتور در دسترس نیست.");
+      const result = await searchOperatorCustomer(operatorMobile.trim(), operatorFamilyName.trim(), operatorToken);
+      if (!result.found || !result.customer) {
+        setOperatorCustomer(null);
+        setOperatorProfileValues({});
+        setError("مشتری با این شماره موبایل و نام خانوادگی پیدا نشد.");
+        return;
+      }
+      const loaded = await getOperatorCustomerProfile(result.customer.customer_id, operatorToken);
+      setOperatorCustomer(result.customer);
+      const values: Record<string, string> = {};
+      for (const section of CUSTOMER_PROFILE_SECTIONS) {
+        const value = loaded.profile.current?.[section.key];
+        values[section.key] = typeof value === "string" ? value : value == null ? "" : JSON.stringify(value, null, 2);
+      }
+      setOperatorProfileValues(values);
+      setOperatorProfileHistoryCount(loaded.profile.history?.length ?? 0);
+      setStatusMsg("پرونده مشتری بارگذاری شد. اطلاعات قبلی حفظ شده و ذخیره جدید یک نسخه تازه ایجاد می‌کند.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setCustomerSearchBusy(false);
+    }
+  }
+
+  async function persistOperatorCustomerProfile() {
+    if (!operatorCustomer) {
+      setError("ابتدا مشتری را با موبایل و نام خانوادگی پیدا کنید.");
+      return;
+    }
+    setProfileSaving(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const operatorToken = await ensureProductSession();
+      if (!operatorToken) throw new Error("نشست اپراتور در دسترس نیست.");
+      const profile = Object.fromEntries(
+        CUSTOMER_PROFILE_SECTIONS.map((section) => [section.key, operatorProfileValues[section.key] ?? ""])
+      );
+      const saved = await saveOperatorCustomerProfile(
+        operatorCustomer.customer_id,
+        profile,
+        operatorToken,
+        "Operator customer profile update"
+      );
+      setOperatorProfileHistoryCount(saved.profile.history?.length ?? operatorProfileHistoryCount + 1);
+      setStatusMsg("پروفایل ذخیره شد؛ نسخه قبلی در تاریخچه باقی ماند.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setProfileSaving(false);
+    }
   }
 
   async function searchPreviousCustomers() {
@@ -1289,43 +1375,47 @@ export default function NewHomePage() {
           <section className="pro-panel">
             <div className="pro-panel-head">
               <div>
-                <h1>پروفایل مشتری</h1>
-                <p className="pro-lead">این پروفایل برای مشاوره و پرونده فعال است؛ اتصال مشتری به فروش فقط با انتخاب صریح در فرم فروش انجام می‌شود.</p>
+                <h1>پرونده دائمی مشتری</h1>
+                <p className="pro-lead">فقط اپراتور وارد سیستم می‌شود. مشتری با موبایل و نام خانوادگی پیدا می‌شود؛ هیچ توکن یا حسابی برای مشتری لازم نیست.</p>
               </div>
-              <button type="button" className="pro-btn-secondary" onClick={startNewCustomer}>مشتری جدید</button>
+              <button type="button" className="pro-btn-secondary" onClick={() => { setOperatorCustomer(null); setOperatorProfileValues({}); setOperatorMobile(""); setOperatorFamilyName(""); setError(null); setStatusMsg(null); }}>مشتری جدید</button>
             </div>
-            <fieldset className="pro-fieldset">
-              <legend>اطلاعات مشتری فعال</legend>
-              <div className="pro-grid-2">
-                <div><label className="pro-label" htmlFor="profile-name">نام خانوادگی *</label><input id="profile-name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-                <div><label className="pro-label" htmlFor="profile-mobile">موبایل *</label><input id="profile-mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" /></div>
+            <form className="pro-form" onSubmit={(e) => { e.preventDefault(); void searchOperatorCustomerRecord(); }}>
+              <fieldset className="pro-fieldset">
+                <legend>جست‌وجوی دقیق مشتری</legend>
+                <div className="pro-grid-2">
+                  <div><label className="pro-label" htmlFor="operator-mobile">شماره موبایل</label><input id="operator-mobile" className="pro-input" value={operatorMobile} onChange={(e) => setOperatorMobile(e.target.value)} placeholder="شماره موبایل ثبت‌شده" /></div>
+                  <div><label className="pro-label" htmlFor="operator-family">نام خانوادگی</label><input id="operator-family" className="pro-input" value={operatorFamilyName} onChange={(e) => setOperatorFamilyName(e.target.value)} placeholder="نام خانوادگی دقیق" /></div>
+                </div>
+                <div className="pro-actions"><button type="submit" className="pro-btn-primary" disabled={customerSearchBusy}>{customerSearchBusy ? "در حال جست‌وجو…" : "جست‌وجو و بازکردن پرونده"}</button></div>
+              </fieldset>
+            </form>
+            {operatorCustomer ? <>
+              <div className="pro-panel" style={{ marginTop: "1rem" }}>
+                <h2>{operatorCustomer.name} {operatorCustomer.family_name ?? ""}</h2>
+                <p className="pro-muted">موبایل: {operatorCustomer.mobile ?? "—"} · شناسه داخلی: {operatorCustomer.customer_id}</p>
+                <p className="pro-muted">نسخه‌های ذخیره‌شده پروفایل: {operatorProfileHistoryCount}</p>
               </div>
-            </fieldset>
-            <dl className="pro-dl">
-              <div>
-                <dt>مشتری</dt>
-                <dd>{customerId ?? "—"}</dd>
+              <div className="pro-product-grid">
+                {CUSTOMER_PROFILE_SECTIONS.map((section) => (
+                  <article className="pro-product-card" key={section.key}>
+                    <h2>{section.title}</h2>
+                    <p className="pro-muted">{section.help}</p>
+                    <textarea
+                      className="pro-input"
+                      rows={5}
+                      value={operatorProfileValues[section.key] ?? ""}
+                      onChange={(e) => setOperatorProfileValues((prev) => ({ ...prev, [section.key]: e.target.value }))}
+                      placeholder="اطلاعات ثبت‌شده را اینجا وارد کنید. اگر هنوز مشخص نیست، UNKNOWN بنویسید."
+                      aria-label={section.title}
+                    />
+                  </article>
+                ))}
               </div>
-              <div>
-                <dt>پرونده</dt>
-                <dd>{caseId ?? "—"}</dd>
+              <div className="pro-actions">
+                <button type="button" className="pro-btn-primary" disabled={profileSaving} onClick={() => void persistOperatorCustomerProfile()}>{profileSaving ? "در حال ذخیره…" : "ذخیره نسخه جدید پروفایل"}</button>
               </div>
-              <div>
-                <dt>توکن</dt>
-                <dd>{token ? "فعال" : "ندارد"}</dd>
-              </div>
-              <div>
-                <dt>concerns</dt>
-                <dd>{sessionStorage.getItem("hbi_concerns") ?? "—"}</dd>
-              </div>
-            </dl>
-            <div className="pro-actions">
-              <button type="button" className="pro-btn-primary" disabled={profileSaving} onClick={() => void saveActiveProfile()}>
-                {profileSaving ? "در حال ذخیره…" : "ذخیره پروفایل مشتری"}
-              </button>
-              <button type="button" className="pro-btn-secondary" disabled={!customerId || profileSaving} onClick={() => go("consult")}>{customerId ? "مشاوره همین مشتری" : "ابتدا مشتری را ذخیره کنید"}</button>
-              <button type="button" className="pro-btn-secondary" onClick={clearSession}>مشتری جدید</button>
-            </div>
+            </> : <div className="pro-empty" style={{ marginTop: "1rem" }}>برای مشاهده یا تکمیل پرونده، موبایل و نام خانوادگی مشتری را وارد کنید.</div>}
           </section>
         )}
 
