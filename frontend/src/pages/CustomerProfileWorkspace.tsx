@@ -825,7 +825,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           ) : null}
 
           <fieldset className="pro-fieldset">
-            <legend>۲) مشکلات و نشانه‌های پوستی</legend>
+            <legend>۴) مشکلات و نشانه‌های پوستی</legend>
             <p className="pro-muted">هر مشکل را جداگانه اضافه کن. شناسه‌های بانک صرفاً برای اتصال به فهرست کاری HBI هستند و به‌تنهایی تشخیص پزشکی یا تأیید تناسب محصول محسوب نمی‌شوند.</p>
             {concerns.map((item, index) => (
               <article className="pro-product-card" key={item.id} style={{ marginBottom: "0.75rem" }}>
@@ -1018,7 +1018,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           </fieldset>
 
           <fieldset className="pro-fieldset">
-            <legend>۳) روتین فعلی و محصولات مصرفی</legend>
+            <legend>۵) روتین فعلی و محصولات مصرفی</legend>
             <p className="pro-muted">دسته‌ها با قالب‌های محصولات پوستی HBI هم‌راستا هستند. می‌توانی محصول گالری را انتخاب کنی تا ترکیبات، ادعاها، دستور مصرف و محدودیت‌های ثبت‌شده آن را ببینی؛ محصول خارج از کاتالوگ نیز قابل ثبت است.</p>
             {catalogLoading ? <p className="pro-muted">در حال دریافت کاتالوگ محصولات...</p> : null}
             {catalogError ? <p className="pro-muted">{catalogError}</p> : null}
@@ -1193,7 +1193,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           {entryMode === "full" ? (
           <>
 <fieldset className="pro-fieldset">
-            <legend>۴) محصولات و درمان‌های قبلی</legend>
+            <legend>۶) محصولات و درمان‌های قبلی</legend>
             <p className="pro-muted">محصولات قبلی، درمان‌های انجام‌شده، مدت استفاده و نتیجه را جداگانه ثبت کن تا با روتین فعلی اشتباه نشوند.</p>
             {previousProducts.map((item) => (
               <article className="pro-product-card" key={item.id} style={{ marginBottom: "0.75rem" }}>
@@ -1241,7 +1241,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           {entryMode === "full" ? (
           <>
 <fieldset className="pro-fieldset">
-            <legend>۵) سوابق و محدودیت‌های مرتبط</legend>
+            <legend>۷) سوابق و محدودیت‌های مرتبط</legend>
             <p className="pro-muted">این بخش اختیاری است. فقط اطلاعاتی ثبت شود که برای مراقبت پوستی یا ایمنی مصرف محصول ارتباط دارد.</p>
             <div className="pro-grid-2">
               <Field label="داروهای موضعی یا خوراکی مرتبط"><textarea className="pro-input pro-textarea" rows={2} value={medical.medications ?? ""} onChange={(e) => updateSection("medical_history", { ...medical, medications: e.target.value })} /></Field>
@@ -1256,7 +1256,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           {entryMode === "full" ? (
           <>
 <fieldset className="pro-fieldset">
-            <legend>۶) سبک زندگی و محیط</legend>
+            <legend>۸) سبک زندگی و محیط</legend>
             <div className="pro-grid-2">
               <Field label="مواجهه روزانه با آفتاب">
                 <select className="pro-input" value={lifestyle.sun_exposure ?? ""} onChange={(e) => updateSection("lifestyle_environment", { ...lifestyle, sun_exposure: e.target.value })}>
@@ -1327,7 +1327,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         ) : null}
 
           <fieldset className="pro-fieldset">
-            <legend>۷) اهداف و ترجیحات مشتری</legend>
+            <legend>۹) اهداف و ترجیحات مشتری</legend>
             <div className="pro-grid-2">
               <Field label="هدف اصلی">
                 <select className="pro-input" value={goals.main_goal ?? ""} onChange={(e) => updateSection("goals_preferences", { ...goals, main_goal: e.target.value })}>
@@ -1365,7 +1365,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
           {entryMode === "full" ? (
           <>
 <fieldset className="pro-fieldset">
-            <legend>۸) یادداشت‌های تکمیلی و وضعیت اطلاعات</legend>
+            <legend>۱۰) یادداشت‌های تکمیلی و وضعیت اطلاعات</legend>
             <Field label="یادداشت اپراتور / توضیح تصاویر و مدارک">
               <textarea className="pro-input pro-textarea" rows={3} value={(profile.photos_documents as JsonRecord)?.notes ?? ""} onChange={(e) => updateSection("photos_documents", { ...(profile.photos_documents as JsonRecord), notes: e.target.value })} />
             </Field>
@@ -1387,7 +1387,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         ) : null}
 
           <section className="pro-fieldset">
-            <h2>۹) تاریخچه مراجعه و پیگیری</h2>
+            <h2>۱۱) تاریخچه مراجعه و پیگیری</h2>
             <div className="pro-panel" style={{ marginTop: "1rem" }}>
               <h3>برنامه مراجعه بعدی</h3>
               <p className="pro-muted">تاریخ را اپراتور ثبت می‌کند. این یادداشت حتی اگر هنوز جلسه مشاوره‌ای ساخته نشده باشد، در پرونده مشتری حفظ می‌شود.</p>
