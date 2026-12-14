@@ -124,7 +124,7 @@ def test_inventory_keeps_toman_and_accepts_usd_fields(session):
 
 
 def test_stock_movement_payment_return_tables(session):
-    session.add(Customer(customer_id="CUST-T1", name="T", consent_to_store_data=0))
+    session.add(Customer(customer_id="CUST-T1", name="T"))
     session.flush()
     session.add(
         Product(
