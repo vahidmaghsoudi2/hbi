@@ -10,9 +10,9 @@
 - **Gate 1:** Quick Intake از نظر فروشنده قابل‌استفاده
 
 ## فاز ۲ — Backend پایه
-- Customer (تقویت مدل فعلی)، Consent مستقل، Visit، ConsultationAnswer، TimelineEvent، Audit
+- Customer (تقویت مدل فعلی)، Visit، ConsultationAnswer، TimelineEvent، Audit
 - Guest بدون موبایل، UNKNOWN معتبر
-- **Gate 2:** تست داده/دسترسی/رضایت/Audit
+- **Gate 2:** تست داده/دسترسی/Audit
 
 ## فاز ۳ — Quick Intake + سؤال پویا
 - مسیرهای MVP: ضدآفتاب، آبرسان، مو، محصول مشخص، پیگیری
@@ -28,12 +28,12 @@
 - **Gate 5:** Recommendation → Outcome متصل
 
 ## فاز ۶ — Follow-up و Outcome
-- رضایت، واکنش، Safety escalation
+- واکنش، نتیجه، Safety escalation
 - **Gate 6:** واکنش منفی مانع توصیه نامناسب بعدی شود
 
 ## فاز ۷ — Profile Facts + Freshness
-- Candidate → Confirm-with-Customer → Confirmed
-- **Gate 7:** بدون تأیید مشتری، Insight/Purchase → Fact نشود
+- Candidate → Operator Review → Confirmed
+- **Gate 7:** Insight/Purchase بدون منشأ و بررسی اپراتور به Fact تبدیل نشود
 
 ## فاز ۸ — Decision Readiness
 - READY / READY_WITH_UNKNOWN / CAUTION / REVIEW_REQUIRED
@@ -44,4 +44,4 @@
 - **Gate 9:** KPI سرعت و توضیح‌پذیری
 
 ## فاز ۱۰ — پیشرفته (پس از اثبات استفاده)
-- Segmentation، Loyalty، POS کامل، Photo با رضایت صریح
+- Segmentation، Loyalty، POS کامل، مدیریت و پیوست تصاویر در فضای اپراتور
