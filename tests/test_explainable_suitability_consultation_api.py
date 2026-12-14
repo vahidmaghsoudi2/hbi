@@ -6,7 +6,6 @@ def _create_customer_case(db, customer_id, case_id):
     db.add(Customer(
         customer_id=customer_id,
         name="Consultation API Test",
-        consent_to_store_data=1,
     ))
     db.add(Case(
         case_id=case_id,
