@@ -25,8 +25,7 @@ def test_e2e_real_pipeline():
         customer = Customer(
             customer_id="CUST_E2E_001",
             name="E2E Real Test Customer",
-            mobile="09129999999",
-            consent_to_store_data=1
+            mobile="09129999999"
         )
         session.add(customer)
         session.commit()
