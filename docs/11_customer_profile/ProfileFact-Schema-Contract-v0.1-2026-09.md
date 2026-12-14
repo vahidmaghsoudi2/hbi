@@ -301,6 +301,6 @@ Preference                     = NOT JUSTIFIED
 Constraint/Safety Signal       = NOT JUSTIFIED
 Outcome / Follow-up Entity     = NOT JUSTIFIED
 
-**Next gate:** final schema review is now limited to implementation safety: ownership, value/provenance/status constraints, supersession lineage, consent behavior, and reuse of the existing append-only audit path. No unproven freshness, conflict, or source-tracking columns enter the first model.
+**Next gate:** final schema review is now limited to implementation safety: operator authorization, ownership, value/provenance/status constraints, supersession lineage, and reuse of the existing append-only audit path. No unproven freshness, conflict, or source-tracking columns enter the first model.
 
 No model, migration, or UI code is authorized by this document.
