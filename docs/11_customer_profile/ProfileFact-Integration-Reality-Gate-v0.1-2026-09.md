@@ -30,8 +30,8 @@ No recommendation-service/router/scoring/evidence file is part of this merge.
 - Fixed ProfileFact vocabulary: implemented.
 - Customer foreign-key ownership: implemented.
 - Explicit authorized-customer check on create/supersede/revoke/list: implemented.
-- Consent gate for create/supersede/list: implemented.
-- Revoke remains available after consent withdrawal: implemented and tested.
+- Customer-wide storage gate: removed; create/supersede/list rely on operator authorization, customer ownership, validation and audit.
+- Revoke is a ProfileFact lifecycle action; it does not depend on a customer-wide flag.
 - Value-state validation and KNOWN non-empty rule: implemented.
 - Provenance/status validation: implemented.
 - ACTIVE-only supersession with immutable prior version state: implemented.
@@ -54,7 +54,7 @@ ProfileFact is now an implemented, audited domain capability.
 It is **not yet part of Recommendation input**. Any adapter/projection into Recommendation requires a separate integration contract and runtime evidence showing:
 
 1. only authorized active facts are projected;
-2. consent/revocation semantics remain effective;
+2. ownership, lifecycle and audit semantics remain effective;
 3. existing Recommendation scoring, eligibility, evidence and safety gates remain unchanged;
 4. recommendation output is explainable and regression-tested;
 5. no write-back from Recommendation into ProfileFact occurs implicitly.
