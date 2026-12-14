@@ -13,7 +13,7 @@ def _auth(cid: str):
 
 
 def test_two_cases_same_customer_get_distinct_ids(db_session):
-    db_session.add(Customer(customer_id="C-CASE-1", name="A", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="C-CASE-1", name="A"))
     db_session.flush()
     svc = CaseService(db_session)
     a = svc.create_case("C-CASE-1", "OPEN")
@@ -31,7 +31,7 @@ def test_two_cases_same_customer_get_distinct_ids(db_session):
 
 def test_concurrent_case_creates_all_unique(db_session):
     """Service-level burst: many creates must not collide on case_id."""
-    db_session.add(Customer(customer_id="C-CASE-BURST", name="B", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="C-CASE-BURST", name="B"))
     db_session.flush()
     svc = CaseService(db_session)
     ids = [svc.create_case("C-CASE-BURST", "OPEN").case_id for _ in range(40)]
@@ -40,7 +40,7 @@ def test_concurrent_case_creates_all_unique(db_session):
 
 
 def test_http_intake_open_case_twice_no_500(client, db_session):
-    db_session.add(Customer(customer_id="C-HTTP-CASE", name="H", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="C-HTTP-CASE", name="H"))
     db_session.commit()
     h = _auth("C-HTTP-CASE")
     body = {
