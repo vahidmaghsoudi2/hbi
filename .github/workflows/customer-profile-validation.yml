@@ -1,4 +1,5 @@
 name: Customer Profile Operator Validation
+# Includes the full customer-profile and legacy customer-schema cleanup regression suite.
 
 on:
   push:
