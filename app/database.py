@@ -376,8 +376,8 @@ def _remove_customer_consent_columns():
             ddl,
             count=1,
         )
-        if "consent_to_store_data" in present and constraint_count != 1:
-            raise RuntimeError("Cannot safely identify legacy Customer consent constraint")
+        if constraint_count > 1:
+            raise RuntimeError("Duplicate legacy Customer storage constraints found")
         if re.search(r"\b(consent_to_store_data|consent_date)\b", ddl, re.IGNORECASE):
             raise RuntimeError("Customer consent fields remain in rebuilt SQLite table DDL")
 
