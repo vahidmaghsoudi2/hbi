@@ -34,8 +34,8 @@ def client(monkeypatch):
     Session = sessionmaker(bind=database.engine)
     session = Session()
     session.add_all([
-        Customer(customer_id="CUST-FU-1", name="Followup Owner", consent_to_store_data=1),
-        Customer(customer_id="CUST-FU-2", name="Followup Other", consent_to_store_data=1),
+        Customer(customer_id="CUST-FU-1", name="Followup Owner"),
+        Customer(customer_id="CUST-FU-2", name="Followup Other"),
         Case(case_id="CASE-FU-1", customer_id="CUST-FU-1", case_type="OPEN"),
         Case(case_id="CASE-FU-2", customer_id="CUST-FU-2", case_type="OPEN"),
         Product(
