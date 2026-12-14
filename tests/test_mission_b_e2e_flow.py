@@ -21,7 +21,7 @@ from app.services.feedback_service import FeedbackService
 
 def test_full_path_customer_case_rec_override_feedback(db_session):
     # 1. Customer
-    db_session.add(Customer(customer_id="CUST-E2E-MB", name="E2E User", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="CUST-E2E-MB", name="E2E User"))
     db_session.flush()
 
     # 2. Case
