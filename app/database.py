@@ -441,6 +441,17 @@ def _remove_customer_consent_columns():
             "SELECT type, name, sql FROM sqlite_master "
             "WHERE tbl_name='Customer' AND type IN ('index','trigger') AND sql IS NOT NULL"
         ).fetchall()
+        # SQLite rejects DROP/RENAME TABLE while a dependent view remains bound
+        # to the old Customer table name. Preserve and temporarily remove only
+        # views whose SQL references Customer, then restore them after the swap.
+        customer_views = [
+            (name, sql)
+            for name, sql in conn.exec_driver_sql(
+                "SELECT name, sql FROM sqlite_master "
+                "WHERE type='view' AND sql IS NOT NULL"
+            ).fetchall()
+            if re.search(r'(?<![A-Za-z0-9_])["\x60\[]?Customer["\x60\]]?(?![A-Za-z0-9_])', sql, re.IGNORECASE)
+        ]
 
         conn.commit()
         raw_connection = conn.connection.driver_connection
@@ -459,12 +470,17 @@ def _remove_customer_consent_columns():
                 f'INSERT INTO "Customer__no_consent_new" ({quoted}) '
                 f'SELECT {quoted} FROM "Customer"'
             )
+            for view_name, _view_sql in customer_views:
+                escaped_name = view_name.replace('"', '""')
+                conn.exec_driver_sql(f'DROP VIEW "{escaped_name}"')
             conn.exec_driver_sql('DROP TABLE "Customer"')
             conn.exec_driver_sql(
                 'ALTER TABLE "Customer__no_consent_new" RENAME TO "Customer"'
             )
             for _kind, _name, sql in objects:
                 conn.exec_driver_sql(sql)
+            for _view_name, view_sql in customer_views:
+                conn.exec_driver_sql(view_sql)
             conn.commit()
         except Exception:
             conn.rollback()
