@@ -19,8 +19,8 @@ def _auth(customer_id: str) -> dict:
 
 
 def _seed_sale_with_rec(db_session):
-    db_session.add(Customer(customer_id="CUST-HIST-A", name="Owner", consent_to_store_data=1))
-    db_session.add(Customer(customer_id="CUST-HIST-B", name="Other", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="CUST-HIST-A", name="Owner"))
+    db_session.add(Customer(customer_id="CUST-HIST-B", name="Other"))
     db_session.commit()
     db_session.add(Case(case_id="CASE-HIST-A", customer_id="CUST-HIST-A", case_type="CONSULTATION"))
     db_session.commit()
@@ -84,7 +84,7 @@ def test_history_returns_own_sales_with_recommendation_trace(client, db_session)
 
 
 def test_history_empty_for_customer_without_sales(client, db_session):
-    db_session.add(Customer(customer_id="CUST-EMPTY", name="Empty", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="CUST-EMPTY", name="Empty"))
     db_session.commit()
     r = client.get("/api/v1/sales/customer/CUST-EMPTY", headers=_auth("CUST-EMPTY"))
     assert r.status_code == 200
