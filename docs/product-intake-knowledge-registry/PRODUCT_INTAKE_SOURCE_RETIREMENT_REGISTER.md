@@ -1,3 +1,13 @@
+> ## CROSS-DOMAIN AUTHORITY UPDATE — 2026-12-12
+>
+> The unified front door for Product Gallery × Skin Problem Bank × Consultation is now tracked in [Issue #683](https://github.com/vahidmaghsoudi2/hbi/issues/683) and documented in [HBI_PRODUCT_SKIN_PROBLEM_CONSULTATION_CANONICAL_SOURCE_V1.md](./HBI_PRODUCT_SKIN_PROBLEM_CONSULTATION_CANONICAL_SOURCE_V1.md).
+>
+> This new source consolidates cross-domain authority and records historical issue/PR provenance. It does not erase the distinct Product Intake execution contract, ProductKnowledge evidence rules, or the canonical P01–P61 Problem Bank records. Until the documentation PR is merged, this is a proposal only. After merge, use Issue #683 and the canonical source document as the only cross-domain entry point; consult domain files only for their specific data/contract content.
+>
+> Older cross-domain roadmaps and trackers remain historical/provenance unless explicitly retained as a narrower operational tracker in the new source. Do not treat old issue bodies, PR descriptions, or branch-only proposals as current Master behavior.
+>
+> ---
+>
 # Product Intake Source Retirement Register
 
 **Status:** ACTIVE GOVERNANCE REGISTER  
