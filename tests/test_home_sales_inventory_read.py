@@ -12,7 +12,7 @@ def _auth(sub: str):
 
 
 def _seed(db):
-    db.add(Customer(customer_id="C-SALE", name="Selected Customer", consent_to_store_data=1))
+    db.add(Customer(customer_id="C-SALE", name="Selected Customer"))
     db.add(
         Product(
             product_id="P-SALE",
