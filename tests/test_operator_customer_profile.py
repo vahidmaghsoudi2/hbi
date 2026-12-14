@@ -119,6 +119,8 @@ def test_operator_profile_save_preserves_previous_versions_and_legacy_observatio
         "basic_identity": "سن: ۳۲",
         "skin_baseline": "نوع پوست: مختلط",
         "skin_concerns": "لک گونه؛ شدت ۴ از ۱۰",
+        "hair_baseline": {"hair_texture": "موج‌دار", "hair_density": "متوسط"},
+        "scalp_baseline": {"scalp_type": "چرب", "scalp_flaking": "متناوب"},
     }
     first = client.put(
         path,
@@ -128,6 +130,8 @@ def test_operator_profile_save_preserves_previous_versions_and_legacy_observatio
     assert first.status_code == 200, first.text
     first_body = first.json()
     assert first_body["profile"]["current"] == first_profile
+    assert first_body["profile"]["current"]["hair_baseline"]["hair_texture"] == "موج‌دار"
+    assert first_body["profile"]["current"]["scalp_baseline"]["scalp_type"] == "چرب"
     assert len(first_body["profile"]["history"]) == 1
     assert first_body["profile"]["legacy_observations"] == "یادداشت قدیمی اپراتور"
 
