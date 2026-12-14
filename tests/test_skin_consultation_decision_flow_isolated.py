@@ -18,7 +18,6 @@ def _customer_case(db_session, *, case_type="SKIN", **customer_fields):
     customer = Customer(
         customer_id="CUST-SKIN-DECISION-001",
         name="Isolated Decision Customer",
-        consent_to_store_data=1,
         **customer_fields,
     )
     case = Case(
