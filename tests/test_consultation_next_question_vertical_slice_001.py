@@ -33,7 +33,6 @@ def _setup_skin_case(db_session):
     customer = Customer(
         customer_id="CUST-NQ-001",
         name="Skin Next Question Customer",
-        consent_to_store_data=1,
         concerns=None,
     )
     case = Case(
