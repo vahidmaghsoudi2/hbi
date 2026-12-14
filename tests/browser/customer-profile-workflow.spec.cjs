@@ -49,5 +49,8 @@ test("Homepage customer profile: retrieve, edit, save, and restore version histo
   await expect(page.getByRole("heading", { name: "آزمایش پروفایل" })).toBeVisible();
   await expect(page.locator("fieldset.pro-fieldset").filter({ hasText: "۱) مشخصات پایه پوست" }).locator("select").first()).toHaveValue("چرب");
   await expect(page.getByText(/نسخه‌های پرونده: 2/)).toBeVisible();
-  await expect(page.getByText(/browser seed version/)).toHaveCount(0);
+  const history = page.locator("section.pro-panel").filter({ has: page.getByRole("heading", { name: "تاریخچه نسخه‌های پرونده" }) }).locator("details");
+  await expect(history).toHaveCount(2);
+  await history.nth(1).locator("summary").click();
+  await expect(history.nth(1).getByText("نوع پوست: مختلط")).toBeVisible();
 });
