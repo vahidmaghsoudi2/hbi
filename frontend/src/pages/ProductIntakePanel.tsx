@@ -1032,7 +1032,22 @@ export default function ProductIntakePanel({
               id="product-line-select"
               className="pro-input"
               value={draft.product_line}
-              onChange={(e) => { setField("product_line", e.target.value); if (e.target.value !== "SKIN") setSkinTemplate(""); }}
+              onChange={(e) => {
+                const v = e.target.value;
+                setField("product_line", v);
+                if (v !== "SKIN") { setSkinTemplate(""); return; }
+                if (intro.trim() && !isApprovedSevenProduct) {
+                  const tmpl = suggestSkinTemplateFromText(intro);
+                  setSkinTemplate(tmpl);
+                  const rawBoxes = suggestSkinBoxValuesFromText(intro, tmpl);
+                  const mapped: Record<string, string> = {};
+                  for (const [label, value] of Object.entries(rawBoxes)) {
+                    if (tmpl === "HYDRATING_MOISTURIZER" && label.includes("ادعای آبرسانی")) mapped.claimed_benefits = value;
+                    else mapped[`template:${tmpl}:${label}`] = value;
+                  }
+                  setSkinBoxValues(mapped);
+                }
+              }}
               required={!editing}
             >
               <option value="">— انتخاب لاین —</option>
