@@ -9,14 +9,13 @@
 |-----------------|--------|
 | `Customer.name` | first_name (+ last_name اختیاری در نسخه بعد) |
 | `Customer.mobile` nullable | همان؛ Guest مجاز؛ uniqueness در سرویس |
-| `consent_to_store_data` 0/1 | جدول `CustomerConsent` چندنوعی |
+| — | هیچ فیلد یا موجودیت رضایت ذخیره‌سازی در مدل مشتری وجود ندارد |
 | `skin_profile`, `concerns`, `answers` رشته | Visit + ConsultationAnswer ساخت‌یافته |
 | `Case` | معادل نزدیک Visit/Consultation؛ حفظ می‌شود |
 | — | ProfileFact، PreferenceSignal، TimelineEvent |
 
 ## ۲. موجودیت‌های هدف Phase 2 (هنوز پیاده‌سازی نشده)
 - Customer (تقویت‌شده)
-- CustomerConsent
 - CustomerVisit
 - ConsultationSession / ConsultationAnswer
 - CustomerProfileFact (state: CANDIDATE\|CONFIRMED\|STALE\|SUPERSEDED\|REVOKED)
