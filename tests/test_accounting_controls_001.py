@@ -42,7 +42,7 @@ def session():
 
 
 def _seed(session, *, qty=5, price=10.0, customer_id="C1", product_id="P1"):
-    session.add(Customer(customer_id=customer_id, name="Buyer", consent_to_store_data=1))
+    session.add(Customer(customer_id=customer_id, name="Buyer"))
     session.add(
         Product(
             product_id=product_id,
@@ -206,7 +206,7 @@ def test_payment_authorization_foreign_customer(session):
     _seed(session, qty=5, price=10.0)
     sale = _sale(session, qty=1)
     session.commit()
-    session.add(Customer(customer_id="C2", name="Other", consent_to_store_data=1))
+    session.add(Customer(customer_id="C2", name="Other"))
     session.commit()
     with pytest.raises(PermissionError):
         PaymentService(session).record_payment(
