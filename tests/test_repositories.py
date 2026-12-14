@@ -64,8 +64,7 @@ def sample_customer(db):
     repo = CustomerRepository(db)
     customer = repo.create(
         customer_id="C001",
-        name="Test Customer",
-        consent_to_store_data=1
+        name="Test Customer"
     )
     return customer
 
@@ -107,8 +106,7 @@ def test_customer_repository_create(db):
     repo = CustomerRepository(db)
     customer = repo.create(
         customer_id="C002",
-        name="CustomerX",
-        consent_to_store_data=1
+        name="CustomerX"
     )
     assert customer.customer_id == "C002"
 
@@ -117,8 +115,7 @@ def test_customer_repository_find_by_mobile(db):
     customer = repo.create(
         customer_id="C003",
         name="CustomerY",
-        mobile="09121234567",
-        consent_to_store_data=1
+        mobile="09121234567"
     )
     found = repo.find_by_mobile("09121234567")
     assert found is not None
