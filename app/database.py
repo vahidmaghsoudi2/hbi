@@ -359,26 +359,53 @@ def _remove_customer_consent_columns():
             raise RuntimeError("Cannot migrate Customer consent fields: table DDL unavailable")
 
         ddl = ddl_row[0]
-        patterns = {
-            "consent_to_store_data": r'(?im)^[ \t]*"?consent_to_store_data"?[ \t]+[^,\n]+,[ \t]*\n?',
-            "consent_date": r'(?im)^[ \t]*"?consent_date"?[ \t]+[^,\n]+,[ \t]*\n?',
-        }
-        for column in present:
-            ddl, count = re.subn(patterns[column], "", ddl, count=1)
-            if count != 1:
-                raise RuntimeError(
-                    f"Cannot safely identify Customer.{column} in SQLite table DDL"
-                )
 
-        ddl, constraint_count = re.subn(
-            r'(?im)^[ \t]*CONSTRAINT\s+"?ck_customer_consent_to_store_data"?\s+CHECK\s*\(\s*consent_to_store_data\s+IN\s*\([^)]*\)\s*\),?[ \t]*\n?',
-            "",
-            ddl,
-            count=1,
+        # Parse the CREATE TABLE body by top-level commas instead of relying on
+        # line-oriented regexes. SQLite may serialize legacy CHECK constraints
+        # inline, unnamed, quoted, or across multiple lines depending on the
+        # database's original SQLAlchemy/SQLite version.
+        body_start = ddl.find("(")
+        body_end = ddl.rfind(")")
+        if body_start < 0 or body_end <= body_start:
+            raise RuntimeError("Cannot safely parse Customer SQLite table DDL")
+        body = ddl[body_start + 1:body_end]
+        entries = []
+        entry_start = 0
+        depth = 0
+        quote = None
+        index = 0
+        while index < len(body):
+            char = body[index]
+            if quote:
+                if quote == "]" and char == "]":
+                    quote = None
+                elif quote != "]" and char == quote:
+                    if index + 1 < len(body) and body[index + 1] == quote:
+                        index += 1
+                    else:
+                        quote = None
+            elif char in ("'", '"', "`"):
+                quote = char
+            elif char == "[":
+                quote = "]"
+            elif char == "(":
+                depth += 1
+            elif char == ")":
+                depth -= 1
+            elif char == "," and depth == 0:
+                entries.append(body[entry_start:index])
+                entry_start = index + 1
+            index += 1
+        entries.append(body[entry_start:])
+
+        legacy_identifier = re.compile(
+            r"\b(?:consent_to_store_data|consent_date)\b", re.IGNORECASE
         )
-        if constraint_count > 1:
-            raise RuntimeError("Duplicate legacy Customer storage constraints found")
-        if re.search(r"\b(consent_to_store_data|consent_date)\b", ddl, re.IGNORECASE):
+        retained_entries = [entry for entry in entries if not legacy_identifier.search(entry)]
+        if len(retained_entries) == len(entries):
+            raise RuntimeError("Customer consent columns were not found in parsed SQLite table DDL")
+        ddl = ddl[:body_start + 1] + ",".join(retained_entries) + ddl[body_end:]
+        if legacy_identifier.search(ddl):
             raise RuntimeError("Customer consent fields remain in rebuilt SQLite table DDL")
 
         ddl, renamed = re.subn(
