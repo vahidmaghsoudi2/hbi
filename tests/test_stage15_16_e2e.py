@@ -20,7 +20,6 @@ def test_customer_consultation_to_explainable_output_e2e(client, db_session):
     db_session.add(Customer(
         customer_id=customer_id,
         name="Stage 15 E2E Customer",
-        consent_to_store_data=1,
     ))
     db_session.commit()
     token = _pilot_token(client, customer_id)
@@ -91,7 +90,6 @@ def test_customer_consultation_to_explainable_output_e2e(client, db_session):
     db_session.add(Customer(
         customer_id=foreign_customer_id,
         name="Foreign Stage 15 Customer",
-        consent_to_store_data=1,
     ))
     db_session.commit()
     foreign_token = _pilot_token(client, foreign_customer_id)
