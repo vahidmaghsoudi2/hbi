@@ -463,7 +463,6 @@ async def register_customer(
             name=data.name,
             family_name=data.family_name,
             mobile=supplied_mobile or token_mobile,
-            consent=0,
         ))
     except IntegrityError:
         db.rollback()
