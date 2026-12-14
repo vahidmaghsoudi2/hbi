@@ -26,6 +26,12 @@ where python >nul 2>&1
 if errorlevel 1 goto :NO_PYTHON
 where npm >nul 2>&1
 if errorlevel 1 goto :NO_NPM
+set "NPM_CMD="
+for /f "delims=" %%N in ('where npm') do if not defined NPM_CMD set "NPM_CMD=%%N"
+for %%I in ("%NPM_CMD%") do set "NODE_EXE=%%~dpInode.exe"
+for %%I in ("%NPM_CMD%") do set "NPM_CLI=%%~dpInode_modules\npm\bin\npm-cli.js"
+if not exist "%NODE_EXE%" goto :NO_NODE_EXE
+if not exist "%NPM_CLI%" goto :NO_NPM_CLI
 where curl.exe >nul 2>&1
 if errorlevel 1 goto :NO_CURL
 if not exist "%SOURCE_ROOT%\frontend\node_modules" goto :NO_EXISTING_FRONTEND_DEPS
@@ -68,7 +74,7 @@ if errorlevel 1 goto :PORT_BUSY
 
 echo [4/5] Starting backend and homepage...
 start "HBI-Backend" /D "%PREVIEW_ROOT%" cmd /k "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000"
-start "HBI-Frontend" /D "%PREVIEW_ROOT%\frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 5173"
+start "HBI-Frontend" /D "%PREVIEW_ROOT%\frontend" "%NODE_EXE%" "%NPM_CLI%" run dev -- --host 127.0.0.1 --port 5173
 
 echo [5/5] Waiting for homepage readiness...
 for /L %%N in (1,1,90) do (
@@ -102,6 +108,12 @@ echo ERROR: Existing Python installation was not found.
 goto :STOP
 :NO_NPM
 echo ERROR: npm is not available.
+goto :STOP
+:NO_NODE_EXE
+echo ERROR: node.exe was not found beside the resolved npm command.
+goto :STOP
+:NO_NPM_CLI
+echo ERROR: npm-cli.js was not found beside the resolved npm command.
 goto :STOP
 :NO_CURL
 echo ERROR: curl.exe is not available.
