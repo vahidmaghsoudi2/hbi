@@ -41,4 +41,13 @@ test("Homepage customer profile: create, save, retrieve, edit, and restore versi
   await expect(history).toHaveCount(2);
   await history.nth(1).locator("summary").click();
   await expect(history.nth(1).getByText("نوع پوست: مختلط")).toBeVisible();
+
+  await page.getByRole("button", { name: "منوی اصلی" }).click();
+  await page.getByRole("button", { name: "ورود به مشاوره" }).click();
+  await page.getByRole("button", { name: "شروع مشاوره" }).click();
+  await page.getByPlaceholder("۱۱ رقم، ۰۹...").fill(mobile);
+  await page.getByRole("button", { name: "بازیابی سابقه و پروفایل دائمی" }).click();
+  await expect(page.getByRole("heading", { name: "خلاصه پرونده قبلی برای اپراتور" })).toBeVisible();
+  await page.getByText("۲. مشخصات پایه پوست").click();
+  await expect(page.getByText("نوع پوست: چرب")).toBeVisible();
 });
