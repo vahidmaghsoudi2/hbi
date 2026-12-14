@@ -323,9 +323,134 @@ def _ensure_customer_mobile_uniqueness():
             "BEGIN SELECT RAISE(ABORT, 'Customer mobile already exists'); END"
         )
 
+def _remove_customer_consent_columns():
+    """Remove obsolete customer data-consent columns without losing customer records."""
+    if engine.dialect.name == "postgresql":
+        inspector = inspect(engine)
+        if "Customer" not in inspector.get_table_names():
+            return
+        with engine.begin() as conn:
+            conn.execute(text(
+                'ALTER TABLE "Customer" DROP CONSTRAINT IF EXISTS ck_customer_consent_to_store_data'
+            ))
+            conn.execute(text(
+                'ALTER TABLE "Customer" DROP COLUMN IF EXISTS consent_to_store_data'
+            ))
+            conn.execute(text(
+                'ALTER TABLE "Customer" DROP COLUMN IF EXISTS consent_date'
+            ))
+        return
+    if engine.dialect.name != "sqlite":
+        return
+
+    with engine.connect() as conn:
+        if "Customer" not in inspect(conn).get_table_names():
+            return
+        info = conn.exec_driver_sql('PRAGMA table_info("Customer")').fetchall()
+        legacy_columns = {"consent_to_store_data", "consent_date"}
+        present = {row[1] for row in info} & legacy_columns
+        if not present:
+            return
+
+        ddl_row = conn.exec_driver_sql(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='Customer'"
+        ).fetchone()
+        if not ddl_row or not ddl_row[0]:
+            raise RuntimeError("Cannot migrate Customer consent fields: table DDL unavailable")
+
+        ddl = ddl_row[0]
+        patterns = {
+            "consent_to_store_data": r'(?im)^[ \t]*["\\[]?consent_to_store_data["\\]]?[ \t]+[^,\n]+,[ \t]*\n?',
+            "consent_date": r'(?im)^[ \t]*["\\[]?consent_date["\\]]?[ \t]+[^,\n]+,[ \t]*\n?',
+        }
+        for column in present:
+            ddl, count = re.subn(patterns[column], "", ddl, count=1)
+            if count != 1:
+                raise RuntimeError(
+                    f"Cannot safely identify Customer.{column} in SQLite table DDL"
+                )
+
+        ddl, constraint_count = re.subn(
+            r'(?im)^[ \t]*CONSTRAINT[ \t]+["\\[]?ck_customer_consent_to_store_data["\\]]?[ \t]+CHECK[ \t]*\([^)]*\),?[ \t]*\n?',
+            "",
+            ddl,
+            count=1,
+        )
+        if "consent_to_store_data" in present and constraint_count != 1:
+            raise RuntimeError("Cannot safely identify legacy Customer consent constraint")
+        if re.search(r"\b(consent_to_store_data|consent_date)\b", ddl, re.IGNORECASE):
+            raise RuntimeError("Customer consent fields remain in rebuilt SQLite table DDL")
+
+        ddl, renamed = re.subn(
+            r'^(\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["\\[]?Customer["\\]]?)',
+            r'CREATE TABLE "Customer__no_consent_new"',
+            ddl,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        if renamed != 1:
+            raise RuntimeError("Cannot safely rename Customer table for consent removal")
+
+        retained_columns = [row[1] for row in info if row[1] not in legacy_columns]
+        quoted = ", ".join(
+            '"' + name.replace('"', '""') + '"' for name in retained_columns
+        )
+        objects = conn.exec_driver_sql(
+            "SELECT type, name, sql FROM sqlite_master "
+            "WHERE tbl_name='Customer' AND type IN ('index','trigger') AND sql IS NOT NULL"
+        ).fetchall()
+
+        conn.commit()
+        raw_connection = conn.connection.driver_connection
+        pragma_cursor = raw_connection.cursor()
+        try:
+            pragma_cursor.execute("PRAGMA foreign_keys=OFF")
+            pragma_cursor.execute("PRAGMA foreign_keys")
+            if pragma_cursor.fetchone()[0] != 0:
+                raise RuntimeError("Cannot safely migrate Customer: SQLite foreign keys remained enabled")
+        finally:
+            pragma_cursor.close()
+
+        try:
+            conn.exec_driver_sql(ddl)
+            conn.exec_driver_sql(
+                f'INSERT INTO "Customer__no_consent_new" ({quoted}) '
+                f'SELECT {quoted} FROM "Customer"'
+            )
+            conn.exec_driver_sql('DROP TABLE "Customer"')
+            conn.exec_driver_sql(
+                'ALTER TABLE "Customer__no_consent_new" RENAME TO "Customer"'
+            )
+            for _kind, _name, sql in objects:
+                conn.exec_driver_sql(sql)
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.commit()
+            pragma_cursor = raw_connection.cursor()
+            try:
+                pragma_cursor.execute("PRAGMA foreign_keys=ON")
+                pragma_cursor.execute("PRAGMA foreign_keys")
+                if pragma_cursor.fetchone()[0] != 1:
+                    raise RuntimeError(
+                        "SQLite foreign-key enforcement could not be restored after Customer migration"
+                    )
+            finally:
+                pragma_cursor.close()
+
+        violations = conn.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+        if violations:
+            raise RuntimeError(
+                f"Foreign-key violations after Customer consent migration: {violations[:5]}"
+            )
+
+
 def init_db():
     from app.models import product, product_knowledge, product_problem_link, product_problem_link_review_decision, evidence, evidence_mutation_log, customer, case, recommendation, inventory, sale, sale_item, category, stock_movement, payment, sale_return, operational_fx_rate, product_mutation_log, duplicate_check_audit, user_role, profile_fact, admin_credential, feedback, follow_up, outcome_assessment
     Base.metadata.create_all(bind=engine)
+    _remove_customer_consent_columns()
     _ensure_customer_mobile_uniqueness()
     _ensure_product_problem_link_assessment_event_immutable_triggers()
     _ensure_customer_family_name_column()
