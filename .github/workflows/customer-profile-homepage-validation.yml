@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 20
     env:
       HBI_ENV: development
-      DATABASE_URL: sqlite:////tmp/hbi-customer-profile/customer-profile-browser.sqlite
+      DATABASE_URL: sqlite:////tmp/hbi-g8-pilot/pilot-browser-proof.sqlite
       HBI_PILOT_FIXTURE_MODE: browser-fixture
       HBI_CORS_ORIGINS: http://127.0.0.1:4173,http://localhost:4173
       HBI_TEST_API_URL: http://127.0.0.1:8765/api/v1
@@ -42,19 +42,19 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Prepare disposable SQLite fixture
         run: |
-          mkdir -p /tmp/hbi-customer-profile
-          rm -f /tmp/hbi-customer-profile/customer-profile-browser.sqlite*
+          mkdir -p /tmp/hbi-g8-pilot
+          rm -f /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite*
           python scripts/prepare_pilot_browser_db.py
       - name: Start API and Homepage
         run: |
-          (uvicorn app.main:app --host 127.0.0.1 --port 8765 > /tmp/hbi-customer-profile-api.log 2>&1 & echo $! > /tmp/hbi-customer-profile-api.pid)
-          (cd frontend && VITE_API_BASE=http://127.0.0.1:8765/api/v1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/hbi-customer-profile-web.log 2>&1 & echo $! > /tmp/hbi-customer-profile-web.pid)
+          (uvicorn app.main:app --host 127.0.0.1 --port 8765 > /tmp/hbi-g8-pilot-api.log 2>&1 & echo $! > /tmp/hbi-g8-pilot-api.pid)
+          (cd frontend && VITE_API_BASE=http://127.0.0.1:8765/api/v1 npm run dev -- --host 127.0.0.1 --port 4173 > /tmp/hbi-g8-pilot-web.log 2>&1 & echo $! > /tmp/hbi-g8-pilot-web.pid)
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:8765/health >/dev/null && curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
             sleep 2
           done
-          cat /tmp/hbi-customer-profile-api.log
-          cat /tmp/hbi-customer-profile-web.log
+          cat /tmp/hbi-g8-pilot-api.log
+          cat /tmp/hbi-g8-pilot-web.log
           exit 1
       - name: Run real Homepage customer profile workflow
         env:
@@ -69,11 +69,11 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            /tmp/hbi-customer-profile-api.log
-            /tmp/hbi-customer-profile-web.log
+            /tmp/hbi-g8-pilot-api.log
+            /tmp/hbi-g8-pilot-web.log
       - name: Cleanup disposable services and database
         if: always()
         run: |
-          if [ -f /tmp/hbi-customer-profile-api.pid ]; then kill "$(cat /tmp/hbi-customer-profile-api.pid)" || true; fi
-          if [ -f /tmp/hbi-customer-profile-web.pid ]; then kill "$(cat /tmp/hbi-customer-profile-web.pid)" || true; fi
-          rm -f /tmp/hbi-customer-profile/customer-profile-browser.sqlite*
+          if [ -f /tmp/hbi-g8-pilot-api.pid ]; then kill "$(cat /tmp/hbi-g8-pilot-api.pid)" || true; fi
+          if [ -f /tmp/hbi-g8-pilot-web.pid ]; then kill "$(cat /tmp/hbi-g8-pilot-web.pid)" || true; fi
+          rm -f /tmp/hbi-g8-pilot/pilot-browser-proof.sqlite*
