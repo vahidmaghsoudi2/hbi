@@ -90,7 +90,7 @@ At that point, a separate contract must define at minimum:
 2. **Active selection** and deterministic behavior when multiple active facts exist.
 3. **Revocation semantics** — revoked facts must never enter recommendation context.
 4. **STALE/CONFLICTED semantics** — neither may silently become an ordinary trusted input.
-5. **Consent enforcement** consistent with ProfileFact lifecycle rules.
+5. **Operator authorization and customer ownership** are enforced consistently across ProfileFact lifecycle operations.
 6. **Provenance visibility** where it materially affects explainability.
 7. **No write-back** from Recommendation into ProfileFact.
 8. **Regression invariants** proving unchanged scoring, product eligibility, evidence gates, and safety/medical hard gates.
@@ -127,6 +127,6 @@ Evidence Gates                   = FROZEN
 
 The next useful step is not an adapter implementation.
 
-The next gate is a **Consumer Profile UX / write-boundary reality audit**: verify how the real customer-intake workflow can create or update ProfileFact through the existing Customer workflow while preserving consent, ownership, auditability, and the fast gallery intake experience.
+The next gate is a **Consumer Profile UX / write-boundary reality audit**: verify how the real customer-intake workflow can create or update ProfileFact through the existing Customer workflow while preserving operator authorization, ownership, auditability, and the fast gallery intake experience.
 
 Any future recommendation adapter must remain behind a new explicit contract and evidence gate.
