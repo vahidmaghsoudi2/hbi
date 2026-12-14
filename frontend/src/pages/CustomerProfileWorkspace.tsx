@@ -218,6 +218,11 @@ const FIELD_LABELS: Record<string, string> = {
   basic_identity: "اطلاعات هویتی", name: "نام", family_name: "نام خانوادگی", mobile: "شماره موبایل",
   age_range: "گروه سنی", skin_profile: "مشخصات پوست", created_at: "تاریخ ایجاد پرونده", updated_at: "آخرین به‌روزرسانی",
   skin_baseline: "مشخصات پایه پوست",
+  hair_baseline: "مشخصات پایه مو", scalp_baseline: "مشخصات پوست سر",
+  hair_texture: "حالت مو", hair_density: "تراکم مو", hair_porosity: "تخلخل مو", hair_condition: "وضعیت ساقه مو",
+  hair_color_history: "وضعیت رنگ و دکلره", chemical_treatments: "سابقه اقدامات شیمیایی", heat_styling: "استفاده از حرارت",
+  hair_notes: "یادداشت تکمیلی مو", scalp_type: "نوع پوست سر", scalp_flaking: "پوسته‌ریزی", scalp_itching: "خارش",
+  scalp_redness: "قرمزی پوست سر", scalp_wash_frequency: "دفعات شست‌وشو", scalp_sensitivity: "حساسیت پوست سر", scalp_notes: "یادداشت تکمیلی پوست سر",
   skin_concerns: "مشکلات و نشانه‌های پوستی", medical_history: "سوابق و محدودیت‌های مرتبط",
   current_routine: "روتین فعلی", previous_products_treatments: "محصولات و درمان‌های قبلی",
   lifestyle_environment: "سبک زندگی و محیط", goals_preferences: "اهداف و ترجیحات",
@@ -260,7 +265,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 function emptyProfile(): JsonRecord {
   return {
-    basic_identity: {}, skin_baseline: {}, skin_concerns: [], medical_history: {},
+    basic_identity: {}, skin_baseline: {}, hair_baseline: {}, scalp_baseline: {}, skin_concerns: [], medical_history: {},
     current_routine: { morning: [], evening: [] }, previous_products_treatments: [],
     lifestyle_environment: {}, goals_preferences: {}, photos_documents: {},
     consultations_followups: {}, data_governance: { legacy_sections: [] },
@@ -575,6 +580,8 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
 
   const identity = (profile.basic_identity ?? {}) as JsonRecord;
   const baseline = (profile.skin_baseline ?? {}) as JsonRecord;
+  const hair = (profile.hair_baseline ?? {}) as JsonRecord;
+  const scalp = (profile.scalp_baseline ?? {}) as JsonRecord;
   const medical = (profile.medical_history ?? {}) as JsonRecord;
   const lifestyle = (profile.lifestyle_environment ?? {}) as JsonRecord;
   const goals = (profile.goals_preferences ?? {}) as JsonRecord;
@@ -726,6 +733,96 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <textarea className="pro-input pro-textarea" rows={2} value={baseline.notes ?? ""} onChange={(e) => updateSection("skin_baseline", { ...baseline, notes: e.target.value })} placeholder="ویژگی‌هایی که در گزینه‌ها پوشش داده نشده‌اند..." />
             </Field>
           </fieldset>
+
+          {entryMode === "full" ? (
+            <>
+              <fieldset className="pro-fieldset">
+                <legend>۲) مشخصات پایه مو</legend>
+                <div className="pro-grid-2">
+                  <Field label="حالت مو">
+                    <select className="pro-input" value={hair.hair_texture ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, hair_texture: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["صاف", "موج‌دار", "فر", "بسیار فر / مجعد", "ترکیبی", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="تراکم مو">
+                    <select className="pro-input" value={hair.hair_density ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, hair_density: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["کم", "متوسط", "زیاد", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="تخلخل مو">
+                    <select className="pro-input" value={hair.hair_porosity ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, hair_porosity: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["کم", "متوسط", "زیاد", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="وضعیت ساقه مو">
+                    <select className="pro-input" value={hair.hair_condition ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, hair_condition: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["بدون نشانه مشخص", "خشک یا زبر", "شکننده", "موخوره", "آسیب حرارتی یا شیمیایی", "ترکیبی", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="وضعیت رنگ و دکلره">
+                    <select className="pro-input" value={hair.hair_color_history ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, hair_color_history: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["طبیعی", "رنگ‌شده", "دکلره‌شده", "رنگ گیاهی / حنا", "ترکیبی", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="سابقه اقدامات شیمیایی">
+                    <input className="pro-input" value={hair.chemical_treatments ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, chemical_treatments: e.target.value })} placeholder="مثلاً کراتین، ریباندینگ، رنگ یا دکلره و تاریخ تقریبی" />
+                  </Field>
+                  <Field label="استفاده از سشوار و ابزار حرارتی">
+                    <input className="pro-input" value={hair.heat_styling ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, heat_styling: e.target.value })} placeholder="دفعات و نوع ابزار" />
+                  </Field>
+                </div>
+                <Field label="یادداشت تکمیلی مو">
+                  <textarea className="pro-input pro-textarea" rows={2} value={hair.hair_notes ?? ""} onChange={(e) => updateSection("hair_baseline", { ...hair, hair_notes: e.target.value })} />
+                </Field>
+              </fieldset>
+              <fieldset className="pro-fieldset">
+                <legend>۳) مشخصات پوست سر</legend>
+                <div className="pro-grid-2">
+                  <Field label="نوع پوست سر">
+                    <select className="pro-input" value={scalp.scalp_type ?? ""} onChange={(e) => updateSection("scalp_baseline", { ...scalp, scalp_type: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["خشک", "چرب", "معمولی", "مختلط", "حساس", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="پوسته‌ریزی">
+                    <select className="pro-input" value={scalp.scalp_flaking ?? ""} onChange={(e) => updateSection("scalp_baseline", { ...scalp, scalp_flaking: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["ندارد", "خشک", "چرب", "متناوب", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="خارش">
+                    <select className="pro-input" value={scalp.scalp_itching ?? ""} onChange={(e) => updateSection("scalp_baseline", { ...scalp, scalp_itching: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["ندارد", "خفیف", "متوسط", "شدید", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="قرمزی پوست سر">
+                    <select className="pro-input" value={scalp.scalp_redness ?? ""} onChange={(e) => updateSection("scalp_baseline", { ...scalp, scalp_redness: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["ندارد", "دارد", "نامشخص"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="دفعات شست‌وشوی مو">
+                    <select className="pro-input" value={scalp.scalp_wash_frequency ?? ""} onChange={(e) => updateSection("scalp_baseline", { ...scalp, scalp_wash_frequency: e.target.value })}>
+                      <option value="">ثبت نشده</option>
+                      {["روزانه", "یک روز در میان", "۲ تا ۳ بار در هفته", "هفته‌ای یک‌بار یا کمتر", "متغیر"].map((item) => <option key={item}>{item}</option>)}
+                    </select>
+                  </Field>
+                  <Field label="حساسیت یا واکنش پوست سر">
+                    <input className="pro-input" value={scalp.scalp_sensitivity ?? ""} onChange={(e) => updateSection("scalp_baseline", { ...scalp, scalp_sensitivity: e.target.value })} />
+                  </Field>
+                </div>
+                <Field label="یادداشت تکمیلی پوست سر">
+                  <textarea className="pro-input pro-textarea" rows={2} value={scalp.scalp_notes ?? ""} onChange={(e) => updateSection("scalp_baseline", { ...scalp, scalp_notes: e.target.value })} />
+                </Field>
+              </fieldset>
+            </>
+          ) : null}
 
           <fieldset className="pro-fieldset">
             <legend>۲) مشکلات و نشانه‌های پوستی</legend>
