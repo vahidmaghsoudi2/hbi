@@ -34,7 +34,7 @@ test("Homepage customer profile: retrieve, edit, save, and restore version histo
 
   await expect(page.getByRole("heading", { name: "آزمایش پروفایل" })).toBeVisible();
   await expect(page.getByText(/نسخه‌های پرونده: 1/)).toBeVisible();
-  const skinType = page.getByLabel("نوع پوست");
+  const skinType = page.locator("fieldset.pro-fieldset").filter({ hasText: "۱) مشخصات پایه پوست" }).locator("select").first();
   await expect(skinType).toHaveValue("مختلط");
   await skinType.selectOption({ label: "چرب" });
   await page.getByRole("button", { name: "ذخیره / تکمیل پرونده" }).click();
@@ -47,7 +47,7 @@ test("Homepage customer profile: retrieve, edit, save, and restore version histo
   await page.getByPlaceholder("۱۱ رقم، مانند ۰۹۱۲...").fill(mobile);
   await page.getByRole("button", { name: "جست‌وجو و بازکردن پرونده" }).click();
   await expect(page.getByRole("heading", { name: "آزمایش پروفایل" })).toBeVisible();
-  await expect(page.getByLabel("نوع پوست")).toHaveValue("چرب");
+  await expect(page.locator("fieldset.pro-fieldset").filter({ hasText: "۱) مشخصات پایه پوست" }).locator("select").first()).toHaveValue("چرب");
   await expect(page.getByText(/نسخه‌های پرونده: 2/)).toBeVisible();
   await expect(page.getByText(/browser seed version/)).toHaveCount(0);
 });
