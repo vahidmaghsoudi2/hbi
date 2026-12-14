@@ -10,9 +10,9 @@ def _headers(customer_id):
 def _seed_case(db_session):
     from app.models.customer import Customer
     from app.models.case import Case
-    customer = Customer(customer_id="OA-CUST-1", name="Outcome Owner", consent_to_store_data=1)
+    customer = Customer(customer_id="OA-CUST-1", name="Outcome Owner")
     db_session.add(customer)
-    db_session.add(Customer(customer_id="OA-CUST-2", name="Outcome Other", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="OA-CUST-2", name="Outcome Other"))
     db_session.flush()
     case = Case(case_id="OA-CASE-1", customer_id=customer.customer_id, case_type="OPEN")
     foreign_case = Case(case_id="OA-CASE-2", customer_id="OA-CUST-2", case_type="OPEN")
