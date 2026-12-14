@@ -24,6 +24,14 @@ def test_customer_consent_migration_removes_inline_legacy_check_and_preserves_ro
             'VALUES (?, ?, ?, ?, ?)',
             ("CUST_OLD_1", "Legacy Customer", "09130009999", 1, "2026-01-01"),
         )
+        # Simulate a leftover staging table from a previously interrupted startup.
+        conn.exec_driver_sql(
+            'CREATE TABLE "Customer__no_consent_new" (customer_id VARCHAR PRIMARY KEY, name VARCHAR)'
+        )
+        conn.exec_driver_sql(
+            'INSERT INTO "Customer__no_consent_new" (customer_id, name) VALUES (?, ?)',
+            ("STALE_PARTIAL", "Must not replace original"),
+        )
 
     monkeypatch.setattr(database, "engine", legacy_engine)
     database._remove_customer_consent_columns()
