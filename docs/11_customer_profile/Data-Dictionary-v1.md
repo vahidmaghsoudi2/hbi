@@ -9,15 +9,6 @@
 | lifecycle_status | string | آینده | ACTIVE / ARCHIVED |
 | created_at / updated_at | datetime | بله | سیستم |
 
-## Consent (هدف)
-| consent_type | مثال |
-|--------------|------|
-| PROFILE_RECORDING | ذخیره پروفایل |
-| FOLLOW_UP_CONTACT | تماس پیگیری |
-| MARKETING_CONTACT | بازاریابی |
-| SENSITIVE_DATA_PROCESSING | داده حساس |
-| PHOTO_PROCESSING | تصویر |
-
 ## Visit / Answer (هدف)
 | فیلد | توضیح |
 |------|--------|
