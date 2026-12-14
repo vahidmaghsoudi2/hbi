@@ -1,12 +1,17 @@
 """Core Bijourka mixing consultation engine — professional protocol enabled (PO 2026-12-11).
 
 Emits shade options from catalog + professional developer/bleach/time guidance.
+Now enriched with gray Natural-share rules and colorimetry brief.
 """
 from __future__ import annotations
 
 from typing import Any, Mapping
 
 from app.hair_color.knowledge_loader import load_knowledge
+from app.hair_color.colorimetry import (
+    colorimetry_brief,
+    natural_share_for_gray,
+)
 
 TONE_TO_PATTERNS: dict[str, list[str]] = {
     "natural": ["P01_gray_coverage_natural"],
@@ -187,39 +192,62 @@ def _professional_protocol(
     tone: str,
     pattern_id: str,
 ) -> dict[str, Any]:
-    """Standard professional color-service protocol guidance."""
+    """Professional color-service protocol with gray Natural share + colorimetry."""
     lift = max(0, target_level - current_level)
     bleach_required = lift >= 4
-    # Developer volume (10/20/30/40) — professional convention
+    nat = natural_share_for_gray(gray)
+    brief = colorimetry_brief(
+        current_level=current_level,
+        target_level=target_level,
+        gray_percent=gray,
+    )
+    filler_required = bool(brief.get("filler_required"))
+
+    # Developer selection — prefer industry standard for gray coverage
     if bleach_required:
         developer_volume = 30 if lift <= 5 else 40
         developer_percent_approx = 9 if developer_volume == 30 else 12
-        mix_ratio = "1:2"  # bleach powder : developer (common starting point)
+        mix_ratio = "1:2"
         process_min = 30 if lift <= 5 else 40
         process_max = 45 if lift <= 5 else 50
         stage = "bleach_lift_then_deposit"
         notes = [
-            "لیفت زیاد: ابتدا روشن‌سازی با پودر دکلره، سپس رنگ‌گذاری در سطح هدف.",
+            "لیفت زیاد (≥۴ سطح): ابتدا روشن‌سازی با پودر دکلره، سپس رنگ‌گذاری در سطح هدف.",
+            "رنگ اکسیداتیو، رنگ مصنوعی را لیفت نمی‌کند.",
             "روی پوست سر با احتیاط؛ اولویت با تکنیک آف‌اسکالپ در صورت امکان.",
-            "زمان را با کنترل چشمی متوقف کنید؛ از سقف زمانی تجاوز نکنید.",
+        ]
+    elif gray >= 75:
+        # High gray: 20 vol is the real standard; limit simultaneous lift
+        developer_volume = 20 if lift <= 2 else 30
+        developer_percent_approx = 6 if developer_volume == 20 else 9
+        mix_ratio = "1:1"
+        process_min, process_max = 35, 45
+        stage = "permanent_color_high_gray_coverage"
+        notes = [
+            f"سفیدی بالا ({gray}٪): سهم پیشنهادی Natural ≈ {nat['natural_share']:.0%} (جدول fallback صنعتی؛ برندمحور اولویت دارد).",
+            "اکسیدان ۲۰ ولوم استاندارد پوشش سفیدی است؛ لیفت هم‌زمان بیش از ۱–۲ سطح توصیه نمی‌شود.",
+            "در صورت سفید مقاوم: زمان بیشتر، یا pre-pigmentizing (بدون اکسیدان) طبق پروتکل برند.",
         ]
     elif gray >= 50:
-        developer_volume = 30
-        developer_percent_approx = 9
+        developer_volume = 20 if lift <= 1 else 30
+        developer_percent_approx = 6 if developer_volume == 20 else 9
         mix_ratio = "1:1"
         process_min, process_max = 35, 45
         stage = "permanent_color_gray_coverage"
         notes = [
-            "پوشش سفید بالا: اکسیدان ۳۰ ولوم و زمان کافی برای نفوذ.",
-            "در صورت سفید مقاوم، می‌توان تا ۱ سطح تیره‌تر از هدف به‌عنوان پایه پوشش استفاده کرد.",
+            f"سفیدی قابل‌توجه ({gray}٪): سهم Natural ≈ {nat['natural_share']:.0%} (fallback).",
+            "اکسیدان ۲۰–۳۰ ولوم متناسب با لیفت؛ زمان کافی برای نفوذ.",
         ]
-    elif gray >= 30:
-        developer_volume = 20 if lift <= 1 else 30
+    elif gray >= 25:
+        developer_volume = 20 if lift <= 2 else 30
         developer_percent_approx = 6 if developer_volume == 20 else 9
         mix_ratio = "1:1"
         process_min, process_max = 30, 40
         stage = "permanent_color_with_gray"
-        notes = ["سفید متوسط: اکسیدان ۲۰–۳۰ ولوم متناسب با لیفت."]
+        notes = [
+            f"سفیدی متوسط ({gray}٪): سهم Natural ≈ {nat['natural_share']:.0%} (fallback).",
+            "اکسیدان ۲۰–۳۰ ولوم متناسب با لیفت.",
+        ]
     elif lift <= 0:
         developer_volume = 10 if tone in {"natural", "chocolate", "mocha", "hazelnut"} else 20
         developer_percent_approx = 3 if developer_volume == 10 else 6
@@ -242,10 +270,21 @@ def _professional_protocol(
         stage = "permanent_color_medium_lift"
         notes = ["لیفت متوسط با اکسیدان ۳۰ ولوم؛ کنترل گرما و تخلخل."]
 
+    if filler_required:
+        notes.append(
+            "تیره‌کردن بیش از ۲ سطح نسبت به پایه فعلی: filler (بازگرداندن پیگمنت گرم) قبل از رنگ نهایی توصیه می‌شود."
+        )
+
     if pattern_id in {"P03_counter_orange_brass", "P06_fashion_red_wine_cherry", "P07_anti_yellow_special"}:
         notes.append("اصلاح ته‌رنگ یا فشن: strand test قبل از کل سر الزامی است.")
 
-    notes.append("قبل از اجرا: بررسی حساسیت پوستی طبق عرف حرفه‌ای و دستور سازنده اکسیدان/دکلره.")
+    notes.append("قبل از اجرا: تست حساسیت ۴۸ ساعته و strand test طبق عرف حرفه‌ای و دستور سازنده.")
+
+    exposed = (brief.get("prediction") or {}).get("exposed_pigment")
+    if isinstance(exposed, dict) and lift > 0:
+        notes.append(
+            f"پیگمنت زیرین سطح هدف: {exposed.get('pigment')} → خنثی‌سازی پیشنهادی: {exposed.get('neutralize_with')}."
+        )
 
     return {
         "stage": stage,
@@ -254,13 +293,22 @@ def _professional_protocol(
         "developer_percent_approx": developer_percent_approx,
         "mix_ratio_color_or_bleach_to_developer": mix_ratio,
         "processing_time_minutes": {"min": process_min, "max": process_max},
+        "natural_share": nat,
+        "filler_required": filler_required,
+        "colorimetry_brief": {
+            "lift": lift,
+            "exposed_pigment": exposed,
+            "correction": brief.get("correction"),
+        },
         "application_order": (
             ["bleach_lift", "rinse_shampoo", "tone_or_deposit_with_color"]
             if bleach_required
             else ["section", "apply_color_roots_to_lengths_as_needed", "process", "emulsify_rinse"]
         ),
+        "strand_test_required": True,
+        "allergy_test_48h": True,
         "professional_notes_fa": notes,
-        "authority": "PO_DIRECTIVE_PROFESSIONAL_CONSULTATION_20261211",
+        "authority": "professional_formulation_core_v1 + PO_DIRECTIVE_PROFESSIONAL_CONSULTATION_20261211",
     }
 
 
@@ -423,7 +471,7 @@ class MixingEngine:
             pattern = self._patterns[pid]
             guidance = pattern.get("guidance") or {}
             primary_series = list(guidance.get("primary_series") or TONE_TO_SERIES.get(tone, ["طبیعی"]))
-            if gray >= 30 and "طبیعی" not in primary_series:
+            if gray >= 25 and "طبیعی" not in primary_series:
                 primary_series = ["طبیعی"] + primary_series
 
             shades = _pick_shades(self._shade_index, primary_series, target_level)
@@ -443,21 +491,10 @@ class MixingEngine:
                     "pattern_id": pid,
                     "primary_series": primary_series[:4],
                     "suggested_shade_codes": [s.get("code_latin") or s.get("code") for s in shades],
-                    "suggested_shades": [
-                        {
-                            "code": s.get("code_latin") or s.get("code"),
-                            "name_fa": s.get("name_fa"),
-                            "series": s.get("series"),
-                            "level": s.get("level"),
-                        }
-                        for s in shades
-                    ],
-                    "tone_direction": tone,
                     "confidence": conf,
-                    "rationale": str(guidance.get("principle") or pattern.get("intent") or pid),
                     "professional_protocol": protocol,
-                    "conditions": ["strand_test_recommended"]
-                    if conf.startswith("LOW") or protocol["bleach_powder_required"]
+                    "safety_flags": ["strand_test_required", "allergy_test_48h"]
+                    if conf == "LOW" or protocol["bleach_powder_required"]
                     or pid in {"P03_counter_orange_brass", "P06_fashion_red_wine_cherry"}
                     else ["strand_test_recommended"],
                 }
@@ -486,7 +523,7 @@ class MixingEngine:
             "reason_codes": [],
             "summary": (
                 f"مشاوره حرفه‌ای بیجورکا: سطح {current_level}→{target_level}، ته‌رنگ {tone}، "
-                f"سفید {gray}٪، {len(options)} گزینه با پروتکل اکسیدان/زمان"
+                f"سفید {gray}٪، {len(options)} گزینه با پروتکل اکسیدان/زمان و سهم Natural"
                 + (" و دکلره" if any(o["professional_protocol"]["bleach_powder_required"] for o in options) else "")
                 + "."
             ),
@@ -495,6 +532,7 @@ class MixingEngine:
             "evidence_refs": [evidence_refs[0]],
             "limitations": [
                 "پروتکل بر قواعد حرفه‌ای استاندارد رنگ‌سازی + کاتالوگ بیجورکا است.",
+                "نسبت Natural برندمحور است؛ مقدار فعلی fallback صنعتی است.",
                 "نسبت و زمان را با رفتار مو در حین اجرا کنترل کنید.",
                 "دستور سازنده اکسیدان/دکلره مصرفی بر مقدار دقیق غالب است.",
             ],
