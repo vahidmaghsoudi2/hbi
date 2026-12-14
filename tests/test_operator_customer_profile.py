@@ -21,7 +21,6 @@ def _customer(db_session, **overrides) -> Customer:
         "name": "Sara",
         "family_name": "Rahimi",
         "mobile": "09123456789",
-        "consent_to_store_data": 0,
     }
     values.update(overrides)
     customer = Customer(**values)
@@ -112,7 +111,7 @@ def test_operator_lookup_returns_choices_for_repeated_family_names(client, db_se
     }
 
 def test_operator_profile_save_preserves_previous_versions_and_legacy_observations(client, db_session):
-    customer = _customer(db_session, observations="یادداشت قدیمی اپراتور", consent_to_store_data=1)
+    customer = _customer(db_session, observations="یادداشت قدیمی اپراتور")
     operator = _operator(db_session)
 
     path = f"/api/v1/customers/operator/{customer.customer_id}/profile"
@@ -153,8 +152,8 @@ def test_operator_profile_save_preserves_previous_versions_and_legacy_observatio
 
 
 
-def test_operator_profile_save_is_not_blocked_by_legacy_consent_flag(client, db_session):
-    customer = _customer(db_session, consent_to_store_data=0)
+def test_operator_profile_save_works_for_every_customer(client, db_session):
+    customer = _customer(db_session)
     operator = _operator(db_session)
     response = client.put(
         f"/api/v1/customers/operator/{customer.customer_id}/profile",
@@ -167,7 +166,7 @@ def test_operator_profile_save_is_not_blocked_by_legacy_consent_flag(client, db_
 
 def test_operator_profile_free_text_is_not_promoted_into_ai_consultation_context(db_session):
     marker = "OPERATOR_ONLY_PROFILE_MUST_NOT_BE_USED_AS_A_CURRENT_FACT"
-    customer = _customer(db_session, consent_to_store_data=1, observations=json.dumps({
+    customer = _customer(db_session, observations=json.dumps({
         "schema_version": 1,
         "current": {"skin_concerns": marker, "medical_history": marker},
         "history": [],
@@ -188,7 +187,7 @@ def test_operator_profile_free_text_is_not_promoted_into_ai_consultation_context
 
 
 def test_operator_profile_rejects_unknown_section(client, db_session):
-    customer = _customer(db_session, consent_to_store_data=1)
+    customer = _customer(db_session)
     operator = _operator(db_session)
     response = client.put(
         f"/api/v1/customers/operator/{customer.customer_id}/profile",
