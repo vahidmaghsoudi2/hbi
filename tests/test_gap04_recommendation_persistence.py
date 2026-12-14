@@ -13,7 +13,7 @@ from app.services.skin_next_question_service import SkinNextQuestionService
 
 
 def _seed_case_and_products(db, product_ids):
-    db.add(Customer(customer_id="CUST1", name="Test", consent_to_store_data=1))
+    db.add(Customer(customer_id="CUST1", name="Test"))
     db.flush()
     case = Case(case_id="CASE1", customer_id="CUST1", case_type="OPEN")
     db.add(case)
