@@ -16,7 +16,7 @@ from app.services.feedback_service import FeedbackService
 
 
 def _seed(db):
-    db.add(Customer(customer_id="CUST-MB1", name="Mission B User", consent_to_store_data=1))
+    db.add(Customer(customer_id="CUST-MB1", name="Mission B User"))
     db.flush()
     db.add(Case(case_id="CASE-MB1", customer_id="CUST-MB1", case_type="CONSULTATION"))
     db.add(Product(product_id="PROD-MB1", brand="Brand", product_name="Test Product", identity_status="VERIFIED"))
