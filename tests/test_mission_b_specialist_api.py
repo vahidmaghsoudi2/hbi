@@ -34,7 +34,7 @@ def api_client(db_session):
     app.dependency_overrides[get_db] = _override_db
     app.dependency_overrides[get_current_customer_id] = _override_customer
 
-    db_session.add(Customer(customer_id="CUST-API-MB", name="API MB User", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="CUST-API-MB", name="API MB User"))
     db_session.flush()
     db_session.add(Case(case_id="CASE-API-MB", customer_id="CUST-API-MB", case_type="CONSULTATION"))
     db_session.add(Product(product_id="PROD-API-MB", brand="B", product_name="P", identity_status="VERIFIED"))
@@ -98,7 +98,7 @@ def test_forged_specialist_id_in_body_is_ignored(api_client):
 
 def test_override_forbidden_for_other_customer_case(api_client):
     client, db = api_client
-    db.add(Customer(customer_id="OTHER", name="Other", consent_to_store_data=1))
+    db.add(Customer(customer_id="OTHER", name="Other"))
     db.flush()
     db.add(Case(case_id="CASE-OTHER", customer_id="OTHER"))
     db.commit()
