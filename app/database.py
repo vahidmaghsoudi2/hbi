@@ -371,7 +371,7 @@ def _remove_customer_consent_columns():
                 )
 
         ddl, constraint_count = re.subn(
-            r'(?im)^[ \t]*CONSTRAINT[ \t]+"?ck_customer_consent_to_store_data"?[ \t]+CHECK[ \t]*\(\s*consent_to_store_data\s+IN\s*\([^)]*\)\s*\),?[ \t]*\n?',
+            r'(?im)^[ \t]*CONSTRAINT\s+"?ck_customer_consent_to_store_data"?\s+CHECK\s*\(\s*consent_to_store_data\s+IN\s*\([^)]*\)\s*\),?[ \t]*\n?',
             "",
             ddl,
             count=1,
