@@ -90,14 +90,12 @@ def client(monkeypatch):
         Customer(
             customer_id="CUST-CVS-1",
             name="Consultation VS Owner",
-            consent_to_store_data=1,
         )
     )
     session.add(
         Customer(
             customer_id="CUST-CVS-2",
             name="Consultation VS Other",
-            consent_to_store_data=1,
         )
     )
     session.add(Case(case_id="CASE-CVS-FOREIGN", customer_id="CUST-CVS-2", case_type="OPEN"))
@@ -614,7 +612,7 @@ def test_current_consultation_trace_does_not_claim_profile_fact_usage(client):
     assert response.json() == []
 
 
-def test_profile_fact_read_is_not_blocked_by_legacy_flag(client):
+def test_profile_fact_read_uses_active_customer_facts(client):
     from app.models.case import Case
     from app.models.customer import Customer
     from app.models.profile_fact import ProfileFact
@@ -633,7 +631,6 @@ def test_profile_fact_read_is_not_blocked_by_legacy_flag(client):
             provenance="CUSTOMER",
             status="ACTIVE",
         ))
-        customer.consent_to_store_data = 0
         db.commit()
         case = db.get(Case, case_id)
         profile = ProfileFactContextService(db).build(case, {})
