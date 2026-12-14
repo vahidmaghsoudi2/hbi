@@ -56,7 +56,6 @@ def api_env():
     customer = Customer(
         customer_id="test_customer",
         name="Test User",
-        consent_to_store_data=1,
     )
     db.add(customer)
     case = Case(case_id="test_case", customer_id="test_customer")
