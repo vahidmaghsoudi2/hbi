@@ -280,6 +280,96 @@ export function canCreateAfterDuplicateCheck(args: {
 }
 
 /** Complete protocol fields from intro text — extract only, no invented medical claims. */
+
+/** V1.1 Skin Feature Bank — suggest template only (operator must confirm). */
+export function suggestSkinTemplateFromText(raw: string): string {
+  const t = raw.trim();
+  if (/ضد\s*آفتاب|ضدآفتاب|sunscreen|\bspf\b/i.test(t)) return "SUNSCREEN";
+  if (/میسلار|micellar/i.test(t)) return "MICELLAR";
+  if (/تونر|toner/i.test(t)) return "TONER";
+  if (/لایه\s*بردار|exfoliant|AHA|BHA|scrub/i.test(t)) return "EXFOLIANT";
+  if (/ضدجوش|anti[-\s]?acne|جوش/i.test(t)) return "ANTI_ACNE";
+  if (/ژل\s*شستشو|cleansing\s*gel|شوینده|پاک\s*کننده\s*صورت/i.test(t)) return "CLEANSING_GEL";
+  if (/روشن|ضدلک|spot|brighten|pigment|ویتامین\s*C/i.test(t)) return "BRIGHTENING_SPOT";
+  if (/آبرسان|مرطوب|hydrat|moistur|hyaluron/i.test(t)) return "HYDRATING_MOISTURIZER";
+  return "OTHER_SKIN";
+}
+
+/** Extract suggestion values for template boxes; missing → «پیدا نشد». Never invent medical facts. */
+export function suggestSkinBoxValuesFromText(raw: string, template: string): Record<string, string> {
+  const t = raw.trim();
+  const out: Record<string, string> = {};
+  const found = (re: RegExp) => re.test(t);
+  const capture = (re: RegExp) => {
+    const m = t.match(re);
+    return m ? (m[1] || m[0]).trim() : "";
+  };
+
+  // Core-ish signals reused across templates
+  const spf = capture(/SPF\s*(\d+\+?)/i);
+  const form =
+    found(/سرم|serum/i) ? "سرم" :
+    found(/ژل|gel/i) ? "ژل" :
+    found(/کرم|cream/i) ? "کرم" :
+    found(/لوسیون|lotion/i) ? "لوسیون" :
+    found(/امولسیون|emulsion/i) ? "امولسیون" : "";
+
+  if (template === "SUNSCREEN") {
+    out["SPF"] = spf ? `SPF ${spf}` : "پیدا نشد";
+    out["PA / ادعای UVA"] = found(/\bPA\+|\bUVA\b/i) ? (capture(/\b(PA\+{1,4}|UVA[^\n,،]{0,20})/i) || "ذکر شده") : "پیدا نشد";
+    out["نوع فیلتر"] = found(/معدنی|mineral|zinc|titanium/i) ? "معدنی/فیزیکی (پیشنهاد از متن)" :
+      found(/شیمیایی|chemical|organic filter/i) ? "شیمیایی (پیشنهاد از متن)" : "پیدا نشد";
+    out["مقاومت در برابر آب"] = found(/آب|water\s*resist|waterproof/i) ? (capture(/(water\s*resist(?:ant)?|ضد\s*آب[^\n,،]{0,30})/i) || "ذکر شده") : "پیدا نشد";
+    out["رنگی / بی‌رنگ"] = found(/رنگی|tint/i) ? "رنگی" : found(/بی\s*رنگ|clear|بی‌رنگ/i) ? "بی‌رنگ" : "پیدا نشد";
+    out["صورت / بدن"] = found(/بدن|body/i) && found(/صورت|face/i) ? "صورت و بدن" :
+      found(/بدن|body/i) ? "بدن" : found(/صورت|face/i) ? "صورت" : "پیدا نشد";
+  } else if (template === "HYDRATING_MOISTURIZER") {
+    out["فرم محصول (سرم / ژل / کرم / لوسیون / امولسیون / نامشخص)"] = form || "پیدا نشد";
+    out["بافت"] = "پیدا نشد";
+    out["حس پوستی اعلام‌شده"] = "پیدا نشد";
+    out["روز / شب / هر دو طبق منبع"] = found(/روز|صبح|day/i) && found(/شب|night/i) ? "روز و شب (پیشنهاد)" :
+      found(/شب|night/i) ? "شب (پیشنهاد)" : found(/روز|صبح|day/i) ? "روز (پیشنهاد)" : "پیدا نشد";
+    out["ادعای آبرسانی یا حفظ رطوبت (متن + منبع)"] = found(/آبرسان|مرطوب|hydrat|moistur/i) ? "ادعای آبرسانی/رطوبت در متن دیده شد" : "پیدا نشد";
+    out["مواد جاذب رطوبت اعلام‌شده (مثل هیالورونیک اسید، فقط با منبع)"] = found(/هیالورون|hyaluron/i) ? "هیالورونیک (از متن)" : "پیدا نشد";
+    out["مواد نرم‌کننده اعلام‌شده (فقط با منبع)"] = "پیدا نشد";
+    out["مواد کاهنده تبخیر آب اعلام‌شده (فقط با منبع)"] = "پیدا نشد";
+    out["نقش ترکیبات در حفظ رطوبت (تفسیر علمی با منبع مستقل)"] = "پیدا نشد";
+    out["فهرست INCI کامل یا جزئی و نسخه/بازار"] = found(/INCI|ingredients?/i) ? "اشاره به ترکیبات در متن" : "پیدا نشد";
+    out["عطر / الکل طبق INCI همین نسخه"] = found(/بدون\s*عطر|fragrance\s*free|alcohol\s*free|بدون\s*الکل/i) ? "اشاره به عطر/الکل در متن" : "پیدا نشد";
+  } else if (template === "BRIGHTENING_SPOT") {
+    out["هدف اعلام‌شده"] = found(/لک|spot|pigment|روشن/i) ? "روشن‌کنندگی/ضدلک (از متن)" : "پیدا نشد";
+    out["مواد فعال اعلام‌شده"] = found(/نیاسین|niacin|ویتامین\s*C|vitamin\s*C|آربوتین|arbutin|رتین/i) ?
+      (capture(/(نیاسین\w*|niacinamide|ویتامین\s*C|vitamin\s*C|آربوتین|arbutin|retinol)/i) || "مواد روشن‌کننده در متن") : "پیدا نشد";
+    out["بازه زمانی ادعای سازنده"] = "پیدا نشد";
+    out["اعداد ادعای سازنده (فقط با منبع)"] = "پیدا نشد";
+  } else if (template === "MICELLAR") {
+    out["پاک‌کنندگی آرایش"] = found(/آرایش|makeup|make-up/i) ? "اشاره به پاک‌کنندگی آرایش" : "پیدا نشد";
+    out["نیاز به آبکشی"] = found(/بدون\s*آبکشی|no\s*rinse|آبکشی/i) ? "اشاره در متن" : "پیدا نشد";
+    out["مناسب اطراف چشم طبق برچسب"] = found(/چشم|eye/i) ? "اشاره به چشم در متن" : "پیدا نشد";
+  } else if (template === "TONER") {
+    out["نقش اعلام‌شده"] = "پیدا نشد";
+    out["الکل طبق فرمول اعلام‌شده"] = found(/بدون\s*الکل|alcohol\s*free|الکل/i) ? "اشاره به الکل در متن" : "پیدا نشد";
+  } else if (template === "CLEANSING_GEL") {
+    out["آبکشی‌شونده"] = found(/آبکشی|rinse/i) ? "اشاره در متن" : "پیدا نشد";
+    out["تمرکز اعلام‌شده"] = "پیدا نشد";
+    out["تناوب مصرف طبق برچسب"] = "پیدا نشد";
+  } else if (template === "ANTI_ACNE") {
+    out["تمرکز اعلام‌شده"] = found(/جوش|acne/i) ? "ضدجوش (از متن)" : "پیدا نشد";
+    out["مواد فعال اعلام‌شده"] = found(/سالیسیلیک|salicylic|بنزوئیل|benzoyl|نیاسین/i) ?
+      (capture(/(سالیسیلیک\w*|salicylic|benzoyl\s*peroxide|niacinamide)/i) || "مواد فعال در متن") : "پیدا نشد";
+    out["ماندگار / آبکشی"] = "پیدا نشد";
+  } else if (template === "EXFOLIANT") {
+    out["نوع لایه‌بردار"] = found(/AHA|BHA|PHA|اسید/i) ? "شیمیایی (پیشنهاد)" : found(/scrub|ذره/i) ? "فیزیکی (پیشنهاد)" : "پیدا نشد";
+    out["اسیدها یا ذرات اعلام‌شده"] = found(/AHA|BHA|PHA|glycolic|lactic|salicylic/i) ? "اسید در متن دیده شد" : "پیدا نشد";
+    out["تناوب مصرف"] = "پیدا نشد";
+    out["هشدار تحریک از برچسب"] = found(/تحریک|irritat|حساس/i) ? "اشاره به تحریک/حساسیت در متن" : "پیدا نشد";
+  } else {
+    out["چرا در قالب‌های بالا جا نگرفت"] = "نیاز به تشخیص اپراتور";
+    out["یادداشت ساخت‌یافته اپراتور"] = "پیدا نشد";
+  }
+  return out;
+}
+
 export function completeFromIntro(raw: string): Draft {
   const text = raw.trim();
   const d: Draft = { ...EMPTY };
@@ -640,9 +730,14 @@ export default function ProductIntakePanel({
     if (editing) completed.product_id = draft.product_id;
     completed.product_line = draft.product_line;
     setDraft(completed);
-    clearDuplicateState();
+    if (draft.product_line === "SKIN" || !String(draft.product_line || "").trim()) {
+      const tmpl = suggestSkinTemplateFromText(intro);
+      try { if (!isApprovedSevenProduct) setSkinTemplate(tmpl); } catch {}
+      const boxes = suggestSkinBoxValuesFromText(intro, tmpl);
+      setSkinBoxValues(boxes);
+    }clearDuplicateState();
     setErr(null);
-    setMsg("پیشنهاد تکمیل شد — نیاز به تأیید اپراتور. هر باکس را بررسی/ویرایش کنید؛ سپس بررسی تکراری و ثبت Draft.");
+    setMsg("پیشنهاد تکمیل شد — نیاز به تأیید اپراتور. قالب و خانه‌های ویژگی پوست (در صورت کاربرد) پیشنهادی پر شدند؛ «پیدا نشد» را دستی کامل کنید.");
   }
 
   async function runDuplicateCheck() {
