@@ -69,10 +69,6 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
             existing = self.find_by_mobile(normalized_mobile)
             if existing:
                 raise ValueError("این شماره موبایل قبلاً برای مشتری دیگری ثبت شده است.")
-        # Legacy consent columns remain for backward compatibility only.
-        # They are not a condition for creating, reading, or saving a profile.
-        kwargs.pop("consent_to_store_data", None)
-        kwargs.pop("consent_date", None)
         return self.create(
             customer_id=_new_customer_id("CUST"),
             name=name.strip(),
@@ -84,8 +80,6 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
     def register_guest(self, name: str = "مهمان", **kwargs) -> Customer:
         """Create a stable customer record when no mobile is supplied."""
         kwargs.pop("mobile", None)
-        kwargs.pop("consent_to_store_data", None)
-        kwargs.pop("consent_date", None)
         return self.create(
             customer_id=_new_customer_id("CUST_GUEST"),
             name=(name or "مهمان").strip(),
@@ -100,12 +94,10 @@ class CustomerService(BaseService[Customer, CustomerRepository]):
         mobile: Optional[str] = None,
         family_name: Optional[str] = None,
         concerns: Optional[str] = None,
-        consent: int = 0,
         skin_profile: Optional[str] = None,
         guest: bool = False,
     ) -> Customer:
         """ثبت سریع گالری: هویت مشتری و دغدغه‌های مراجعه."""
-        # The legacy consent argument is accepted but ignored.
         fields: Dict[str, Any] = {}
         if concerns is not None:
             fields["concerns"] = concerns
