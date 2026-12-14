@@ -24,6 +24,10 @@ def test_customer_consent_migration_removes_inline_legacy_check_and_preserves_ro
             'VALUES (?, ?, ?, ?, ?)',
             ("CUST_OLD_1", "Legacy Customer", "09130009999", 1, "2026-01-01"),
         )
+        conn.exec_driver_sql(
+            'CREATE VIEW "CustomerPurchaseHistory" AS '
+            'SELECT customer_id, name FROM "Customer"'
+        )
         # Simulate a leftover staging table from a previously interrupted startup.
         conn.exec_driver_sql(
             'CREATE TABLE "Customer__no_consent_new" (customer_id VARCHAR PRIMARY KEY, name VARCHAR)'
@@ -47,6 +51,10 @@ def test_customer_consent_migration_removes_inline_legacy_check_and_preserves_ro
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='Customer'"
         ).scalar_one()
         assert conn.exec_driver_sql("PRAGMA foreign_key_check").fetchall() == []
+        view_row = conn.exec_driver_sql(
+            'SELECT customer_id, name FROM "CustomerPurchaseHistory"'
+        ).one()
+    assert tuple(view_row) == ("CUST_OLD_1", "Legacy Customer")
     assert tuple(row) == ("CUST_OLD_1", "Legacy Customer", "09130009999")
     assert "consent_to_store_data" not in ddl.lower()
     assert "consent_date" not in ddl.lower()
