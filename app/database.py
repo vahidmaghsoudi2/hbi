@@ -360,8 +360,8 @@ def _remove_customer_consent_columns():
 
         ddl = ddl_row[0]
         patterns = {
-            "consent_to_store_data": r'(?im)^[ \t]*["\\[]?consent_to_store_data["\\]]?[ \t]+[^,\n]+,[ \t]*\n?',
-            "consent_date": r'(?im)^[ \t]*["\\[]?consent_date["\\]]?[ \t]+[^,\n]+,[ \t]*\n?',
+            "consent_to_store_data": r'(?im)^[ \t]*"?consent_to_store_data"?[ \t]+[^,\n]+,[ \t]*\n?',
+            "consent_date": r'(?im)^[ \t]*"?consent_date"?[ \t]+[^,\n]+,[ \t]*\n?',
         }
         for column in present:
             ddl, count = re.subn(patterns[column], "", ddl, count=1)
@@ -371,7 +371,7 @@ def _remove_customer_consent_columns():
                 )
 
         ddl, constraint_count = re.subn(
-            r'(?im)^[ \t]*CONSTRAINT[ \t]+["\\[]?ck_customer_consent_to_store_data["\\]]?[ \t]+CHECK[ \t]*\([^)]*\),?[ \t]*\n?',
+            r'(?im)^[ \t]*CONSTRAINT[ \t]+"?ck_customer_consent_to_store_data"?[ \t]+CHECK[ \t]*\(\s*consent_to_store_data\s+IN\s*\([^)]*\)\s*\),?[ \t]*\n?',
             "",
             ddl,
             count=1,
