@@ -352,6 +352,21 @@ def _remove_customer_consent_columns():
         if not present:
             return
 
+        # Recover safely from an interrupted prior attempt. The original
+        # Customer table remains authoritative until the replacement is fully
+        # copied and renamed, so a leftover staging table can be discarded
+        # only while the original table still exists.
+        table_names = set(inspect(conn).get_table_names())
+        staging_table = "Customer__no_consent_new"
+        if staging_table in table_names:
+            if "Customer" not in table_names:
+                raise RuntimeError(
+                    "Customer migration recovery required: original Customer table is missing "
+                    "while the staging table exists; staging data was preserved"
+                )
+            conn.exec_driver_sql('DROP TABLE "Customer__no_consent_new"')
+            conn.commit()
+
         ddl_row = conn.exec_driver_sql(
             "SELECT sql FROM sqlite_master WHERE type='table' AND name='Customer'"
         ).fetchone()
