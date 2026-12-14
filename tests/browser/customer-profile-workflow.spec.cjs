@@ -26,6 +26,11 @@ test("Homepage customer profile: retrieve, edit, save, and restore version histo
   });
   expect(firstSave.ok(), await firstSave.text()).toBeTruthy();
 
+  await page.addInitScript((token) => {
+    sessionStorage.setItem("hbi_admin_access_token", "pilot-browser-proof-admin-gate-token");
+    sessionStorage.setItem("hbi_access_token", token);
+    sessionStorage.setItem("hbi_operator_access_token", token);
+  }, operatorToken);
   await page.goto("/");
   await page.getByRole("button", { name: "ورود به مشتریان" }).click();
   await page.getByRole("button", { name: "بازکردن پروفایل مشتری" }).click();
