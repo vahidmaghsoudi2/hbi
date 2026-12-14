@@ -70,7 +70,7 @@ def _bootstrap(session):
     ]
     for cid, fa, so in cats:
         session.add(Category(category_id=cid, name_fa=fa, sort_order=so))
-    session.add(Customer(customer_id="C1", name="Buyer", consent_to_store_data=1))
+    session.add(Customer(customer_id="C1", name="Buyer"))
     session.add(
         Product(
             product_id="P1",
