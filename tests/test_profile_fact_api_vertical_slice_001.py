@@ -21,10 +21,9 @@ def _disable_sqlite_fk_before_shared_teardown(db_session):
     db_session.execute(text("PRAGMA foreign_keys=OFF"))
 
 
-def _customer(db_session, *, consent: int = 1, name: str = "ProfileFact API") :
+def _customer(db_session, *, name: str = "ProfileFact API"):
     return CustomerService(db_session).register_guest(
         name=name,
-        consent_to_store_data=consent,
     )
 
 
@@ -91,8 +90,8 @@ def test_profile_fact_foreign_fact_is_forbidden(client, db_session):
     assert response.status_code == 403
 
 
-def test_profile_fact_create_is_not_blocked_by_legacy_flag(client, db_session):
-    customer = _customer(db_session, consent=0)
+def test_profile_fact_create_persists_without_customer_flag(client, db_session):
+    customer = _customer(db_session)
 
     response = client.post(
         "/api/v1/customers/profile-facts",
@@ -177,7 +176,7 @@ def test_profile_fact_revoke_is_lifecycle_action_and_audited(client, db_session)
     response = client.post(
         f"/api/v1/customers/profile-facts/{fact_id}/revoke",
         headers=_auth(customer.customer_id),
-        json={"reason": "customer-withdrew"},
+        json={"reason": "operator-correction"},
     )
 
     assert response.status_code == 200, response.text
@@ -240,8 +239,8 @@ def test_profile_fact_list_active_filters_lifecycle_states(client, db_session):
     assert superseded["profile_fact_id"] not in ids
 
 
-def test_profile_fact_list_is_not_blocked_by_legacy_flag(client, db_session):
-    customer = _customer(db_session, consent=0)
+def test_profile_fact_list_returns_active_facts(client, db_session):
+    customer = _customer(db_session)
     created = client.post(
         "/api/v1/customers/profile-facts",
         headers=_auth(customer.customer_id),
