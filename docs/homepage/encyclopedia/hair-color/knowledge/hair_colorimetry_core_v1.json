@@ -1,0 +1,76 @@
+{
+  "knowledge_id": "hair_colorimetry_core_v1",
+  "status": "FOUNDATION",
+  "purpose": "Offline professional colorimetry for HBI hair consultation: level system, underlying pigment, complementary neutralization, developer volumes.",
+  "sources_synthesis": [
+    "Cosmetology standard Law of Color / color wheel (complementary neutralization)",
+    "Industry underlying-pigment charts by level (1-10)",
+    "Standard developer volume roles (10/20/30/40)",
+    "GitHub survey: no complete open-source salon formulation engine found; digital color-math repos are RGB/HSL tools, not hair colorimetry"
+  ],
+  "level_system": {
+    "scale": "1-10",
+    "definition": "Level = depth only (light/dark). Tone is separate.",
+    "levels": {
+      "1": {"name_en": "Black", "name_fa": "مشکی"},
+      "2": {"name_en": "Darkest brown", "name_fa": "قهوه‌ای خیلی تیره"},
+      "3": {"name_en": "Dark brown", "name_fa": "قهوه‌ای تیره"},
+      "4": {"name_en": "Medium brown", "name_fa": "قهوه‌ای متوسط"},
+      "5": {"name_en": "Light brown", "name_fa": "قهوه‌ای روشن"},
+      "6": {"name_en": "Dark blonde", "name_fa": "بلوند تیره"},
+      "7": {"name_en": "Medium blonde", "name_fa": "بلوند متوسط"},
+      "8": {"name_en": "Light blonde", "name_fa": "بلوند روشن"},
+      "9": {"name_en": "Very light blonde", "name_fa": "بلوند خیلی روشن"},
+      "10": {"name_en": "Lightest blonde", "name_fa": "بلوند روشن‌ترین"}
+    }
+  },
+  "underlying_pigment_by_level": {
+    "1": {"pigment": "dark_red_brown", "neutralize_with": "green_matte"},
+    "2": {"pigment": "dark_red", "neutralize_with": "green_matte"},
+    "3": {"pigment": "red", "neutralize_with": "green_matte"},
+    "4": {"pigment": "red", "neutralize_with": "green_matte"},
+    "5": {"pigment": "red_orange", "neutralize_with": "blue_green"},
+    "6": {"pigment": "orange", "neutralize_with": "blue_ash"},
+    "7": {"pigment": "yellow_orange", "neutralize_with": "blue_violet"},
+    "8": {"pigment": "yellow", "neutralize_with": "violet"},
+    "9": {"pigment": "pale_yellow", "neutralize_with": "violet_pearl"},
+    "10": {"pigment": "palest_yellow", "neutralize_with": "pale_violet"}
+  },
+  "color_wheel": {
+    "primaries": ["red", "yellow", "blue"],
+    "secondaries": ["orange", "green", "violet"],
+    "complementary_pairs": [
+      {"unwanted": "orange", "cancels_with": "blue", "salon_reflect": "ash", "bijourka_series_hint": ["خاکستری", "دودی"]},
+      {"unwanted": "yellow", "cancels_with": "violet", "salon_reflect": "pearl_violet", "bijourka_series_hint": ["عروسکی", "خاکستری"]},
+      {"unwanted": "red", "cancels_with": "green", "salon_reflect": "matte", "bijourka_series_hint": ["زیتونی"]},
+      {"unwanted": "red_orange", "cancels_with": "blue_green", "salon_reflect": "ash_matte", "bijourka_series_hint": ["خاکستری", "زیتونی"]},
+      {"unwanted": "yellow_orange", "cancels_with": "blue_violet", "salon_reflect": "ash_pearl", "bijourka_series_hint": ["خاکستری", "دودی", "عروسکی"]},
+      {"unwanted": "brass", "cancels_with": "blue", "salon_reflect": "ash", "bijourka_series_hint": ["خاکستری", "دودی"]},
+      {"unwanted": "copper", "cancels_with": "blue", "salon_reflect": "ash", "bijourka_series_hint": ["خاکستری"]}
+    ],
+    "rule_fa": "رنگ‌های مکمل روی چرخه یکدیگر را خنثی می‌کنند. برای نتیجه سرد باید ابتدا به رنگدانهٔ زیرین صحیح برسید، سپس خنثی‌سازی کنید."
+  },
+  "developer_volumes": {
+    "10": {"percent_h2o2": 3, "lift_levels": "0-1", "use": ["deposit", "tone", "darken", "refresh"]},
+    "20": {"percent_h2o2": 6, "lift_levels": "1-2", "use": ["standard_permanent", "gray_coverage"]},
+    "30": {"percent_h2o2": 9, "lift_levels": "2-3", "use": ["higher_lift", "resistant_hair"]},
+    "40": {"percent_h2o2": 12, "lift_levels": "3-4", "use": ["high_lift", "bleach_partner"], "caution": "scalp_contact_restricted_with_bleach"}
+  },
+  "formulation_steps_professional": [
+    "Identify natural or current level",
+    "Identify target level and target tone",
+    "Compute lift or deposit delta",
+    "Predict underlying pigment at target level if lifting",
+    "Select complementary neutralizer if cool result required",
+    "Select developer volume for lift/deposit and gray",
+    "Map to brand catalog series and shade codes",
+    "Strand test before full application"
+  ],
+  "still_missing_for_master_level": [
+    "Brand-official Bijourka oxidant/time charts",
+    "Corrector dosage by intensity (not only which reflect)",
+    "Porosity and prior chemical history rules",
+    "Zone formulation root/mid/ends",
+    "Filler protocols for porous or previously lightened hair"
+  ]
+}

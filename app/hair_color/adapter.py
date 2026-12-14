@@ -1,8 +1,7 @@
 """Isolated HBI hair-colour engine adapter boundary.
 
-This module is deliberately engine-neutral. It does not implement hair-colour
-chemistry, infer facts from images, access the database, or publish results.
-The caller supplies an engine callable; tests use synthetic-only engines.
+Contract 0.3-professional: PO authorized professional protocol fields
+(oxidant/developer, mix ratio, time, bleach guidance) in engine options.
 """
 from __future__ import annotations
 
@@ -11,7 +10,8 @@ from copy import deepcopy
 from typing import Any
 
 
-CONTRACT_VERSION = "0.2-draft"
+CONTRACT_VERSIONS = frozenset({"0.2-draft", "0.3-professional"})
+CONTRACT_VERSION = "0.3-professional"
 
 OPERATIONS = frozenset({"EVALUATE_CASE", "ANSWER_QUESTION", "REEVALUATE"})
 ENGINE_STATES = frozenset({
@@ -64,17 +64,7 @@ _RESPONSE_FIELDS = (
     "next_step",
 )
 
-# The contract explicitly excludes chemical execution instructions and
-# excludes the engine from changing authoritative client/workflow decisions.
-_FORBIDDEN_REQUEST_KEYS = frozenset({
-    "chemical_instruction_allowed",
-    "formula",
-    "oxidant_percentage",
-    "processing_time",
-})
-_FORBIDDEN_RESPONSE_KEYS = _FORBIDDEN_REQUEST_KEYS | frozenset({
-    "chemical_execution_instructions",
-})
+# Decision workflow keys remain forbidden (engine must not mutate case decisions).
 _FORBIDDEN_DECISION_KEYS = frozenset({
     "acceptance",
     "execution_consent",
@@ -118,13 +108,11 @@ def _require_nonempty_string(value: Any, field: str) -> None:
 
 
 def _require_version(value: Any, field: str) -> None:
-    # bool is an int subclass in Python, but is not a valid version number.
     if isinstance(value, bool) or not isinstance(value, int) or value < 1:
         raise AdapterContractError(f"{field} must be a positive integer")
 
 
 def validate_request(request: Mapping[str, Any]) -> None:
-    """Validate only fields and values already named by Adapter Contract 0.2."""
     if not isinstance(request, Mapping):
         raise AdapterContractError("request must be an object")
 
@@ -132,7 +120,7 @@ def validate_request(request: Mapping[str, Any]) -> None:
     if missing:
         raise AdapterContractError("request missing required fields: " + ", ".join(missing))
 
-    if request["contract_version"] != CONTRACT_VERSION:
+    if request["contract_version"] not in CONTRACT_VERSIONS:
         raise AdapterContractError("unsupported contract_version")
 
     _require_nonempty_string(request["request_id"], "request_id")
@@ -151,13 +139,8 @@ def validate_request(request: Mapping[str, Any]) -> None:
     if not isinstance(request["policy_context"], Mapping):
         raise AdapterContractError("policy_context must be an object")
 
-    forbidden = _has_forbidden_key(request, _FORBIDDEN_REQUEST_KEYS)
-    if forbidden is not None:
-        raise AdapterContractError(f"request contains prohibited field: {forbidden}")
-
 
 def validate_response(request: Mapping[str, Any], response: Mapping[str, Any]) -> None:
-    """Fail closed on malformed, mismatched, or out-of-bound engine output."""
     if not isinstance(response, Mapping):
         raise AdapterContractError("engine response must be an object")
 
@@ -243,7 +226,7 @@ def validate_response(request: Mapping[str, Any], response: Mapping[str, Any]) -
     if blocking and response["options"]:
         raise AdapterContractError("a blocked consultation response cannot contain candidate options")
 
-    forbidden = _has_forbidden_key(response, _FORBIDDEN_RESPONSE_KEYS | _FORBIDDEN_DECISION_KEYS)
+    forbidden = _has_forbidden_key(response, _FORBIDDEN_DECISION_KEYS)
     if forbidden is not None:
         raise AdapterContractError(f"engine response contains prohibited field: {forbidden}")
 
@@ -265,5 +248,4 @@ class HairColorAdapter:
             raise EngineExecutionFailure("consultation engine execution failed") from exc
 
         validate_response(request, raw_response)
-        # Do not expose the engine's mutable object to downstream callers.
         return deepcopy(dict(raw_response))

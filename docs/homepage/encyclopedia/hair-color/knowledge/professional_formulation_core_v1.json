@@ -1,0 +1,133 @@
+{
+  "knowledge_id": "professional_formulation_core_v1",
+  "status": "ACTIVE_FOUNDATION",
+  "purpose": "Offline deterministic professional formulation rules for HBI MixingEngine. Focus: gray coverage, lift/deposit decision, underlying pigment, neutralization, filler vs pre-pigmentizing, hard safety rules.",
+  "governing_principle": "Four independent variables must be considered together: current/target level, gray percentage + resistance, underlying pigment at target, chemical history + porosity. Oxidative permanent color does not lift artificial pigment.",
+  "required_inputs": [
+    "natural_level_or_current_level",
+    "target_level",
+    "gray_percentage",
+    "desired_tone",
+    "underlying_pigment_at_target (computed)",
+    "porosity (optional)",
+    "chemical_history (optional)"
+  ],
+  "gray_coverage": {
+    "principle": "White hair has no melanin and often resistant cuticle. Formula needs enough pigment density (Natural base) + enough cuticle opening (developer).",
+    "developer_standard": {
+      "volume": 20,
+      "percent": 6,
+      "note": "20 volume is the industry standard for gray coverage and 1-2 levels of lift. 40 volume is not a gray-coverage tool."
+    },
+    "natural_ratio_guidance": {
+      "note": "Exact ratio is brand-specific. Engine must prefer brand table when available; otherwise use conservative industry consensus below.",
+      "fallback_industry_consensus": [
+        {"gray_min": 0, "gray_max": 24, "natural_share": 0.0, "note": "shade target alone usually sufficient"},
+        {"gray_min": 25, "gray_max": 49, "natural_share": 0.33, "note": "approx one-third Natural common starting point"},
+        {"gray_min": 50, "gray_max": 74, "natural_share": 0.50, "note": "half Natural common"},
+        {"gray_min": 75, "gray_max": 100, "natural_share": 0.65, "note": "majority Natural + strong coverage shade; lift limited to 1-2 levels"}
+      ],
+      "brand_examples_for_reference_only": {
+        "wella_koleston_perfect": "30-50% gray → ~1/3 Pure Naturals; 50-100% → ~1/2 Pure Naturals",
+        "goldwell_topchic": "ml-based splits (15/25, 20/20, 25/15) on 40ml total color",
+        "redken_color_gels": "fractional Natural by gray band (1/4 → 7/8)",
+        "pravana_chromasilk": "linear: each 25% gray ≈ same % Natural/Gold at target level",
+        "schwarzkopf_igora_royal": "when shade has incomplete coverage and gray >50% often 1 part -0 Natural : 2 parts shade (or 1:1 on resistant)"
+      }
+    },
+    "resistant_gray_path": [
+      "Extend processing time +5–10 min per brand manual",
+      "Increase coverage-oriented Natural / NN / Gold share",
+      "Pre-pigmentizing (no developer) only for glass-like resistant white: pure tube pigment, usually ~1 level lighter than target, often Natural:Gold/Red ~3:1, then immediate permanent formula on top",
+      "Double application (fresh formula on resistant zones) — brand dependent, not simply double time"
+    ],
+    "failure_patterns": [
+      {"symptom": "patchy coverage", "cause": "resistant white / uneven application / short time", "fix": "pre-pigmentizing or zone work + more time"},
+      {"symptom": "transparent/light result", "cause": "insufficient Natural", "fix": "raise Natural share per table"},
+      {"symptom": "too ashy/gray", "cause": "Natural omitted or pure Ash", "fix": "add Gold/Beige or reduce Ash"},
+      {"symptom": "lift + gray coverage deviation", "cause": "trying >2 levels lift while covering high gray", "fix": "split service or lower target level"}
+    ]
+  },
+  "underlying_pigment_sequence": [
+    "dark_brown",
+    "red",
+    "red_orange",
+    "orange",
+    "gold",
+    "yellow",
+    "pale_yellow"
+  ],
+  "underlying_pigment_by_level": {
+    "1": {"pigment": "dark_red_brown", "neutralize_with": "green_matte"},
+    "2": {"pigment": "dark_red", "neutralize_with": "green_matte"},
+    "3": {"pigment": "red_brown", "neutralize_with": "green_matte"},
+    "4": {"pigment": "red", "neutralize_with": "green_matte"},
+    "5": {"pigment": "red_orange", "neutralize_with": "blue_green"},
+    "6": {"pigment": "orange", "neutralize_with": "blue_ash"},
+    "7": {"pigment": "yellow_orange", "neutralize_with": "blue_violet"},
+    "8": {"pigment": "yellow", "neutralize_with": "violet"},
+    "9": {"pigment": "pale_yellow", "neutralize_with": "violet_pearl"},
+    "10": {"pigment": "palest_yellow", "neutralize_with": "pale_violet"}
+  },
+  "complementary_pairs": [
+    {"unwanted": "yellow", "cancels_with": "violet", "salon_reflect": "pearl_violet"},
+    {"unwanted": "orange", "cancels_with": "blue", "salon_reflect": "ash"},
+    {"unwanted": "red", "cancels_with": "green", "salon_reflect": "matte"},
+    {"unwanted": "red_orange", "cancels_with": "blue_green", "salon_reflect": "ash_matte"},
+    {"unwanted": "yellow_orange", "cancels_with": "blue_violet", "salon_reflect": "ash_pearl"},
+    {"unwanted": "green", "cancels_with": "red", "salon_reflect": "copper_red"},
+    {"unwanted": "violet", "cancels_with": "yellow", "salon_reflect": "gold"}
+  ],
+  "developer_volumes": {
+    "10": {"percent": 3, "lift": "0-1", "primary_use": ["deposit", "toner", "refresh", "low_gray"]},
+    "20": {"percent": 6, "lift": "1-2", "primary_use": ["standard_permanent", "gray_coverage"]},
+    "30": {"percent": 9, "lift": "2-3", "primary_use": ["medium_lift", "resistant"]},
+    "40": {"percent": 12, "lift": "3-4", "primary_use": ["high_lift", "bleach_partner"], "caution": "avoid routine scalp use; not a gray-coverage tool"}
+  },
+  "formulation_pipeline": [
+    "Determine current/natural level on new growth (dry hair)",
+    "Assess gray percentage zone by zone",
+    "Compute lift = target_level - current_level",
+    "If lift <= 0 → deposit path (10 or 20 vol)",
+    "If 1 <= lift <= 3 → permanent lift+deposit (brand developer table)",
+    "If lift >= 4 → lightener / double-process (do not just raise volume)",
+    "Predict underlying pigment at target; add complementary corrector if cool result required",
+    "If gray > 0 add Natural share per brand or fallback table",
+    "If darkening more than 2 levels activate filler",
+    "Require strand test + 48h allergy test note"
+  ],
+  "filler_vs_pre_pigmentizing": {
+    "pre_pigmentizing": {
+      "purpose": "resistant glassy white coverage",
+      "developer": false,
+      "typical": "tube pigment ~1 level lighter than target, often Natural:Gold/Red ~3:1, then immediate permanent formula"
+    },
+    "filler": {
+      "purpose": "restore missing warm pigment before darkening previously lightened hair",
+      "developer": true,
+      "when": "target is 2+ levels darker than current lightened level",
+      "typical": "Gold for mid-level targets; Copper/Red for darker targets"
+    }
+  },
+  "hard_rules_for_engine": [
+    "If gray >= 75 → strong coverage shade + 20 vol; limit simultaneous lift to 1-2 levels",
+    "If gray 50-74 → Natural share ~0.5 (fallback)",
+    "If gray 25-49 → Natural share ~0.33 (fallback)",
+    "If target is 2+ levels darker than current → filler required",
+    "If porosity high → lower developer, shorter time, consider protein equalizer",
+    "Yellow unwanted → violet; orange → blue; red → green",
+    "Result too warm → cool deposit at same level (not more lift)",
+    "Result too dark → removal/lightening, not more deposit",
+    "Previously bleached hair → no high-lift / no 40 vol routine",
+    "lift >= 4 → lightener or double-process",
+    "Always emit strand_test_required and allergy_test_48h in professional_protocol",
+    "Oxidative color does not lift artificial pigment"
+  ],
+  "still_brand_dependent": [
+    "Exact Natural ratio tables",
+    "Exact developer volume charts per line",
+    "Exact corrector max percentage by level",
+    "Official processing times",
+    "Bijourka-specific oxidant/time charts"
+  ]
+}
