@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   createOperatorCustomer,
   createOperatorCustomerFollowUp,
@@ -356,6 +356,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [productKnowledge, setProductKnowledge] = useState<Record<string, ProductKnowledgeDTO>>({});
   const [knowledgeLoading, setKnowledgeLoading] = useState<string[]>([]);
+  const customerRequestId = useRef(0);
 
   const lastVisit = useMemo(() => cases[0] ?? null, [cases]);
   const scheduledFollowUps = useMemo(() => cases.flatMap((item) =>
@@ -409,12 +410,14 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     setProfile((previous) => ({ ...previous, [key]: value }));
   }
 
-  async function loadCustomer(selected: CustomerSearchResult) {
-    setBusy(true); setError(null); setMessage(null);
+  async function loadCustomer(selected: CustomerSearchResult, requestId = ++customerRequestId.current, manageBusy = true) {
+    if (manageBusy) setBusy(true);
+    setError(null); setMessage(null);
     try {
       const token = await getOperatorToken();
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
       const result = await getOperatorCustomerProfile(selected.customer_id, token);
+      if (requestId !== customerRequestId.current) return;
       const defaults = emptyProfile();
       const legacy: string[] = [];
       const current = result.profile.current ?? {};
@@ -434,12 +437,13 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       setMatches([]); setDuplicateMobileConflict(false); setShowCreate(false);
       setMessage("پرونده مشتری از پایگاه داده بازیابی شد. بخش‌های ناقص را می‌توانی در همین مراجعه تکمیل کنی.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "بازیابی پرونده انجام نشد.");
-    } finally { setBusy(false); }
+      if (requestId === customerRequestId.current) setError(err instanceof Error ? err.message : "بازیابی پرونده انجام نشد.");
+    } finally { if (manageBusy && requestId === customerRequestId.current) setBusy(false); }
   }
 
   async function search() {
-    setError(null); setMessage(null); setCustomer(null); setMatches([]); setDuplicateMobileConflict(false);
+    const requestId = ++customerRequestId.current;
+    setError(null); setMessage(null); setCustomer(null); setProfile(emptyProfile()); setHistory([]); setCases([]); setLegacyNotes([]); setMatches([]); setDuplicateMobileConflict(false);
     const mobile = digitsOnly(searchMobile), familyName = searchFamily.trim(), customerId = searchCustomerId.trim();
     if (!mobile && !familyName && !customerId) { setError("شماره موبایل، نام خانوادگی یا شناسه پرونده را وارد کن."); return; }
     if (mobile && (mobile.length !== 11 || !mobile.startsWith("09"))) {
@@ -450,18 +454,19 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       const token = await getOperatorToken();
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
       const result = await searchOperatorCustomer({ mobile: mobile || undefined, familyName: familyName || undefined, customerId: customerId || undefined }, token);
+      if (requestId !== customerRequestId.current) return;
       if (result.duplicate_mobile) {
         setMatches(result.matches ?? []);
         setDuplicateMobileConflict(true);
         setError("این شماره موبایل در چند پرونده قدیمی تکرار شده است. برای جلوگیری از اتصال اطلاعات به مشتری اشتباه، انتخاب خودکار غیرفعال شد و باید این موارد ابتدا بررسی شوند.");
-      } else if (result.found && result.customer) await loadCustomer(result.customer);
+      } else if (result.found && result.customer) await loadCustomer(result.customer, requestId, false);
       else if (result.matches?.length) {
         setMatches(result.matches); setMessage("چند پرونده با این نام پیدا شد. مشتری درست را از فهرست انتخاب کن.");
       } else {
         setShowCreate(true); setMessage("پرونده‌ای پیدا نشد. در صورت جدید بودن مشتری، مشخصات اولیه را ثبت کن.");
       }
-    } catch (err) { setError(err instanceof Error ? err.message : "جست‌وجوی مشتری انجام نشد."); }
-    finally { setBusy(false); }
+    } catch (err) { if (requestId === customerRequestId.current) setError(err instanceof Error ? err.message : "جست‌وجوی مشتری انجام نشد."); }
+    finally { if (requestId === customerRequestId.current) setBusy(false); }
   }
 
   async function createCustomer() {
@@ -473,6 +478,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
     if (newGuest && newMobile.trim()) {
       setError("برای پرونده مهمان، شماره موبایل را خالی بگذار."); return;
     }
+    const requestId = ++customerRequestId.current;
     setBusy(true);
     try {
       const token = await getOperatorToken();
@@ -482,23 +488,35 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         mobile: newGuest ? undefined : digitsOnly(newMobile),
         guest: newGuest,
       }, token);
-      await loadCustomer(created);
+      if (requestId !== customerRequestId.current) return;
+      await loadCustomer(created, requestId, false);
       setSearchMobile(created.mobile ?? ""); setSearchFamily(created.family_name ?? "");
       setNewName(""); setNewFamily(""); setNewMobile(""); setNewGuest(false);
     } catch (err) { setError(err instanceof Error ? err.message : "ثبت مشتری انجام نشد."); }
-    finally { setBusy(false); }
+    finally { if (requestId === customerRequestId.current) setBusy(false); }
   }
 
   async function saveProfile() {
     if (!customer) return;
+    const customerId = customer.customer_id;
+    const requestId = customerRequestId.current;
+    const savedSnapshot = profile;
     setSaving(true); setError(null); setMessage(null);
     try {
       const token = await getOperatorToken();
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
-      const result = await saveOperatorCustomerProfile(customer.customer_id, profile, token, "ثبت یا تکمیل پرونده مشتری توسط اپراتور");
+      const result = await saveOperatorCustomerProfile(customerId, savedSnapshot, token, "ثبت یا تکمیل پرونده مشتری توسط اپراتور");
+      if (customerRequestId.current !== requestId || customer?.customer_id !== customerId) return;
+      const defaults = emptyProfile();
+      const current = result.profile.current ?? savedSnapshot;
+      for (const key of Object.keys(defaults)) {
+        const value = current[key];
+        if (value !== undefined && value !== null) defaults[key] = value;
+      }
+      setProfile(defaults);
       setHistory(result.profile.history ?? []);
-      setMessage("پرونده با موفقیت ذخیره شد. نسخه قبلی در تاریخچه باقی ماند.");
-    } catch (err) { setError(err instanceof Error ? err.message : "ذخیره پرونده انجام نشد."); }
+      setMessage("پرونده با موفقیت ذخیره شد و نمای جاری با نسخه ثبت‌شده همگام شد.");
+    } catch (err) { if (customer?.customer_id === customerId) setError(err instanceof Error ? err.message : "ذخیره پرونده انجام نشد."); }
     finally { setSaving(false); }
   }
 
@@ -602,7 +620,9 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
             {questionnaireCopied ? "پرسشنامه کپی شد" : "کپی پرسشنامه پیش از مراجعه"}
           </button>
           <button type="button" className="pro-btn-secondary" onClick={() => {
-            setCustomer(null); setMatches([]); setDuplicateMobileConflict(false); setProfile(emptyProfile()); setHistory([]); setCases([]);
+            customerRequestId.current += 1;
+            setBusy(false); setSaving(false);
+            setCustomer(null); setMatches([]); setDuplicateMobileConflict(false); setProfile(emptyProfile()); setHistory([]); setCases([]); setLegacyNotes([]);
             setSearchMobile(""); setSearchFamily(""); setSearchCustomerId(""); setShowCreate(false); setError(null); setMessage(null); setQuestionnaireCopied(false);
           }}>پاک‌کردن انتخاب</button>
         </div>
@@ -624,7 +644,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         <p className="pro-muted">جست‌وجو با هرکدام به‌تنهایی ممکن است. واردکردن هر دو، نتایج را دقیق‌تر می‌کند.</p>
         <div className="pro-actions">
           <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void search()}>{busy ? "در حال جست‌وجو..." : "جست‌وجو و بازکردن پرونده"}</button>
-          <button type="button" className="pro-btn-secondary" onClick={() => { setShowCreate(true); setCustomer(null); setMatches([]); setDuplicateMobileConflict(false); setNewGuest(false); setNewName(""); setNewFamily(""); setNewMobile(""); }}>ثبت مشتری جدید</button>
+          <button type="button" className="pro-btn-secondary" onClick={() => { customerRequestId.current += 1; setBusy(false); setCustomer(null); setProfile(emptyProfile()); setHistory([]); setCases([]); setLegacyNotes([]); setShowCreate(true); setMatches([]); setDuplicateMobileConflict(false); setNewGuest(false); setNewName(""); setNewFamily(""); setNewMobile(""); }}>ثبت مشتری جدید</button>
         </div>
       </fieldset>
 
@@ -636,7 +656,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
               <article className="pro-product-card" key={item.customer_id}>
                 <h3>{item.name} {item.family_name ?? ""}</h3>
                 <p className="pro-muted">موبایل: {faDigits(item.mobile ?? "ثبت نشده")}</p>
-                {duplicateMobileConflict ? <p className="pro-alert">به علت تکرار شماره، این پرونده از این فهرست قابل انتخاب نیست.</p> : <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => void loadCustomer(item)}>بازکردن این پرونده</button>}
+                {duplicateMobileConflict ? <p className="pro-alert">به علت تکرار شماره، این پرونده از این فهرست قابل انتخاب نیست.</p> : <button type="button" className="pro-btn-primary" disabled={busy} onClick={() => { const requestId = ++customerRequestId.current; void loadCustomer(item, requestId); }}>بازکردن این پرونده</button>}
               </article>
             ))}
           </div>
