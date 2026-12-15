@@ -26,7 +26,7 @@ def _normalize_mobile_sql(value):
 def set_sqlite_pragma(dbapi_connection, connection_record):
     if engine.dialect.name != "sqlite":
         return
-    dbapi_connection.create_function("hbi_normalize_mobile", 1, _normalize_mobile_sql)
+    dbapi_connection.create_function("hbi_normalize_mobile", 1, _normalize_mobile_sql, deterministic=True)
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
@@ -227,60 +227,84 @@ def _ensure_product_problem_link_assessment_event_immutable_triggers(target_engi
 
 
 def _ensure_customer_mobile_uniqueness():
-    """Preserve legacy rows while enforcing canonical 11-digit, unique mobiles."""
+    """Enforce canonical mobile uniqueness without rewriting historical customer data."""
     inspector = inspect(engine)
     if "Customer" not in inspector.get_table_names():
         return
 
-    if engine.dialect.name != "sqlite":
+    if engine.dialect.name == "postgresql":
+        canonical = (
+            "translate(regexp_replace(mobile, '[[:space:]()-]', '', 'g'), "
+            "'۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩', '01234567890123456789')"
+        )
         with engine.begin() as conn:
-            rows = conn.execute(
-                text('SELECT mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> \'\'')
-            ).fetchall()
-            mobiles = [row[0] for row in rows]
-            if len(mobiles) == len(set(mobiles)):
-                conn.execute(text(
-                    'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" '
-                    'ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> \'\''
-                ))
+            duplicates = conn.execute(text(
+                'SELECT ' + canonical + ' AS canonical_mobile, '
+                'array_agg(customer_id ORDER BY customer_id) AS customer_ids '
+                'FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> \'\' '
+                'AND ' + canonical + " ~ '^09[0-9]{9}$' "
+                'GROUP BY ' + canonical + ' HAVING count(*) > 1'
+            )).fetchall()
+            if duplicates:
+                raise RuntimeError(
+                    "Customer mobile migration stopped: canonical duplicate records "
+                    f"must be reviewed without automatic data changes: {duplicates[:10]}"
+                )
+            conn.execute(text(
+                'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_canonical" '
+                'ON "Customer" (' + canonical + ') '
+                "WHERE mobile IS NOT NULL AND mobile <> '' "
+                "AND " + canonical + " ~ '^09[0-9]{9}$'"
+            ))
         return
 
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError(
+            f"Customer mobile uniqueness is not configured for database dialect: {engine.dialect.name}"
+        )
+
+    # The expression index calls this deterministic normalizer. Register it on
+    # alternate engines too, which is important for isolated migration tests.
+    def register_mobile_normalizer(dbapi_connection, _connection_record):
+        dbapi_connection.create_function(
+            "hbi_normalize_mobile", 1, _normalize_mobile_sql, deterministic=True
+        )
+
+    if not event.contains(engine, "connect", register_mobile_normalizer):
+        event.listen(engine, "connect", register_mobile_normalizer)
+
     with engine.begin() as conn:
-        rows = conn.execute(
-            text('SELECT customer_id, mobile FROM "Customer" WHERE mobile IS NOT NULL AND mobile <> \'\'')
-        ).fetchall()
+        rows = conn.execute(text(
+            'SELECT customer_id, mobile FROM "Customer" '
+            "WHERE mobile IS NOT NULL AND mobile <> ''"
+        )).fetchall()
         grouped = {}
         for customer_id, raw_mobile in rows:
             canonical = _normalize_mobile_sql(raw_mobile)
             if canonical:
-                grouped.setdefault(canonical, []).append((customer_id, raw_mobile))
+                grouped.setdefault(canonical, []).append(customer_id)
 
-        duplicate_values = {number for number, records in grouped.items() if len(records) > 1}
-        raw_counts = {}
-        for _customer_id, raw_mobile in rows:
-            raw_counts[raw_mobile] = raw_counts.get(raw_mobile, 0) + 1
-        has_raw_duplicates = any(count > 1 for count in raw_counts.values())
+        duplicates = {
+            number: ids for number, ids in grouped.items() if len(ids) > 1
+        }
+        if duplicates:
+            summary = [
+                {"canonical_mobile": number, "customer_ids": ids}
+                for number, ids in sorted(duplicates.items())
+            ]
+            raise RuntimeError(
+                "Customer mobile migration stopped: canonical duplicate records "
+                "must be reviewed without automatic data changes: "
+                f"{summary[:10]}"
+            )
 
-        # Normalize only unambiguous legacy values. Never choose an owner when
-        # two historical customer records resolve to the same mobile.
-        for number, records in grouped.items():
-            if number in duplicate_values:
-                continue
-            customer_id, raw_mobile = records[0]
-            if raw_mobile != number:
-                conn.execute(
-                    text('UPDATE "Customer" SET mobile = :mobile WHERE customer_id = :customer_id'),
-                    {"mobile": number, "customer_id": customer_id},
-                )
+        # No customer row is normalized, merged, deleted, or otherwise changed.
+        conn.execute(text(
+            'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_canonical" '
+            'ON "Customer" (hbi_normalize_mobile(mobile)) '
+            'WHERE hbi_normalize_mobile(mobile) IS NOT NULL'
+        ))
 
-        if not duplicate_values and not has_raw_duplicates:
-            conn.execute(text(
-                'CREATE UNIQUE INDEX IF NOT EXISTS "uq_customer_mobile_nonempty" '
-                'ON "Customer"(mobile) WHERE mobile IS NOT NULL AND mobile <> \'\''
-            ))
-
-        # Reinstall triggers on every startup so older exact-string guards are
-        # upgraded to canonical comparison (including Persian/Arabic digits).
         for trigger in (
             "trg_customer_mobile_unique_insert",
             "trg_customer_mobile_unique_update",
