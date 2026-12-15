@@ -92,3 +92,37 @@ def test_sqlite_mobile_migration_fails_closed_on_existing_canonical_duplicates(
         }
         assert "uq_customer_mobile_canonical" not in indexes
     engine.dispose()
+
+
+def test_sqlite_unique_mobile_index_serializes_concurrent_duplicate_inserts(
+    monkeypatch, tmp_path
+):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+
+    engine = _customer_engine(tmp_path / "customer_mobile_concurrent.db")
+    monkeypatch.setattr(database, "engine", engine)
+    database._ensure_customer_mobile_uniqueness()
+    barrier = Barrier(2)
+
+    def insert_same_mobile(customer_id):
+        barrier.wait(timeout=5)
+        try:
+            with engine.begin() as conn:
+                conn.exec_driver_sql(
+                    'INSERT INTO "Customer" (customer_id, mobile) VALUES (?, ?)',
+                    (customer_id, "09123456789"),
+                )
+            return "inserted"
+        except IntegrityError:
+            return "duplicate"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = list(pool.map(insert_same_mobile, ("C-RACE-1", "C-RACE-2")))
+
+    assert sorted(outcomes) == ["duplicate", "inserted"]
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql(
+            'SELECT count(*) FROM "Customer" WHERE mobile = ?', ("09123456789",)
+        ).scalar_one() == 1
+    engine.dispose()
