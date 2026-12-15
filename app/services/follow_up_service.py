@@ -27,12 +27,12 @@ class FollowUpService:
     def create(
         self,
         *,
+        scheduled_at: datetime,
+        actor_id: str,
         customer_id: str | None = None,
         case_id: str | None = None,
         recommendation_id: str | None = None,
         feedback_id: str | None = None,
-        scheduled_at: datetime,
-        actor_id: str,
     ) -> FollowUp:
         if scheduled_at is None:
             raise ValueError("scheduled_at is required")
