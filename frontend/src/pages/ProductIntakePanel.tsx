@@ -296,18 +296,9 @@ export function completeFromIntro(raw: string): Draft {
   else if (/بی\s*رنگ|بدون\s*رنگ|clear|بی‌رنگ/i.test(text)) d.variant = "clear";
 
   const brandMarker = text.match(/(?:برند|brand)\s*[:：-]?\s*([^،,;؛|]+?)(?=\s*(?:[،,;؛|]|\b(?:حجم|volume|spf|SPF)\b)|$)/i);
-  if (brandMarker?.[1]?.trim()) {
-    d.brand = brandMarker[1].trim().replace(/\s+/g, " ");
-  } else if (/پرودرما|proderma/i.test(text)) d.brand = "Proderma";
-  else if (/ایزدین|isdin/i.test(text)) d.brand = "ISDIN";
-  else if (/لاروش|la\s*roche|laroche/i.test(text)) d.brand = "La Roche-Posay";
-  else if (/بیودرما|bioderma/i.test(text)) d.brand = "Bioderma";
-  else if (/اوین|eucerin/i.test(text)) d.brand = "Eucerin";
-  else if (/skin\s*1004/i.test(text)) d.brand = "SKIN1004";
-  else if (/نوتروژنا|neutrogena/i.test(text)) d.brand = "Neutrogena";
-  else {
-    d.brand = "";
-  }
+  d.brand = brandMarker?.[1]?.trim()
+    ? brandMarker[1].trim().replace(/\s+/g, " ")
+    : "";
 
   const nameBeforeMetadata = text.match(/^(.*?)(?=\s*(?:،|,)\s*(?:برند|brand)\b|\s+(?:حجم|volume)\s+\d|\s+(?:SPF)\s*\d+\+?\s*(?:حجم|volume)\b)/i);
   let name = (nameBeforeMetadata?.[1] ?? text).trim().replace(/\s+/g, " ").slice(0, 100);
