@@ -613,6 +613,7 @@ def test_current_consultation_trace_does_not_claim_profile_fact_usage(client):
 
 
 def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(client):
+    import json
     from app.models.case import Case
     from app.models.customer import Customer
     from app.models.profile_fact import ProfileFact
@@ -625,6 +626,21 @@ def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(cli
         customer.skin_profile = "چرب"
         customer.age_range = "۲۵ تا ۳۴"
         customer.operator_notes = "یادداشت آزاد اپراتور؛ واقعیت فعلی مشتری نیست."
+        customer.observations = json.dumps({
+            "schema_version": 1,
+            "current": {
+                "skin_baseline": {"skin_type": "خشک", "sensitivity": "زیاد"},
+                "skin_concerns": [{
+                    "problem_id": "P17",
+                    "status": "ACTIVE",
+                    "customer_description": "شرح آزاد مشتری",
+                    "operator_observation": "یادداشت اپراتور",
+                }],
+                "photos_documents": {"notes": "یادداشت آزاد تصاویر"},
+                "consultations_followups": {"next_visit_at": "2027-01-15T10:00", "next_visit_note": "یادداشت آزاد"},
+            },
+            "history": [],
+        }, ensure_ascii=False)
         db.add(ProfileFact(
             profile_fact_id="PF-VS002-LEGACY-FLAG",
             customer_id=customer.customer_id,
@@ -644,6 +660,14 @@ def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(cli
         assert "age_range" not in historical
         assert "operator_notes" not in historical
         trace = historical["_profile_fact_context"]
+        historical_snapshot = trace["historical_profile_snapshot"]
+        assert historical_snapshot["skin_baseline"]["skin_type"] == "خشک"
+        assert historical_snapshot["skin_concerns"][0]["problem_id"] == "P17"
+        assert "customer_description" not in historical_snapshot["skin_concerns"][0]
+        assert "operator_observation" not in historical_snapshot["skin_concerns"][0]
+        assert "notes" not in historical_snapshot["photos_documents"]
+        assert "next_visit_note" not in historical_snapshot["consultations_followups"]
+        assert "skin_baseline" not in historical
         assert any(
             item.get("profile_fact_id") == "PF-VS002-LEGACY-FLAG"
             and item["reason"] == "stored_profile_fact_requires_current_customer_confirmation"
