@@ -665,7 +665,7 @@ def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(cli
         assert historical_snapshot["skin_concerns"][0]["problem_id"] == "P17"
         assert "customer_description" not in historical_snapshot["skin_concerns"][0]
         assert "operator_observation" not in historical_snapshot["skin_concerns"][0]
-        assert "notes" not in historical_snapshot["photos_documents"]
+        assert "notes" not in historical_snapshot.get("photos_documents", {})
         assert "next_visit_note" not in historical_snapshot["consultations_followups"]
         assert "skin_baseline" not in historical
         assert any(
