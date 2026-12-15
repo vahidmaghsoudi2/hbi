@@ -24,7 +24,7 @@ test("Homepage customer profile: create, save, retrieve, edit, and restore versi
   await expect(page.getByText(/نسخه‌های پرونده: 1/)).toBeVisible();
 
   // A customer-level follow-up must be creatable before the first Case exists.
-  await page.locator('input[type="datetime-local"]').fill("2027-01-15T10:00");
+  await page.locator('input[type="datetime-local"]').last().fill("2027-01-15T10:00");
   await page.getByRole("button", { name: "ثبت پیگیری" }).click();
   await expect(page.getByText("پیگیری در پرونده مشتری ثبت شد.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "پیگیری‌های مستقل از جلسه مشاوره" })).toBeVisible();
