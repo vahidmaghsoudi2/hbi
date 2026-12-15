@@ -229,6 +229,14 @@ export function getOperatorCustomerProfile(
   customer: CustomerSearchResult;
   profile: OperatorCustomerProfileDocument;
   cases: OperatorCustomerCaseDTO[];
+  customer_followups?: Array<{
+    follow_up_id: string;
+    customer_id: string;
+    case_id: null;
+    scheduled_at?: string | null;
+    status: string;
+    created_at?: string | null;
+  }>;
 }> {
   return request(
     `/customers/operator/${encodeURIComponent(customerId)}/profile`,
@@ -239,9 +247,9 @@ export function getOperatorCustomerProfile(
 
 export function createOperatorCustomerFollowUp(
   customerId: string,
-  body: { case_id: string; scheduled_at: string; recommendation_id?: string; feedback_id?: string },
+  body: { case_id?: string; scheduled_at: string; recommendation_id?: string; feedback_id?: string },
   operatorToken: string
-): Promise<{ follow_up_id: string; case_id: string; scheduled_at: string; status: string }> {
+): Promise<{ follow_up_id: string; case_id?: string | null; customer_id: string; scheduled_at: string; status: string }> {
   return request(
     `/customers/operator/${encodeURIComponent(customerId)}/follow-ups`,
     { method: "POST", body: JSON.stringify(body) },
