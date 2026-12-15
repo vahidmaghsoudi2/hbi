@@ -371,7 +371,7 @@ export default function ProductIntakePanel({
   const [researchClaim, setResearchClaim] = useState("");
   const [researchSourceType, setResearchSourceType] = useState("");
   const [researchSourceReference, setResearchSourceReference] = useState("");
-  const [researchClaimType, setResearchClaimType] = useState("MANUFACTURER_CLAIM");
+  const [researchClaimType, setResearchClaimType] = useState("UNKNOWN");
   const [researchField, setResearchField] = useState("claimed_benefits");
   const [researchNotes, setResearchNotes] = useState("");
   const [roleSourceType, setRoleSourceType] = useState("PEER_REVIEWED");
@@ -488,7 +488,10 @@ export default function ProductIntakePanel({
       );
       setSkinBoxValues({});
       setResearchNotes("");
-      setMsg("پیش‌نویس‌های باکس‌های مجاز برای محصول انتخاب‌شده ثبت شدند؛ همه با QA=PENDING و evidence_status=UNKNOWN باقی می‌مانند.");
+      setResearchSourceType("");
+      setResearchSourceReference("");
+      setResearchClaimType("UNKNOWN");
+      setMsg("پیش‌نویس ادعا ثبت شد؛ منبع و نوع ادعای بعدی را جداگانه وارد کنید. QA=PENDING باقی می‌ماند.");
       await loadResearch(researchProductId);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -1079,7 +1082,7 @@ export default function ProductIntakePanel({
                 rows={2}
                 value={skinBoxValues.other_features || ""}
                 onChange={(e) => setSkinBoxValues((prev) => ({ ...prev, other_features: e.target.value }))}
-                placeholder={canSaveSkinEvidenceDraft ? "ویژگی مستندشده‌ای که باکس اختصاصی ندارد؛ متن آزادِ بررسی‌نشده" : "ابتدا یکی از هفت محصول مصوب را باز کنید"}
+                placeholder={canSaveSkinEvidenceDraft ? "ویژگی مستندشده‌ای که باکس اختصاصی ندارد؛ متن آزادِ بررسی‌نشده" : "ابتدا محصول SKIN را به‌صورت Draft ذخیره کنید"}
                 disabled={!canSaveSkinEvidenceDraft}
               />
             </div>
@@ -1101,7 +1104,7 @@ export default function ProductIntakePanel({
                         rows={2}
                         value={skinBoxValues[boxKey] || ""}
                         onChange={(e) => setSkinBoxValues((prev) => ({ ...prev, [boxKey]: e.target.value }))}
-                        placeholder={canSaveSkinEvidenceDraft ? (mappedField ? "متن مطابق منبع؛ وضعیت پیش‌نویس" : "متن مطابق منبع؛ به‌صورت ادعای UNKNOWN ذخیره می‌شود") : "ابتدا یکی از هفت محصول مصوب را باز کنید"}
+                        placeholder={canSaveSkinEvidenceDraft ? (mappedField ? "متن مطابق منبع؛ وضعیت پیش‌نویس" : "متن مطابق منبع؛ به‌صورت ادعای UNKNOWN ذخیره می‌شود") : "ابتدا محصول SKIN را به‌صورت Draft ذخیره کنید"}
                         disabled={!canSaveSkinEvidenceDraft}
                       />
                     </div>
@@ -1123,7 +1126,7 @@ export default function ProductIntakePanel({
                             rows={2}
                             value={skinBoxValues[boxKey] || ""}
                             onChange={(e) => setSkinBoxValues((prev) => ({ ...prev, [boxKey]: e.target.value }))}
-                            placeholder={canSaveSkinEvidenceDraft ? "فقط مطابق منبع همین محصول/نسخه؛ وضعیت پیش‌نویس" : "ابتدا یکی از هفت محصول مصوب را باز کنید"}
+                            placeholder={canSaveSkinEvidenceDraft ? "فقط مطابق منبع همین محصول/نسخه؛ وضعیت پیش‌نویس" : "ابتدا محصول SKIN را به‌صورت Draft ذخیره کنید"}
                             disabled={!canSaveSkinEvidenceDraft}
                           />
                         </div>
