@@ -108,6 +108,7 @@ def test_outcome_assessment_requires_completed_followup(client, db_session):
     db_session.add(FollowUp(
         follow_up_id="OA-FU-1",
         case_id=case_id,
+        customer_id="OA-CUST-1",
         recommendation_id=rec_id,
         scheduled_at=datetime.now(timezone.utc),
         status="SCHEDULED",
@@ -131,6 +132,7 @@ def test_outcome_assessment_allows_completed_followup_and_multiple_records(clien
     db_session.add(FollowUp(
         follow_up_id="OA-FU-2",
         case_id=case_id,
+        customer_id="OA-CUST-1",
         recommendation_id=rec_id,
         scheduled_at=datetime.now(timezone.utc),
         status="COMPLETED",
