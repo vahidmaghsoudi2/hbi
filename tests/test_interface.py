@@ -1,3 +1,4 @@
+import sqlite3
 from sqlalchemy import event
 import pytest
 from sqlalchemy import create_engine, event
