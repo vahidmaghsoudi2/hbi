@@ -108,9 +108,17 @@ class ProfileFactContextService:
                 and stored_document.get("schema_version") == 1
                 and isinstance(stored_document.get("current"), dict)
             ):
-                trace["historical_profile_snapshot"] = self._sanitize_historical_profile(
-                    stored_document["current"]
-                )
+                snapshot = {}
+                for section, section_value in stored_document["current"].items():
+                    # Profile sections are structured objects/collections. A
+                    # scalar injected under a section name is free text, not a
+                    # trusted structured profile payload.
+                    if not isinstance(section_value, (dict, list)):
+                        continue
+                    sanitized = self._sanitize_historical_profile(section_value)
+                    if sanitized not in ({}, [], None, ""):
+                        snapshot[str(section)] = sanitized
+                trace["historical_profile_snapshot"] = snapshot
 
         legacy = {
             "skin_profile": getattr(customer, "skin_profile", None),
