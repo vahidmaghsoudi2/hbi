@@ -534,9 +534,202 @@ def _remove_customer_consent_columns():
             )
 
 
+
+def _ensure_followup_customer_link():
+    """Backfill customer ownership and allow case-independent follow-ups without data loss."""
+    inspector = inspect(engine)
+    if "FollowUp" not in inspector.get_table_names():
+        return
+
+    if engine.dialect.name == "postgresql":
+        columns = {item["name"]: item for item in inspector.get_columns("FollowUp")}
+        with engine.begin() as conn:
+            if "customer_id" not in columns:
+                conn.execute(text('ALTER TABLE "FollowUp" ADD COLUMN customer_id VARCHAR'))
+            conn.execute(text(
+                'UPDATE "FollowUp" AS f SET customer_id = c.customer_id '
+                'FROM "Case" AS c WHERE f.case_id = c.case_id AND f.customer_id IS NULL'
+            ))
+            missing = conn.execute(text(
+                'SELECT follow_up_id FROM "FollowUp" WHERE customer_id IS NULL LIMIT 10'
+            )).scalars().all()
+            if missing:
+                raise RuntimeError(
+                    "FollowUp customer-link migration stopped: records cannot be linked "
+                    f"to a customer without changing data: {missing}"
+                )
+            if columns.get("customer_id", {}).get("nullable", True):
+                conn.execute(text(
+                    'ALTER TABLE "FollowUp" ALTER COLUMN customer_id SET NOT NULL'
+                ))
+            if columns.get("case_id", {}).get("nullable") is False:
+                conn.execute(text(
+                    'ALTER TABLE "FollowUp" ALTER COLUMN case_id DROP NOT NULL'
+                ))
+            foreign_keys = {
+                item.get("name") for item in inspector.get_foreign_keys("FollowUp")
+            }
+            if "fk_followup_customer_id" not in foreign_keys:
+                conn.execute(text(
+                    'ALTER TABLE "FollowUp" ADD CONSTRAINT fk_followup_customer_id '
+                    'FOREIGN KEY (customer_id) REFERENCES "Customer"(customer_id) ON DELETE RESTRICT'
+                ))
+            checks = {
+                item.get("name") for item in inspector.get_check_constraints("FollowUp")
+            }
+            if "ck_followup_case_or_customer" not in checks:
+                conn.execute(text(
+                    'ALTER TABLE "FollowUp" ADD CONSTRAINT ck_followup_case_or_customer '
+                    'CHECK (case_id IS NOT NULL OR customer_id IS NOT NULL)'
+                ))
+        return
+
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError(
+            f"FollowUp customer-link migration is not configured for database dialect: {engine.dialect.name}"
+        )
+
+    with engine.connect() as conn:
+        table_names = set(inspect(conn).get_table_names())
+        if "FollowUp" not in table_names:
+            return
+        info = conn.exec_driver_sql('PRAGMA table_info("FollowUp")').fetchall()
+        columns = {row[1]: row for row in info}
+        ddl_row = conn.exec_driver_sql(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name='FollowUp'"
+        ).fetchone()
+        if not ddl_row or not ddl_row[0]:
+            raise RuntimeError("Cannot migrate FollowUp customer link: table DDL unavailable")
+        ddl = ddl_row[0]
+        customer_is_required = "customer_id" in columns and int(columns["customer_id"][3]) == 1
+        case_is_optional = "case_id" in columns and int(columns["case_id"][3]) == 0
+        has_check = "ck_followup_case_or_customer" in ddl
+        if customer_is_required and case_is_optional and has_check:
+            return
+
+        staging_table = "FollowUp__customer_link_new"
+        if staging_table in table_names:
+            # The original table remains authoritative until the replacement is
+            # copied and renamed. Never discard a staging table if the source is gone.
+            if "FollowUp" not in table_names:
+                raise RuntimeError(
+                    "FollowUp migration recovery required: original table is missing; "
+                    "staging data was preserved"
+                )
+            conn.exec_driver_sql('DROP TABLE "FollowUp__customer_link_new"')
+            conn.commit()
+
+        if "customer_id" in columns:
+            unresolved = conn.exec_driver_sql(
+                'SELECT f.follow_up_id FROM "FollowUp" AS f '
+                'LEFT JOIN "Case" AS c ON c.case_id = f.case_id '
+                'WHERE COALESCE(f.customer_id, c.customer_id) IS NULL LIMIT 10'
+            ).scalars().all()
+        else:
+            unresolved = conn.exec_driver_sql(
+                'SELECT f.follow_up_id FROM "FollowUp" AS f '
+                'LEFT JOIN "Case" AS c ON c.case_id = f.case_id '
+                'WHERE c.customer_id IS NULL LIMIT 10'
+            ).scalars().all()
+        if unresolved:
+            raise RuntimeError(
+                "FollowUp customer-link migration stopped: records cannot be linked "
+                f"to a customer without changing data: {unresolved}"
+            )
+
+        objects = conn.exec_driver_sql(
+            "SELECT type, name, sql FROM sqlite_master "
+            "WHERE tbl_name='FollowUp' AND type IN ('index','trigger') AND sql IS NOT NULL"
+        ).fetchall()
+        conn.commit()
+        raw_connection = conn.connection.driver_connection
+        pragma_cursor = raw_connection.cursor()
+        try:
+            pragma_cursor.execute("PRAGMA foreign_keys=OFF")
+            pragma_cursor.execute("PRAGMA foreign_keys")
+            if pragma_cursor.fetchone()[0] != 0:
+                raise RuntimeError(
+                    "Cannot safely migrate FollowUp: SQLite foreign keys remained enabled"
+                )
+        finally:
+            pragma_cursor.close()
+
+        try:
+            conn.exec_driver_sql(
+                'CREATE TABLE "FollowUp__customer_link_new" ('
+                'follow_up_id VARCHAR NOT NULL PRIMARY KEY, '
+                'case_id VARCHAR, '
+                'customer_id VARCHAR NOT NULL, '
+                'recommendation_id VARCHAR, '
+                'feedback_id VARCHAR, '
+                'scheduled_at DATETIME NOT NULL, '
+                'status VARCHAR DEFAULT \'SCHEDULED\' NOT NULL, '
+                'created_at DATETIME DEFAULT CURRENT_TIMESTAMP NOT NULL, '
+                'created_by VARCHAR NOT NULL, '
+                'updated_at DATETIME DEFAULT CURRENT_TIMESTAMP, '
+                'updated_by VARCHAR, '
+                'completed_at DATETIME, '
+                'cancelled_at DATETIME, '
+                'CONSTRAINT ck_followup_case_or_customer '
+                'CHECK (case_id IS NOT NULL OR customer_id IS NOT NULL), '
+                'FOREIGN KEY(case_id) REFERENCES "Case"(case_id) ON DELETE CASCADE, '
+                'FOREIGN KEY(customer_id) REFERENCES "Customer"(customer_id) ON DELETE RESTRICT, '
+                'FOREIGN KEY(recommendation_id) REFERENCES "Recommendation"(recommendation_id) ON DELETE SET NULL, '
+                'FOREIGN KEY(feedback_id) REFERENCES "Feedback"(feedback_id) ON DELETE SET NULL'
+                ')'
+            )
+            if "customer_id" in columns:
+                customer_expression = "COALESCE(f.customer_id, c.customer_id)"
+            else:
+                customer_expression = "c.customer_id"
+            conn.exec_driver_sql(
+                'INSERT INTO "FollowUp__customer_link_new" ('
+                'follow_up_id, case_id, customer_id, recommendation_id, feedback_id, '
+                'scheduled_at, status, created_at, created_by, updated_at, updated_by, '
+                'completed_at, cancelled_at) '
+                'SELECT f.follow_up_id, f.case_id, ' + customer_expression + ', '
+                'f.recommendation_id, f.feedback_id, f.scheduled_at, f.status, '
+                'f.created_at, f.created_by, f.updated_at, f.updated_by, '
+                'f.completed_at, f.cancelled_at '
+                'FROM "FollowUp" AS f LEFT JOIN "Case" AS c ON c.case_id = f.case_id'
+            )
+            conn.exec_driver_sql('DROP TABLE "FollowUp"')
+            conn.exec_driver_sql(
+                'ALTER TABLE "FollowUp__customer_link_new" RENAME TO "FollowUp"'
+            )
+            for _kind, _name, sql in objects:
+                conn.exec_driver_sql(sql)
+            conn.exec_driver_sql(
+                'CREATE INDEX IF NOT EXISTS "ix_FollowUp_customer_id" ON "FollowUp" ("customer_id")'
+            )
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.commit()
+            pragma_cursor = raw_connection.cursor()
+            try:
+                pragma_cursor.execute("PRAGMA foreign_keys=ON")
+                pragma_cursor.execute("PRAGMA foreign_keys")
+                if pragma_cursor.fetchone()[0] != 1:
+                    raise RuntimeError(
+                        "SQLite foreign-key enforcement could not be restored after FollowUp migration"
+                    )
+            finally:
+                pragma_cursor.close()
+
+        violations = conn.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+        if violations:
+            raise RuntimeError(
+                f"Foreign-key violations after FollowUp customer-link migration: {violations[:5]}"
+            )
+
+
 def init_db():
     from app.models import product, product_knowledge, product_problem_link, product_problem_link_review_decision, evidence, evidence_mutation_log, customer, case, recommendation, inventory, sale, sale_item, category, stock_movement, payment, sale_return, operational_fx_rate, product_mutation_log, duplicate_check_audit, user_role, profile_fact, admin_credential, feedback, follow_up, outcome_assessment
     Base.metadata.create_all(bind=engine)
+    _ensure_followup_customer_link()
     _remove_customer_consent_columns()
     _ensure_customer_mobile_uniqueness()
     _ensure_product_problem_link_assessment_event_immutable_triggers()
