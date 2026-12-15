@@ -27,6 +27,7 @@ def test_mobile_uniqueness_migration_preserves_existing_values_and_adds_canonica
             ("C-1", "Legacy formatted", "۰۹۱۲۳۴۵۶۷۸۹"),
         )
 
+    engine.dispose()  # Ensure the newly registered SQLite UDF is installed on the next connection.
     monkeypatch.setattr(database, "engine", engine)
     database._ensure_customer_mobile_uniqueness()
 
@@ -63,6 +64,7 @@ def test_mobile_uniqueness_migration_stops_on_legacy_canonical_duplicates_withou
             ("C-2", "Legacy ASCII digits", "09123456789"),
         )
 
+    engine.dispose()
     monkeypatch.setattr(database, "engine", engine)
     with pytest.raises(RuntimeError, match="canonical duplicate records"):
         database._ensure_customer_mobile_uniqueness()
