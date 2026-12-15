@@ -274,6 +274,11 @@ def _ensure_customer_mobile_uniqueness():
         event.listen(engine, "connect", register_mobile_normalizer)
 
     with engine.begin() as conn:
+        # Register on the exact DB-API connection performing this migration.
+        # SQLAlchemy may hand out a connection that predates listener setup.
+        conn.connection.driver_connection.create_function(
+            "hbi_normalize_mobile", 1, _normalize_mobile_sql, deterministic=True
+        )
         rows = conn.execute(text(
             'SELECT customer_id, mobile FROM "Customer" '
             "WHERE mobile IS NOT NULL AND mobile <> ''"
