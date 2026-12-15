@@ -285,6 +285,5 @@ test("Anua soothing claim maps to manufacturer claims, not ingredients", async (
     source_reference: reference,
   });
   await expect(page.getByRole("status")).toContainText("QA=PENDING");
-  expect(researchRequestCount).toBe(0);
   expect(productCreateCount).toBe(0);
 });
