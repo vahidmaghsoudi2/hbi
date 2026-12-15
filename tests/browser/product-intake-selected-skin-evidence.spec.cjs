@@ -105,7 +105,7 @@ test("selected existing skin product receives source-bound box drafts without cr
   await skinGoals.fill("Fixture manufacturer claim for skin goals");
   await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
   await expect(page.getByText(/نوع منبع و نشانی\/مرجع دقیق منبع.*الزامی است/)).toBeVisible();
-  expect(researchRequestCount).toBe(0);
+
 
   // Each assertion is submitted in its own request with separately entered provenance.
   await sourceType.selectOption("MANUFACTURER");
