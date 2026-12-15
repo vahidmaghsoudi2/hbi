@@ -551,6 +551,14 @@ export default function ProductIntakePanel({
 
   useEffect(() => {
     setSkinBoxValues({});
+    setSkinSourceType("");
+    setSkinSourceReference("");
+    setSkinClaimType("UNKNOWN");
+    setSkinNotes("");
+    setResearchSourceType("");
+    setResearchSourceReference("");
+    setResearchClaimType("UNKNOWN");
+    setResearchNotes("");
     if (editProduct?.product_id) {
       const next = fromProduct(editProduct);
       const approvedTemplate = SKIN_SEVEN_PRODUCT_TEMPLATES[editProduct.product_id] || "";
