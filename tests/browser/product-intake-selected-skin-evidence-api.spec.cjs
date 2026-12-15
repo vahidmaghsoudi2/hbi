@@ -57,26 +57,60 @@ test("authenticated Anua Evidence draft is saved and read back without changing 
 
   const ingredients = page.locator("label.pro-label").filter({ hasText: "ترکیبات پشتیبانِ اعلام‌شده طبق منبع" }).locator("..").locator("textarea");
   const soothingClaim = page.locator("label.pro-label").filter({ hasText: "ادعای تسکینِ اعلام‌شده طبق منبع" }).locator("..").locator("textarea");
-  await ingredients.fill("Panthenol, Niacinamide and Sodium Hyaluronate are listed on the official manufacturer source");
-  await soothingClaim.fill("The manufacturer describes the serum as redness soothing");
-  await page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").fill(sourceReference);
+  const sourceType = page.locator("label.pro-label").filter({ hasText: "نوع منبع" }).locator("..").locator("select").first();
+  const claimType = page.locator("label.pro-label").filter({ hasText: "نوع ادعا" }).locator("..").locator("select").first();
+  const sourceReferenceInput = page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").first();
 
-  const saveResponsePromise = page.waitForResponse((response) =>
+  // Claim 1: provenance is entered explicitly and saved alone.
+  await ingredients.fill("Panthenol, Niacinamide and Sodium Hyaluronate are listed on the official manufacturer source");
+  await sourceType.selectOption("MANUFACTURER");
+  await claimType.selectOption("MANUFACTURER_CLAIM");
+  await sourceReferenceInput.fill(sourceReference);
+
+  const firstSavePromise = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith(`/products/${productId}/research-draft`)
   );
   await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
-  const saveResponse = await saveResponsePromise;
-  expect(saveResponse.status(), await saveResponse.text()).toBe(200);
+  const firstSave = await firstSavePromise;
+  expect(firstSave.status(), await firstSave.text()).toBe(200);
+  const firstEvidence = await firstSave.json();
+  expect(firstEvidence).toHaveLength(1);
+  expect(firstEvidence[0]).toMatchObject({
+    field: "ingredients",
+    source_type: "MANUFACTURER",
+    source_reference: sourceReference,
+    claim_type: "MANUFACTURER_CLAIM",
+    qa_status: "PENDING",
+  });
+  await expect(sourceType).toHaveValue("");
+  await expect(sourceReferenceInput).toHaveValue("");
+  await expect(claimType).toHaveValue("UNKNOWN");
+
+  // Claim 2: source metadata must be entered again; previous values are not reused.
+  await soothingClaim.fill("The manufacturer describes the serum as redness soothing");
+  await sourceType.selectOption("MANUFACTURER");
+  await claimType.selectOption("MANUFACTURER_CLAIM");
+  await sourceReferenceInput.fill(sourceReference);
+  const secondSavePromise = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith(`/products/${productId}/research-draft`)
+  );
+  await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
+  const secondSave = await secondSavePromise;
+  expect(secondSave.status(), await secondSave.text()).toBe(200);
+  const secondEvidence = await secondSave.json();
+  expect(secondEvidence).toHaveLength(1);
+  expect(secondEvidence[0]).toMatchObject({
+    field: "manufacturer_claims",
+    source_type: "MANUFACTURER",
+    source_reference: sourceReference,
+    claim_type: "MANUFACTURER_CLAIM",
+    qa_status: "PENDING",
+  });
+
   await expect(page.getByRole("status")).toContainText("QA=PENDING");
-  expect(researchDraftCount).toBe(1);
+  expect(researchDraftCount).toBe(2);
   expect(productCreateCount).toBe(0);
   expect(productUpdateCount).toBe(0);
-
-  const savedEvidence = await saveResponse.json();
-  expect(savedEvidence).toHaveLength(2);
-  expect(savedEvidence.every((item) => item.product_id === productId)).toBeTruthy();
-  expect(savedEvidence.every((item) => item.qa_status === "PENDING")).toBeTruthy();
-  expect(savedEvidence.every((item) => item.evidence_status === "UNKNOWN")).toBeTruthy();
 
   const evidenceAfterResponse = await request.get(`${api}/evidence/?product_id=${encodeURIComponent(productId)}`, { headers });
   expect(evidenceAfterResponse.status(), await evidenceAfterResponse.text()).toBe(200);

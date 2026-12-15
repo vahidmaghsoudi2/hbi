@@ -34,7 +34,7 @@ const PRODUCT_LINE_OPTIONS = [
 ] as const;
 
 const SKIN_TEMPLATES = [
-  ["HYDRATING_MOISTURIZER", "آبرسان / مرطوب‌کننده", ["فرم محصول (سرم / ژل / کرم / لوسیون / امولسیون / نامشخص)", "بافت", "حس پوستی اعلام‌شده", "روز / شب / هر دو طبق منبع", "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)", "مواد جاذب رطوبت اعلام‌شده (مثل هیالورونیک اسید، فقط با منبع)", "مواد نرم‌کننده اعلام‌شده (فقط با منبع)", "مواد کاهنده تبخیر آب اعلام‌شده (فقط با منبع)", "نقش ترکیبات در حفظ رطوبت (تفسیر علمی با منبع مستقل)", "فهرست INCI کامل یا جزئی و نسخه/بازار", "عطر / الکل طبق INCI همین نسخه"]],
+  ["HYDRATING_MOISTURIZER", "آبرسان / مرطوب‌کننده", ["فرم محصول (سرم / ژل / کرم / لوسیون / امولسیون / نامشخص)", "بافت", "حس پوستی اعلام‌شده", "روز / شب / هر دو طبق منبع", "ادعای آبرسانی یا حفظ رطوبت (متن + منبع)", "مواد جاذب رطوبت اعلام‌شده (مثل هیالورونیک اسید، فقط با منبع)", "مواد نرم‌کننده اعلام‌شده (فقط با منبع)", "مواد کاهنده تبخیر آب اعلام‌شده (فقط با منبع)", "نقش ترکیبات در حفظ رطوبت (تفسیر علمی با منبع مستقل)", "فهرست INCI کامل یا جزئی و نسخهٔ بسته‌بندی", "عطر / الکل طبق INCI همین نسخه"]],
   ["SUNSCREEN", "ضدآفتاب", ["SPF", "PA / ادعای UVA", "نوع فیلتر", "مقاومت در برابر آب", "رنگی / بی‌رنگ", "صورت / بدن"]],
   ["BRIGHTENING_SPOT", "روشن‌کننده / ضدلک", ["هدف اعلام‌شده", "مواد فعال اعلام‌شده", "بازه زمانی ادعای سازنده", "اعداد ادعای سازنده (فقط با منبع)"]],
   ["MICELLAR", "میسلار واتر", ["پاک‌کنندگی آرایش", "نیاز به آبکشی", "مناسب اطراف چشم طبق برچسب"]],
@@ -58,16 +58,15 @@ const SKIN_SEVEN_PRODUCT_TEMPLATES: Record<string, string> = {
 
 const SKIN_PRODUCT_SPECIFIC_BOXES: Record<string, readonly string[]> = {
   "HBI-PROD-FE320FA135B843B6": ["پپتیدها و ترکیبات کلیدی طبق منبع", "ادعاهای اختصاصی بوستر طبق منبع"],
-  "HBI-PROD-2CC249240D504453": ["سالیسیلیک اسید و غلظتِ اعلام‌شده در همین نسخه", "بازار و نسخهٔ منبع Neutrogena"],
+  "HBI-PROD-2CC249240D504453": ["سالیسیلیک اسید و غلظتِ اعلام‌شده در همین نسخه"],
   "HBI-PROD-C29AA2F410A84CCA": ["مشتق ویتامین C طبق INCI همین نسخه", "غلظت مادهٔ شاخص، فقط اگر منبع اعلام کرده باشد"],
-  "HBI-PROD-7F55ED88F41144F1": ["درجه‌بندی PA/UVA همین نسخه", "فیلترهای UV همین نسخه/بازار", "مقاومت در برابر آب، فقط اگر برچسب تصریح کند"],
-  "HBI-PROD-96788ADC488942E3": ["فیلترهای UV همین نسخه/بازار", "ادعای ضدلک و نقطهٔ پایانیِ اعلام‌شده"],
+  "HBI-PROD-7F55ED88F41144F1": ["درجه‌بندی PA/UVA همین نسخه", "فیلترهای UV همین نسخه", "مقاومت در برابر آب، فقط اگر برچسب تصریح کند"],
+  "HBI-PROD-96788ADC488942E3": ["فیلترهای UV همین نسخه", "ادعای ضدلک و نقطهٔ پایانیِ اعلام‌شده"],
   "HBI-PROD-70EEE418BE0F4DAB": ["نتیجهٔ آزمون بالینی و مدت آن", "نتیجهٔ آزمون مصرف‌کننده، حجم نمونه و مدت آن"],
   "HBI-PROD-22C55A8223A945A6": ["درصد آزلائیک اسیدِ اعلام‌شده در منبع", "ترکیبات پشتیبانِ اعلام‌شده طبق منبع", "ادعای تسکینِ اعلام‌شده طبق منبع"],
 };
 
 function skinProductEvidenceField(productId: string, label: string): string | undefined {
-  if (label.includes("بازار و نسخهٔ منبع")) return "other_attributes";
   if (label.includes("درجه‌بندی PA/UVA")) return "other_attributes";
   if (label.includes("مقاومت در برابر آب")) return "manufacturer_claims";
   if (label.includes("ادعا") || label.includes("نتیجهٔ آزمون")) return "manufacturer_claims";
@@ -297,27 +296,9 @@ export function completeFromIntro(raw: string): Draft {
   else if (/بی\s*رنگ|بدون\s*رنگ|clear|بی‌رنگ/i.test(text)) d.variant = "clear";
 
   const brandMarker = text.match(/(?:برند|brand)\s*[:：-]?\s*([^،,;؛|]+?)(?=\s*(?:[،,;؛|]|\b(?:حجم|volume|spf|SPF)\b)|$)/i);
-  if (brandMarker?.[1]?.trim()) {
-    d.brand = brandMarker[1].trim().replace(/\s+/g, " ");
-  } else if (/پرودرما|proderma/i.test(text)) d.brand = "Proderma";
-  else if (/ایزدین|isdin/i.test(text)) d.brand = "ISDIN";
-  else if (/لاروش|la\s*roche|laroche/i.test(text)) d.brand = "La Roche-Posay";
-  else if (/بیودرما|bioderma/i.test(text)) d.brand = "Bioderma";
-  else if (/اوین|eucerin/i.test(text)) d.brand = "Eucerin";
-  else if (/skin\s*1004/i.test(text)) d.brand = "SKIN1004";
-  else if (/نوتروژنا|neutrogena/i.test(text)) d.brand = "Neutrogena";
-  else {
-    const latin = text.match(/\b([A-Z][A-Za-z0-9\-']{1,28}(?:\s+[A-Z][A-Za-z0-9\-']{1,28}){0,3})\b/);
-    d.brand = latin ? latin[1].trim() : "";
-  }
-
-  if (/ضد\s*آفتاب|ضدآفتاب|sunscreen|spf/i.test(text)) {
-    if (/لک|unify|spot|lightening|روشن/i.test(text)) d.category = "ضدآفتاب ضدلک صورت";
-    else if (/رنگی|tint/i.test(text)) d.category = "ضدآفتاب رنگی صورت";
-    else d.category = "ضدآفتاب صورت";
-  } else if (/آبرسان|مرطوب|hydrat|moistur/i.test(text)) d.category = "مرطوب‌کننده / آبرسان";
-  else if (/ضدچروک|anti.?age/i.test(text)) d.category = "ضدپیری صورت";
-  else d.category = "مراقبت پوست";
+  d.brand = brandMarker?.[1]?.trim()
+    ? brandMarker[1].trim().replace(/\s+/g, " ")
+    : "";
 
   const nameBeforeMetadata = text.match(/^(.*?)(?=\s*(?:،|,)\s*(?:برند|brand)\b|\s+(?:حجم|volume)\s+\d|\s+(?:SPF)\s*\d+\+?\s*(?:حجم|volume)\b)/i);
   let name = (nameBeforeMetadata?.[1] ?? text).trim().replace(/\s+/g, " ").slice(0, 100);
@@ -379,11 +360,14 @@ export default function ProductIntakePanel({
   const [researchProductId, setResearchProductId] = useState<string | null>(null);
   const [researchRows, setResearchRows] = useState<EvidenceDTO[]>([]);
   const [researchClaim, setResearchClaim] = useState("");
-  const [researchSourceType, setResearchSourceType] = useState("MANUFACTURER");
+  const [skinSourceType, setSkinSourceType] = useState("");
+  const [skinSourceReference, setSkinSourceReference] = useState("");
+  const [skinClaimType, setSkinClaimType] = useState("UNKNOWN");
+  const [skinNotes, setSkinNotes] = useState("");
+  const [researchSourceType, setResearchSourceType] = useState("");
   const [researchSourceReference, setResearchSourceReference] = useState("");
-  const [researchClaimType, setResearchClaimType] = useState("MANUFACTURER_CLAIM");
+  const [researchClaimType, setResearchClaimType] = useState("UNKNOWN");
   const [researchField, setResearchField] = useState("claimed_benefits");
-  const [researchMarketRegion, setResearchMarketRegion] = useState("");
   const [researchNotes, setResearchNotes] = useState("");
   const [roleSourceType, setRoleSourceType] = useState("PEER_REVIEWED");
   const [roleSourceReference, setRoleSourceReference] = useState("");
@@ -406,20 +390,18 @@ export default function ProductIntakePanel({
   const selectedSkinTemplate = SKIN_SEVEN_PRODUCT_TEMPLATES[editProduct?.product_id || draft.product_id] || "";
   const isApprovedSevenProduct = Boolean(selectedSkinTemplate);
   const canSaveSkinEvidenceDraft =
-    editing &&
-    isApprovedSevenProduct &&
-    Boolean(draft.product_id.trim()) &&
+    Boolean(researchProductId?.trim()) &&
     draft.product_line === "SKIN" &&
-    researchProductId === draft.product_id;
+    (!editing || researchProductId === draft.product_id);
 
   async function saveSkinEvidenceDraft() {
     setErr(null);
     setMsg(null);
     if (!canSaveSkinEvidenceDraft || !researchProductId) {
-      setErr("ثبت باکس‌های ساخت‌یافته فقط برای محصول پوستِ موجود و انتخاب‌شده مجاز است.");
+      setErr("ابتدا محصول را به‌صورت Draft ذخیره کنید و لاین SKIN را انتخاب کرده باشید.");
       return;
     }
-    if (!researchSourceType.trim() || !researchSourceReference.trim()) {
+    if (!skinSourceType.trim() || !skinSourceReference.trim()) {
       setErr("نوع منبع و نشانی/مرجع دقیق منبع برای ثبت باکس‌های پژوهش الزامی است.");
       return;
     }
@@ -428,7 +410,7 @@ export default function ProductIntakePanel({
       field: item.field,
       label: item.label,
       value: (skinBoxValues[item.key] || "").trim(),
-      claimType: researchClaimType || "UNKNOWN",
+      claimType: skinClaimType || "UNKNOWN",
       boxKind: "shared",
     }));
     const templateFields = (SKIN_TEMPLATES.find(([value]) => value === skinTemplate)?.[2] ?? [])
@@ -439,7 +421,7 @@ export default function ProductIntakePanel({
           field,
           label,
           value: (skinBoxValues[`template:${skinTemplate}:${label}`] || "").trim(),
-          claimType: researchClaimType || "UNKNOWN",
+          claimType: skinClaimType || "UNKNOWN",
           boxKind: "template",
         };
       });
@@ -448,7 +430,7 @@ export default function ProductIntakePanel({
         field: skinProductEvidenceField(researchProductId || "", label),
         label,
         value: (skinBoxValues[`product:${researchProductId}:${label}`] || "").trim(),
-        claimType: researchClaimType || "UNKNOWN",
+        claimType: skinClaimType || "UNKNOWN",
         boxKind: "product-specific",
       };
     });
@@ -459,7 +441,7 @@ export default function ProductIntakePanel({
             field: "claimed_benefits",
             label: "ادعای آبرسانی یا حفظ رطوبت",
             value: (skinBoxValues[`template:${skinTemplate}:ادعای آبرسانی یا حفظ رطوبت (متن + منبع)`] || skinBoxValues.claimed_benefits || "").trim(),
-            claimType: researchClaimType || "UNKNOWN",
+            claimType: skinClaimType || "UNKNOWN",
             boxKind: "template",
           }]
         : []),
@@ -478,6 +460,10 @@ export default function ProductIntakePanel({
       setErr("حداقل یک باکس مجاز را با متن مستند تکمیل کنید.");
       return;
     }
+    if (fields.length > 1) {
+      setErr("برای حفظ منبع مستقل هر ادعا، در هر نوبت فقط یک باکس را ثبت کنید؛ سپس نوع و مرجع منبع را برای ادعای بعدی جداگانه وارد کنید.");
+      return;
+    }
 
     setResearchBusy(true);
     try {
@@ -488,17 +474,19 @@ export default function ProductIntakePanel({
         fields.map((item) => ({
           claim: item.field && item.field !== "other_attributes" ? item.value : `${item.label}: ${item.value}`,
           field: item.field,
-          source_type: researchSourceType.trim(),
-          source_reference: researchSourceReference.trim(),
+          source_type: skinSourceType.trim(),
+          source_reference: skinSourceReference.trim(),
           claim_type: item.claimType,
-          market_region: researchMarketRegion.trim() || undefined,
-          notes: `Skin intake box kind=${item.boxKind}; label=${item.label}; template=${skinTemplate || "not-selected"}${researchNotes.trim() ? `; ${researchNotes.trim()}` : ""}`,
+          notes: `Skin intake box kind=${item.boxKind}; label=${item.label}; template=${skinTemplate || "not-selected"}${skinNotes.trim() ? `; ${skinNotes.trim()}` : ""}`,
         })),
         activeToken,
       );
       setSkinBoxValues({});
-      setResearchNotes("");
-      setMsg("پیش‌نویس‌های باکس‌های مجاز برای محصول انتخاب‌شده ثبت شدند؛ همه با QA=PENDING و evidence_status=UNKNOWN باقی می‌مانند.");
+      setSkinNotes("");
+      setSkinSourceType("");
+      setSkinSourceReference("");
+      setSkinClaimType("UNKNOWN");
+      setMsg("پیش‌نویس ادعا ثبت شد؛ منبع و نوع ادعای بعدی را جداگانه وارد کنید. QA=PENDING باقی می‌ماند.");
       await loadResearch(researchProductId);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -524,12 +512,14 @@ export default function ProductIntakePanel({
         source_reference: researchSourceReference.trim(),
         claim_type: researchClaimType,
         field: researchField.trim() || undefined,
-        market_region: researchMarketRegion.trim() || undefined,
         notes: researchNotes.trim() || undefined,
       }], activeToken);
       setResearchClaim("");
       setResearchNotes("");
-      setMsg("پیش‌نویس پژوهش ثبت شد؛ وضعیت شاهد PENDING/UNKNOWN است و تا بررسی صریح، تأییدشده محسوب نمی‌شود.");
+      setResearchSourceType("");
+      setResearchSourceReference("");
+      setResearchClaimType("UNKNOWN");
+      setMsg("پیش‌نویس پژوهش ثبت شد؛ منبع و نوع ادعای بعدی را جداگانه وارد کنید. وضعیت شاهد PENDING/UNKNOWN است.");
       await loadResearch(researchProductId);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -561,6 +551,14 @@ export default function ProductIntakePanel({
 
   useEffect(() => {
     setSkinBoxValues({});
+    setSkinSourceType("");
+    setSkinSourceReference("");
+    setSkinClaimType("UNKNOWN");
+    setSkinNotes("");
+    setResearchSourceType("");
+    setResearchSourceReference("");
+    setResearchClaimType("UNKNOWN");
+    setResearchNotes("");
     if (editProduct?.product_id) {
       const next = fromProduct(editProduct);
       const approvedTemplate = SKIN_SEVEN_PRODUCT_TEMPLATES[editProduct.product_id] || "";
@@ -642,7 +640,7 @@ export default function ProductIntakePanel({
     setDraft(completed);
     clearDuplicateState();
     setErr(null);
-    setMsg("اطلاعات پیشنهادی تکمیل شد. هر باکس را بررسی/ویرایش کنید؛ سپس بررسی تکراری و ثبت Draft.");
+    setMsg("فقط موارد صریح و قابل‌استخراج از متن پیشنهاد شدند؛ این قابلیت AI یا پژوهش خودکار نیست. موارد نامشخص را دستی و با منبع تکمیل کنید.");
   }
 
   async function runDuplicateCheck() {
@@ -867,9 +865,9 @@ export default function ProductIntakePanel({
 
   return (
     <section className="pro-panel">
-      <h1>{editing ? "ویرایش محصول" : "ورود محصول (تکمیل هوشمند + ثبت اولیه)"}</h1>
+      <h1>{editing ? "ویرایش محصول" : "ورود محصول (استخراج محدود + ثبت اولیه)"}</h1>
       <p className="pro-lead">
-        خلاصه را بنویسید → تکمیل خودکار فیلدهای اطلاعاتی → بررسی شما → بررسی تکراری → ثبت اولیه به‌صورت Draft.
+        خلاصه را بنویسید → استخراج محدود مقادیر صریح → بررسی و تکمیل دستی → بررسی تکراری → ثبت اولیه به‌صورت Draft.
         وضعیت هویتی، QA و چرخه انتشار توسط سرور و نقش‌های مربوط کنترل می‌شود.
       </p>
       {err && <div className="pro-alert">{err}</div>}
@@ -895,15 +893,15 @@ export default function ProductIntakePanel({
           />
           <div className="pro-actions">
             <button type="button" className="pro-btn-primary" onClick={runComplete}>
-              تکمیل هوشمند اطلاعات
+              استخراج محدود اطلاعات از متن
             </button>
             <button type="button" className="pro-btn-secondary" onClick={loadResearchedP4Draft}>
               بارگذاری پیش‌نویس پژوهشی P4 · SKIN1004
             </button>
           </div>
           <p className="pro-lead" style={{ marginTop: "0.5rem", fontSize: "0.85rem" }}>
-            شروع سریع P4 فقط فیلدها را پیش‌پر می‌کند. بازار کره‌ای/بین‌المللی و آمریکا یکسان فرض نمی‌شوند؛
-            پیش از ثبت، مشخصات را بررسی و DuplicateCheck را اجرا کنید. ایجاد رکورد همچنان اقدام جداگانه اپراتور است.
+            استخراج محدود فقط برای مقادیر صریحی مانند حجم و SPF است؛ برند، نام، دسته و ادعاهای نامطمئن را حدس نمی‌زند.
+            پیش از ثبت، مشخصات را بررسی و DuplicateCheck را اجرا کنید.
           </p>
         </div>
       )}
@@ -1016,9 +1014,8 @@ export default function ProductIntakePanel({
         <fieldset className="pro-fieldset" style={{ marginTop: "1rem" }}>
           <legend>۳) قالب ثابت محصول پوست (V1)</legend>
           <p className="pro-lead">
-            این مسیر فقط برای هفت محصول موجودِ ماتریس فعال است. هر باکسِ پرشده با منبع به‌صورت پیش‌نویس پژوهشی ثبت می‌شود؛
-            فقط باکس‌هایی که نگاشت معنایی معتبر دارند field می‌گیرند. «سایر ویژگی‌ها» با field خالی و claim_type=UNKNOWN ذخیره می‌شود.
-            این مسیر محصول نمی‌سازد و QA را تأیید نمی‌کند.
+            این مسیر برای هر محصولی که در Product Master به‌صورت Draft ذخیره شده و لاین SKIN دارد فعال است.
+            هر بار فقط یک ادعا همراه با منبع و نوع ادعای مستقل ثبت می‌شود؛ وضعیت QA همچنان PENDING است و این مسیر محصول را تأیید نمی‌کند.
           </p>
           <label className="pro-label" htmlFor="skin-template">قالب محصول پوست</label>
           <select id="skin-template" className="pro-input" value={isApprovedSevenProduct ? selectedSkinTemplate : skinTemplate} onChange={(e) => setSkinTemplate(e.target.value)} disabled={isApprovedSevenProduct}>
@@ -1029,13 +1026,14 @@ export default function ProductIntakePanel({
             <p className="pro-lead">قالب این محصول از ماتریس مصوب هفت محصول تعیین شده است؛ برای جلوگیری از ثبت در قالب اشتباه، انتخاب قالب قفل است.</p>
           )}
           {!isApprovedSevenProduct && (
-            <p className="pro-lead">ثبت باکس‌های این مسیر فعلاً فقط برای هفت شناسهٔ مصوب فعال است.</p>
+            <p className="pro-lead">برای محصول جدید، قالب را بر اساس اطلاعات مستند انتخاب کنید؛ قالب به‌تنهایی شاهد یا تأیید محسوب نمی‌شود.</p>
           )}
 
           <div className="pro-grid-2" style={{ marginTop: "0.75rem" }}>
             <div>
               <label className="pro-label">نوع منبع *</label>
-              <select className="pro-input" value={researchSourceType} onChange={(e) => setResearchSourceType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
+              <select className="pro-input" value={skinSourceType} onChange={(e) => setSkinSourceType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
+                <option value="">— انتخاب نوع منبع —</option>
                 <option value="MANUFACTURER">تولیدکننده</option>
                 <option value="REGULATORY">مرجع مقرراتی</option>
                 <option value="PEER_REVIEWED">مقاله داوری‌شده</option>
@@ -1046,7 +1044,7 @@ export default function ProductIntakePanel({
             </div>
             <div>
               <label className="pro-label">نوع ادعا</label>
-              <select className="pro-input" value={researchClaimType} onChange={(e) => setResearchClaimType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
+              <select className="pro-input" value={skinClaimType} onChange={(e) => setSkinClaimType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
                 <option value="UNKNOWN">نامشخص</option>
                 <option value="MANUFACTURER_CLAIM">ادعای تولیدکننده</option>
                 <option value="EVIDENCE">شاهد</option>
@@ -1057,15 +1055,11 @@ export default function ProductIntakePanel({
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">نشانی یا مرجع دقیق منبع *</label>
-              <input className="pro-input" value={researchSourceReference} onChange={(e) => setResearchSourceReference(e.target.value)} placeholder="URL، شناسه مقاله یا مرجع دقیق" disabled={!canSaveSkinEvidenceDraft} />
-            </div>
-            <div>
-              <label className="pro-label">منطقه بازار (اختیاری، فقط با شاهد)</label>
-              <input className="pro-input" value={researchMarketRegion} onChange={(e) => setResearchMarketRegion(e.target.value)} placeholder="خالی بماند اگر معلوم نیست" disabled={!canSaveSkinEvidenceDraft} />
+              <input className="pro-input" value={skinSourceReference} onChange={(e) => setSkinSourceReference(e.target.value)} placeholder="URL، شناسه مقاله یا مرجع دقیق" disabled={!canSaveSkinEvidenceDraft} />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">یادداشت / محدودیت‌ها</label>
-              <textarea className="pro-input" rows={2} value={researchNotes} onChange={(e) => setResearchNotes(e.target.value)} placeholder="اختیاری" disabled={!canSaveSkinEvidenceDraft} />
+              <textarea className="pro-input" rows={2} value={skinNotes} onChange={(e) => setSkinNotes(e.target.value)} placeholder="اختیاری" disabled={!canSaveSkinEvidenceDraft} />
             </div>
           </div>
 
@@ -1091,7 +1085,7 @@ export default function ProductIntakePanel({
                 rows={2}
                 value={skinBoxValues.other_features || ""}
                 onChange={(e) => setSkinBoxValues((prev) => ({ ...prev, other_features: e.target.value }))}
-                placeholder={canSaveSkinEvidenceDraft ? "ویژگی مستندشده‌ای که باکس اختصاصی ندارد؛ متن آزادِ بررسی‌نشده" : "ابتدا یکی از هفت محصول مصوب را باز کنید"}
+                placeholder={canSaveSkinEvidenceDraft ? "ویژگی مستندشده‌ای که باکس اختصاصی ندارد؛ متن آزادِ بررسی‌نشده" : "ابتدا محصول SKIN را به‌صورت Draft ذخیره کنید"}
                 disabled={!canSaveSkinEvidenceDraft}
               />
             </div>
@@ -1113,7 +1107,7 @@ export default function ProductIntakePanel({
                         rows={2}
                         value={skinBoxValues[boxKey] || ""}
                         onChange={(e) => setSkinBoxValues((prev) => ({ ...prev, [boxKey]: e.target.value }))}
-                        placeholder={canSaveSkinEvidenceDraft ? (mappedField ? "متن مطابق منبع؛ وضعیت پیش‌نویس" : "متن مطابق منبع؛ به‌صورت ادعای UNKNOWN ذخیره می‌شود") : "ابتدا یکی از هفت محصول مصوب را باز کنید"}
+                        placeholder={canSaveSkinEvidenceDraft ? (mappedField ? "متن مطابق منبع؛ وضعیت پیش‌نویس" : "متن مطابق منبع؛ به‌صورت ادعای UNKNOWN ذخیره می‌شود") : "ابتدا محصول SKIN را به‌صورت Draft ذخیره کنید"}
                         disabled={!canSaveSkinEvidenceDraft}
                       />
                     </div>
@@ -1135,7 +1129,7 @@ export default function ProductIntakePanel({
                             rows={2}
                             value={skinBoxValues[boxKey] || ""}
                             onChange={(e) => setSkinBoxValues((prev) => ({ ...prev, [boxKey]: e.target.value }))}
-                            placeholder={canSaveSkinEvidenceDraft ? "فقط مطابق منبع همین محصول/نسخه؛ وضعیت پیش‌نویس" : "ابتدا یکی از هفت محصول مصوب را باز کنید"}
+                            placeholder={canSaveSkinEvidenceDraft ? "فقط مطابق منبع همین محصول/نسخه؛ وضعیت پیش‌نویس" : "ابتدا محصول SKIN را به‌صورت Draft ذخیره کنید"}
                             disabled={!canSaveSkinEvidenceDraft}
                           />
                         </div>
@@ -1296,6 +1290,7 @@ export default function ProductIntakePanel({
               <label className="pro-label">نوع منبع *</label>
               <select className="pro-input" value={researchSourceType}
                 onChange={(e) => setResearchSourceType(e.target.value)}>
+                <option value="">— انتخاب نوع منبع —</option>
                 <option value="MANUFACTURER">تولیدکننده</option>
                 <option value="REGULATORY">مرجع مقرراتی</option>
                 <option value="PEER_REVIEWED">مقاله داوری‌شده</option>
@@ -1333,11 +1328,6 @@ export default function ProductIntakePanel({
                 <option value="usage_instructions">دستور مصرف</option>
                 <option value="manufacturer_claims">ادعاهای سازنده</option>
               </select>
-            </div>
-            <div>
-              <label className="pro-label">منطقه بازار</label>
-              <input className="pro-input" value={researchMarketRegion}
-                onChange={(e) => setResearchMarketRegion(e.target.value)} />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">یادداشت / محدودیت‌ها</label>

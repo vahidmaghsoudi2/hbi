@@ -91,41 +91,63 @@ test("selected existing skin product receives source-bound box drafts without cr
   await expect(page.locator("#skin-template")).toBeDisabled();
 
   const skinGoals = page.locator("label.pro-label").filter({ hasText: "کاربردهای پوستی اعلام‌شده سازنده" }).locator("..").locator("textarea");
-  await expect(skinGoals).toBeEnabled();
-  await skinGoals.fill("Fixture manufacturer claim for skin goals");
-
   const salicylic = page.locator("label.pro-label").filter({ hasText: "سالیسیلیک اسید و غلظتِ اعلام‌شده در همین نسخه" }).locator("..").locator("textarea");
-  await expect(salicylic).toBeEnabled();
-  await salicylic.fill("2% salicylic acid as stated on the cited UK source; exact physical pack not confirmed");
   const otherFeatures = page.locator("label.pro-label").filter({ hasText: "سایر ویژگی‌ها (برای هر محصول" }).locator("..").locator("textarea");
-  await expect(otherFeatures).toBeEnabled();
-  await otherFeatures.fill("Additional sourced note that has no dedicated box");
+  const sourceType = page.locator("label.pro-label").filter({ hasText: "نوع منبع" }).locator("..").locator("select").first();
+  const claimType = page.locator("label.pro-label").filter({ hasText: "نوع ادعا" }).locator("..").locator("select").first();
+  const sourceReference = page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").first();
 
-  // Source reference is mandatory: the API must not be called before it is supplied.
+  await expect(skinGoals).toBeEnabled();
+  await expect(salicylic).toBeEnabled();
+  await expect(otherFeatures).toBeEnabled();
+
+  // Missing provenance must block the save.
+  await skinGoals.fill("Fixture manufacturer claim for skin goals");
   await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
   await expect(page.getByText(/نوع منبع و نشانی\/مرجع دقیق منبع.*الزامی است/)).toBeVisible();
-  expect(researchRequestCount).toBe(0);
 
-  await page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").fill("https://example.invalid/fixture-source");
+
+  // Each assertion is submitted in its own request with separately entered provenance.
+  await sourceType.selectOption("MANUFACTURER");
+  await claimType.selectOption("MANUFACTURER_CLAIM");
+  await sourceReference.fill("https://example.invalid/fixture-source");
   await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
   await expect(page.getByRole("status")).toContainText("QA=PENDING");
-  
   expect(researchRequestCount).toBe(1);
-  expect(researchPath).toBe("/api/v1/products/HBI-PROD-2CC249240D504453/research-draft");
-  expect(researchPayload.assertions).toHaveLength(3);
+  expect(researchPayload.assertions).toHaveLength(1);
   expect(researchPayload.assertions[0]).toMatchObject({
     claim: "Fixture manufacturer claim for skin goals",
     field: "known_use_cases",
     source_type: "MANUFACTURER",
+    claim_type: "MANUFACTURER_CLAIM",
     source_reference: "https://example.invalid/fixture-source",
   });
-  expect(researchPayload.assertions[1]).toMatchObject({
+  await expect(sourceType).toHaveValue("");
+  await expect(sourceReference).toHaveValue("");
+
+  await salicylic.fill("2% salicylic acid as stated on the cited UK source; exact physical pack not confirmed");
+  await sourceType.selectOption("MANUFACTURER");
+  await claimType.selectOption("MANUFACTURER_CLAIM");
+  await sourceReference.fill("https://example.invalid/fixture-source");
+  await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
+  await expect(page.getByRole("status")).toContainText("QA=PENDING");
+  expect(researchRequestCount).toBe(2);
+  expect(researchPayload.assertions).toHaveLength(1);
+  expect(researchPayload.assertions[0]).toMatchObject({
     claim: "2% salicylic acid as stated on the cited UK source; exact physical pack not confirmed",
     field: "ingredients",
     claim_type: "MANUFACTURER_CLAIM",
     source_reference: "https://example.invalid/fixture-source",
   });
-  expect(researchPayload.assertions[2]).toMatchObject({
+
+  await otherFeatures.fill("Additional sourced note that has no dedicated box");
+  await sourceType.selectOption("MANUFACTURER");
+  await sourceReference.fill("https://example.invalid/fixture-source");
+  await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
+  await expect(page.getByRole("status")).toContainText("QA=PENDING");
+  expect(researchRequestCount).toBe(3);
+  expect(researchPayload.assertions).toHaveLength(1);
+  expect(researchPayload.assertions[0]).toMatchObject({
     claim: "سایر ویژگی‌ها: Additional sourced note that has no dedicated box",
     field: "other_attributes",
     claim_type: "UNKNOWN",
@@ -217,27 +239,51 @@ test("Anua soothing claim maps to manufacturer claims, not ingredients", async (
 
   const ingredients = page.locator("label.pro-label").filter({ hasText: "ترکیبات پشتیبانِ اعلام‌شده طبق منبع" }).locator("..").locator("textarea");
   const soothingClaim = page.locator("label.pro-label").filter({ hasText: "ادعای تسکینِ اعلام‌شده طبق منبع" }).locator("..").locator("textarea");
+  const sourceType = page.locator("label.pro-label").filter({ hasText: "نوع منبع" }).locator("..").locator("select").first();
+  const claimType = page.locator("label.pro-label").filter({ hasText: "نوع ادعا" }).locator("..").locator("select").first();
+  const sourceReference = page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").first();
+  const reference = "https://anua.com/products/azelaic-acid-10-hyaluron-redness-soothing-serum";
+
+  // Ingredients assertion is saved independently.
   await ingredients.fill("Panthenol, Niacinamide and Sodium Hyaluronate are listed on the official source");
-  await soothingClaim.fill("The manufacturer describes the serum as redness soothing");
-  await page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").fill("https://anua.com/products/azelaic-acid-10-hyaluron-redness-soothing-serum");
-
+  await sourceType.selectOption("MANUFACTURER");
+  await claimType.selectOption("MANUFACTURER_CLAIM");
+  await sourceReference.fill(reference);
+  const ingredientsSave = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith("/products/HBI-PROD-22C55A8223A945A6/research-draft")
+  );
   await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
-  await expect(page.getByRole("status")).toContainText("QA=PENDING");
-
-  expect(researchPath).toBe("/api/v1/products/HBI-PROD-22C55A8223A945A6/research-draft");
-  expect(researchPayload.assertions).toHaveLength(2);
+  const ingredientsResponse = await ingredientsSave;
+  expect(ingredientsResponse.status()).toBe(201);
+  expect(researchPayload.assertions).toHaveLength(1);
   expect(researchPayload.assertions[0]).toMatchObject({
     field: "ingredients",
     claim_type: "MANUFACTURER_CLAIM",
     source_type: "MANUFACTURER",
-    source_reference: "https://anua.com/products/azelaic-acid-10-hyaluron-redness-soothing-serum",
+    source_reference: reference,
   });
-  expect(researchPayload.assertions[1]).toMatchObject({
+  await expect(sourceType).toHaveValue("");
+  await expect(sourceReference).toHaveValue("");
+
+  // Manufacturer benefit claim requires a fresh provenance entry.
+  await soothingClaim.fill("The manufacturer describes the serum as redness soothing");
+  await sourceType.selectOption("MANUFACTURER");
+  await claimType.selectOption("MANUFACTURER_CLAIM");
+  await sourceReference.fill(reference);
+  const soothingSave = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().endsWith("/products/HBI-PROD-22C55A8223A945A6/research-draft")
+  );
+  await page.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
+  const soothingResponse = await soothingSave;
+  expect(soothingResponse.status()).toBe(201);
+  expect(researchPayload.assertions).toHaveLength(1);
+  expect(researchPayload.assertions[0]).toMatchObject({
     claim: "The manufacturer describes the serum as redness soothing",
     field: "manufacturer_claims",
     claim_type: "MANUFACTURER_CLAIM",
     source_type: "MANUFACTURER",
-    source_reference: "https://anua.com/products/azelaic-acid-10-hyaluron-redness-soothing-serum",
+    source_reference: reference,
   });
+  await expect(page.getByRole("status")).toContainText("QA=PENDING");
   expect(productCreateCount).toBe(0);
 });
