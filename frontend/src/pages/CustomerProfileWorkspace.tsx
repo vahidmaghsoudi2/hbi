@@ -632,13 +632,13 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
         <legend>جست‌وجوی مشتری</legend>
         <div className="pro-grid-2">
           <Field label="شماره موبایل">
-            <input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(searchMobile)} onChange={(e) => { setSearchMobile(digitsOnly(e.target.value).slice(0, 11)); setSearchCustomerId(""); }} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
+            <input className="pro-input" inputMode="numeric" maxLength={20} value={faDigits(searchMobile)} onChange={(e) => { customerRequestId.current += 1; setBusy(false); setSearchMobile(digitsOnly(e.target.value).slice(0, 11)); setSearchCustomerId(""); }} placeholder="۱۱ رقم، مانند ۰۹۱۲..." />
           </Field>
           <Field label="نام خانوادگی">
-            <input className="pro-input" value={searchFamily} onChange={(e) => { setSearchFamily(e.target.value); setSearchCustomerId(""); }} placeholder="نام خانوادگی مشتری" />
+            <input className="pro-input" value={searchFamily} onChange={(e) => { customerRequestId.current += 1; setBusy(false); setSearchFamily(e.target.value); setSearchCustomerId(""); }} placeholder="نام خانوادگی مشتری" />
           </Field>
           <Field label="شناسه پرونده (برای بازیابی مستقیم)">
-            <input className="pro-input" value={searchCustomerId} onChange={(e) => setSearchCustomerId(e.target.value)} placeholder="CUST_..." />
+            <input className="pro-input" value={searchCustomerId} onChange={(e) => { customerRequestId.current += 1; setBusy(false); setSearchCustomerId(e.target.value); }} placeholder="CUST_..." />
           </Field>
         </div>
         <p className="pro-muted">جست‌وجو با هرکدام به‌تنهایی ممکن است. واردکردن هر دو، نتایج را دقیق‌تر می‌کند.</p>
