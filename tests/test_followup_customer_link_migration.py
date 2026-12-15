@@ -89,9 +89,13 @@ def test_followup_migration_stops_without_mutating_orphaned_legacy_rows(monkeypa
     engine = _legacy_followup_engine(tmp_path / "followups_orphan.db")
     with engine.begin() as conn:
         conn.exec_driver_sql(
+            'INSERT INTO "Case" (case_id, customer_id) VALUES (?, ?)',
+            ("CASE-ORPHAN", "C-MISSING"),
+        )
+        conn.exec_driver_sql(
             'INSERT INTO "FollowUp" (follow_up_id, case_id, scheduled_at, status, created_by) '
             'VALUES (?, ?, ?, ?, ?)',
-            ("FU-ORPHAN", "CASE-MISSING", "2026-12-30 10:00:00", "SCHEDULED", "operator-1"),
+            ("FU-ORPHAN", "CASE-ORPHAN", "2026-12-30 10:00:00", "SCHEDULED", "operator-1"),
         )
 
     monkeypatch.setattr(database, "engine", engine)
@@ -103,5 +107,5 @@ def test_followup_migration_stops_without_mutating_orphaned_legacy_rows(monkeypa
         assert "customer_id" not in columns
         assert conn.exec_driver_sql(
             'SELECT follow_up_id, case_id FROM "FollowUp"'
-        ).all() == [("FU-ORPHAN", "CASE-MISSING")]
+        ).all() == [("FU-ORPHAN", "CASE-ORPHAN")]
     engine.dispose()
