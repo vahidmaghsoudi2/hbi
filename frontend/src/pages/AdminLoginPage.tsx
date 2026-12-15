@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 const API_BASE = import.meta.env?.VITE_API_BASE ?? "/api/v1";
@@ -9,6 +9,7 @@ export default function AdminLoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState("در حال ورود مستقیم محلی...");
 
   function persistSession(accessToken: string, refreshToken?: string) {
     sessionStorage.setItem("hbi_admin_access_token", accessToken);
@@ -18,10 +19,10 @@ export default function AdminLoginPage() {
     sessionStorage.setItem("hbi_operator_access_token", accessToken);
   }
 
-  /** Single-operator local entry — no username/password. Backend disables this in production. */
   async function enterLocalWithoutPassword() {
     setBusy(true);
     setError("");
+    setStatus("در حال دریافت نشست محلی...");
     try {
       const response = await fetch(`${API_BASE}/auth/pilot-operator-token`, {
         method: "POST",
@@ -30,19 +31,33 @@ export default function AdminLoginPage() {
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        throw new Error(
-          data?.detail ||
-            "ورود مستقیم محلی در دسترس نیست. Backend را بررسی کنید یا با نام کاربری وارد شوید.",
-        );
+        const detail = typeof data?.detail === "string" ? data.detail : JSON.stringify(data?.detail || data);
+        throw new Error(detail || "ورود مستقیم محلی ناموفق بود.");
+      }
+      if (!data.access_token) {
+        throw new Error("پاسخ سرور توکن نداشت.");
       }
       persistSession(data.access_token, data.refresh_token);
+      setStatus("ورود موفق — انتقال به Homepage...");
       navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "ورود مستقیم ناموفق بود.");
+      setStatus("ورود خودکار انجام نشد. می‌توانید دوباره تلاش کنید.");
     } finally {
       setBusy(false);
     }
   }
+
+  // Single-operator local: enter automatically; no username/password required.
+  useEffect(() => {
+    const existing = sessionStorage.getItem("hbi_admin_access_token");
+    if (existing) {
+      navigate("/");
+      return;
+    }
+    void enterLocalWithoutPassword();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -68,11 +83,12 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <main style={{ maxWidth: 420, margin: "60px auto", padding: 24 }}>
+    <main style={{ maxWidth: 480, margin: "60px auto", padding: 24 }}>
       <h1>ورود به Homepage</h1>
       <p style={{ lineHeight: 1.6 }}>
-        این سیستم برای اپراتور واحد پیکربندی شده است. در محیط محلی می‌توانید بدون نام کاربری و رمز وارد شوید.
+        محیط تک‌اپراتوری: ورود مستقیم محلی بدون نام کاربری و رمز.
       </p>
+      <p style={{ fontWeight: 600 }}>{status}</p>
 
       <button
         type="button"
@@ -81,17 +97,18 @@ export default function AdminLoginPage() {
         style={{
           width: "100%",
           padding: "12px 16px",
+          marginTop: 12,
           marginBottom: 20,
           fontWeight: 600,
           cursor: busy ? "wait" : "pointer",
         }}
       >
-        {busy ? "در حال ورود..." : "ورود مستقیم محلی (بدون رمز)"}
+        {busy ? "در حال ورود..." : "تلاش دوباره — ورود مستقیم محلی"}
       </button>
 
       <details>
         <summary style={{ cursor: "pointer", marginBottom: 12 }}>ورود با نام کاربری و رمز (اختیاری)</summary>
-        <form onSubmit={submit}>
+        <form onSubmit={submit} noValidate>
           <label style={{ display: "block", marginBottom: 12 }}>
             نام کاربری
             <input
