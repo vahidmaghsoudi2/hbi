@@ -144,7 +144,7 @@ class OperatorCustomerCreateRequest(BaseModel):
 
 
 class OperatorFollowUpRequest(BaseModel):
-    case_id: str
+    case_id: Optional[str] = None
     scheduled_at: datetime
     recommendation_id: Optional[str] = None
     feedback_id: Optional[str] = None
@@ -316,10 +316,23 @@ async def get_operator_customer_profile(
                 "created_at": item.created_at.isoformat() if item.created_at else None,
             } for item in followups],
         })
+    standalone_followups = [
+        {
+            "follow_up_id": item.follow_up_id,
+            "customer_id": item.customer_id,
+            "case_id": None,
+            "scheduled_at": item.scheduled_at.isoformat() if item.scheduled_at else None,
+            "status": item.status,
+            "created_at": item.created_at.isoformat() if item.created_at else None,
+        }
+        for item in follow_up_service.list_by_customer(target_customer_id)
+        if item.case_id is None
+    ]
     return {
         "customer": _customer_public(customer),
         "profile": _operator_profile_document(customer.observations),
         "cases": case_history,
+        "customer_followups": standalone_followups,
     }
 
 
@@ -335,11 +348,13 @@ async def create_operator_customer_follow_up(
     customer = db.get(Customer, target_customer_id)
     if customer is None:
         raise HTTPException(status_code=404, detail="Customer not found")
-    case = db.get(Case, data.case_id)
-    if case is None or case.customer_id != target_customer_id:
-        raise HTTPException(status_code=404, detail="جلسه مشاوره متعلق به این مشتری پیدا نشد.")
+    if data.case_id:
+        case = db.get(Case, data.case_id)
+        if case is None or case.customer_id != target_customer_id:
+            raise HTTPException(status_code=404, detail="جلسه مشاوره متعلق به این مشتری پیدا نشد.")
     try:
         item = FollowUpService(db).create(
+            customer_id=target_customer_id,
             case_id=data.case_id,
             recommendation_id=data.recommendation_id,
             feedback_id=data.feedback_id,
@@ -358,6 +373,7 @@ async def create_operator_customer_follow_up(
         return {
             "follow_up_id": item.follow_up_id,
             "case_id": item.case_id,
+            "customer_id": item.customer_id,
             "scheduled_at": item.scheduled_at.isoformat(),
             "status": item.status,
         }
