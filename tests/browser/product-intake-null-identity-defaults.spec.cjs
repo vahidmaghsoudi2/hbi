@@ -285,7 +285,7 @@ test("newly created SKIN drafts unlock source-attributed evidence and require on
     });
   });
   page.on("request", (request) => {
-    if (request.method() === "POST" && request.url().includes("/evidence/")) {
+    if (request.method() === "POST" && request.url().includes("/research-draft")) {
       try { evidencePosts.push(request.postDataJSON()); } catch { /* no JSON body */ }
     }
   });
@@ -298,7 +298,7 @@ test("newly created SKIN drafts unlock source-attributed evidence and require on
   const skin = page.locator("fieldset").filter({ hasText: "قالب ثابت محصول پوست" });
   const sourceType = skin.locator("select").nth(1);
   const claimType = skin.locator("select").nth(2);
-  const sourceReference = skin.locator("label").filter({ hasText: "نشانی/مرجع دقیق منبع" })
+  const sourceReference = skin.locator("label").filter({ hasText: "نشانی یا مرجع دقیق منبع" })
     .locator("xpath=following-sibling::input");
   const useCases = skin.locator("label").filter({ hasText: "کاربردهای پوستی اعلام‌شده سازنده" })
     .locator("xpath=following-sibling::textarea");
