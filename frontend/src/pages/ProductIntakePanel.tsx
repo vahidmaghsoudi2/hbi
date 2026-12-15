@@ -369,6 +369,10 @@ export default function ProductIntakePanel({
   const [researchProductId, setResearchProductId] = useState<string | null>(null);
   const [researchRows, setResearchRows] = useState<EvidenceDTO[]>([]);
   const [researchClaim, setResearchClaim] = useState("");
+  const [skinSourceType, setSkinSourceType] = useState("");
+  const [skinSourceReference, setSkinSourceReference] = useState("");
+  const [skinClaimType, setSkinClaimType] = useState("UNKNOWN");
+  const [skinNotes, setSkinNotes] = useState("");
   const [researchSourceType, setResearchSourceType] = useState("");
   const [researchSourceReference, setResearchSourceReference] = useState("");
   const [researchClaimType, setResearchClaimType] = useState("UNKNOWN");
@@ -406,7 +410,7 @@ export default function ProductIntakePanel({
       setErr("ابتدا محصول را به‌صورت Draft ذخیره کنید و لاین SKIN را انتخاب کرده باشید.");
       return;
     }
-    if (!researchSourceType.trim() || !researchSourceReference.trim()) {
+    if (!skinSourceType.trim() || !skinSourceReference.trim()) {
       setErr("نوع منبع و نشانی/مرجع دقیق منبع برای ثبت باکس‌های پژوهش الزامی است.");
       return;
     }
@@ -415,7 +419,7 @@ export default function ProductIntakePanel({
       field: item.field,
       label: item.label,
       value: (skinBoxValues[item.key] || "").trim(),
-      claimType: researchClaimType || "UNKNOWN",
+      claimType: skinClaimType || "UNKNOWN",
       boxKind: "shared",
     }));
     const templateFields = (SKIN_TEMPLATES.find(([value]) => value === skinTemplate)?.[2] ?? [])
@@ -426,7 +430,7 @@ export default function ProductIntakePanel({
           field,
           label,
           value: (skinBoxValues[`template:${skinTemplate}:${label}`] || "").trim(),
-          claimType: researchClaimType || "UNKNOWN",
+          claimType: skinClaimType || "UNKNOWN",
           boxKind: "template",
         };
       });
@@ -435,7 +439,7 @@ export default function ProductIntakePanel({
         field: skinProductEvidenceField(researchProductId || "", label),
         label,
         value: (skinBoxValues[`product:${researchProductId}:${label}`] || "").trim(),
-        claimType: researchClaimType || "UNKNOWN",
+        claimType: skinClaimType || "UNKNOWN",
         boxKind: "product-specific",
       };
     });
@@ -446,7 +450,7 @@ export default function ProductIntakePanel({
             field: "claimed_benefits",
             label: "ادعای آبرسانی یا حفظ رطوبت",
             value: (skinBoxValues[`template:${skinTemplate}:ادعای آبرسانی یا حفظ رطوبت (متن + منبع)`] || skinBoxValues.claimed_benefits || "").trim(),
-            claimType: researchClaimType || "UNKNOWN",
+            claimType: skinClaimType || "UNKNOWN",
             boxKind: "template",
           }]
         : []),
@@ -479,10 +483,10 @@ export default function ProductIntakePanel({
         fields.map((item) => ({
           claim: item.field && item.field !== "other_attributes" ? item.value : `${item.label}: ${item.value}`,
           field: item.field,
-          source_type: researchSourceType.trim(),
-          source_reference: researchSourceReference.trim(),
+          source_type: skinSourceType.trim(),
+          source_reference: skinSourceReference.trim(),
           claim_type: item.claimType,
-          notes: `Skin intake box kind=${item.boxKind}; label=${item.label}; template=${skinTemplate || "not-selected"}${researchNotes.trim() ? `; ${researchNotes.trim()}` : ""}`,
+          notes: `Skin intake box kind=${item.boxKind}; label=${item.label}; template=${skinTemplate || "not-selected"}${skinNotes.trim() ? `; ${skinNotes.trim()}` : ""}`,
         })),
         activeToken,
       );
@@ -1026,7 +1030,7 @@ export default function ProductIntakePanel({
           <div className="pro-grid-2" style={{ marginTop: "0.75rem" }}>
             <div>
               <label className="pro-label">نوع منبع *</label>
-              <select className="pro-input" value={researchSourceType} onChange={(e) => setResearchSourceType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
+              <select className="pro-input" value={skinSourceType} onChange={(e) => setSkinSourceType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
                 <option value="">— انتخاب نوع منبع —</option>
                 <option value="MANUFACTURER">تولیدکننده</option>
                 <option value="REGULATORY">مرجع مقرراتی</option>
@@ -1038,7 +1042,7 @@ export default function ProductIntakePanel({
             </div>
             <div>
               <label className="pro-label">نوع ادعا</label>
-              <select className="pro-input" value={researchClaimType} onChange={(e) => setResearchClaimType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
+              <select className="pro-input" value={skinClaimType} onChange={(e) => setSkinClaimType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
                 <option value="UNKNOWN">نامشخص</option>
                 <option value="MANUFACTURER_CLAIM">ادعای تولیدکننده</option>
                 <option value="EVIDENCE">شاهد</option>
@@ -1049,11 +1053,11 @@ export default function ProductIntakePanel({
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">نشانی یا مرجع دقیق منبع *</label>
-              <input className="pro-input" value={researchSourceReference} onChange={(e) => setResearchSourceReference(e.target.value)} placeholder="URL، شناسه مقاله یا مرجع دقیق" disabled={!canSaveSkinEvidenceDraft} />
+              <input className="pro-input" value={skinSourceReference} onChange={(e) => setSkinSourceReference(e.target.value)} placeholder="URL، شناسه مقاله یا مرجع دقیق" disabled={!canSaveSkinEvidenceDraft} />
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">یادداشت / محدودیت‌ها</label>
-              <textarea className="pro-input" rows={2} value={researchNotes} onChange={(e) => setResearchNotes(e.target.value)} placeholder="اختیاری" disabled={!canSaveSkinEvidenceDraft} />
+              <textarea className="pro-input" rows={2} value={skinNotes} onChange={(e) => setSkinNotes(e.target.value)} placeholder="اختیاری" disabled={!canSaveSkinEvidenceDraft} />
             </div>
           </div>
 
