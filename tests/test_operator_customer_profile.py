@@ -319,6 +319,40 @@ def test_operator_can_schedule_and_read_customer_follow_up(client, db_session):
     assert profile.json()["cases"][0]["followups"][0]["follow_up_id"] == created.json()["follow_up_id"]
 
 
+def test_operator_can_create_customer_follow_up_before_first_case(client, db_session):
+    customer = _customer(db_session)
+    operator = _operator(db_session)
+    scheduled_at = (datetime.now(timezone.utc) + timedelta(days=7)).isoformat()
+
+    created = client.post(
+        f"/api/v1/customers/operator/{customer.customer_id}/follow-ups",
+        headers=_headers(operator),
+        json={"scheduled_at": scheduled_at},
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["customer_id"] == customer.customer_id
+    assert body["case_id"] is None
+    assert body["status"] == "SCHEDULED"
+
+    profile = client.get(
+        f"/api/v1/customers/operator/{customer.customer_id}/profile",
+        headers=_headers(operator),
+    )
+    assert profile.status_code == 200
+    assert profile.json()["customer_followups"] == [
+        {
+            "follow_up_id": body["follow_up_id"],
+            "customer_id": customer.customer_id,
+            "case_id": None,
+            "scheduled_at": body["scheduled_at"],
+            "status": "SCHEDULED",
+            "created_at": profile.json()["customer_followups"][0]["created_at"],
+        }
+    ]
+    assert profile.json()["cases"] == []
+
+
 def test_operator_lookup_supports_exact_customer_id_for_guest_recovery(client, db_session):
     customer = _customer(
         db_session,
