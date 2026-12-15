@@ -645,7 +645,7 @@ def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(cli
         assert "operator_notes" not in historical
         trace = historical["_profile_fact_context"]
         assert any(
-            item["profile_fact_id"] == "PF-VS002-LEGACY-FLAG"
+            item.get("profile_fact_id") == "PF-VS002-LEGACY-FLAG"
             and item["reason"] == "stored_profile_fact_requires_current_customer_confirmation"
             for item in trace["historical"]
         )
