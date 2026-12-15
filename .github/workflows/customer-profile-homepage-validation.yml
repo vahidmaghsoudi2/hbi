@@ -39,6 +39,9 @@ jobs:
           npm install --no-audit --no-fund --include=optional
           ROLLUP_VERSION="$(node -p "require('rollup/package.json').version")"
           npm install --no-save --no-audit --no-fund "@rollup/rollup-linux-x64-gnu@${ROLLUP_VERSION}"
+          # The hosted runner optional Microsoft apt feed can intermittently return 403.
+          # Remove only that third-party feed so Ubuntu packages remain available to Playwright.
+          sudo find /etc/apt/sources.list.d -type f -exec grep -Il "packages.microsoft.com" {} \; -delete
           npx playwright install --with-deps chromium
       - name: Prepare disposable SQLite fixture
         run: |
