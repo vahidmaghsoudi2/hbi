@@ -612,7 +612,7 @@ def test_current_consultation_trace_does_not_claim_profile_fact_usage(client):
     assert response.json() == []
 
 
-def test_profile_fact_read_uses_active_customer_facts(client):
+def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(client):
     from app.models.case import Case
     from app.models.customer import Customer
     from app.models.profile_fact import ProfileFact
@@ -622,6 +622,9 @@ def test_profile_fact_read_uses_active_customer_facts(client):
     db = _runtime_session()
     try:
         customer = db.get(Customer, "CUST-CVS-1")
+        customer.skin_profile = "چرب"
+        customer.age_range = "۲۵ تا ۳۴"
+        customer.operator_notes = "یادداشت آزاد اپراتور؛ واقعیت فعلی مشتری نیست."
         db.add(ProfileFact(
             profile_fact_id="PF-VS002-LEGACY-FLAG",
             customer_id=customer.customer_id,
@@ -633,9 +636,41 @@ def test_profile_fact_read_uses_active_customer_facts(client):
         ))
         db.commit()
         case = db.get(Case, case_id)
-        profile = ProfileFactContextService(db).build(case, {})
-        assert profile["concerns"] == "ضدآفتاب"
-        assert profile["_profile_fact_context"]["excluded"] == []
+        service = ProfileFactContextService(db)
+
+        historical = service.build(case, {})
+        assert "concerns" not in historical
+        assert "skin_profile" not in historical
+        assert "age_range" not in historical
+        assert "operator_notes" not in historical
+        trace = historical["_profile_fact_context"]
+        assert any(
+            item["profile_fact_id"] == "PF-VS002-LEGACY-FLAG"
+            and item["reason"] == "stored_profile_fact_requires_current_customer_confirmation"
+            for item in trace["historical"]
+        )
+        assert any(
+            item["attribute_key"] == "skin_profile"
+            and item["source"] == "CUSTOMER_LEGACY"
+            for item in trace["historical"]
+        )
+        note_exclusions = [
+            item for item in trace["excluded"]
+            if item["attribute_key"] == "operator_notes"
+        ]
+        assert note_exclusions
+        assert "یادداشت آزاد اپراتور" not in str(trace)
+
+        confirmed = service.build(case, {
+            "concerns": "آکنه",
+            "skin_profile": "خشک",
+            "operator_notes": "این متن نباید وارد context شود.",
+        })
+        assert confirmed["concerns"] == "آکنه"
+        assert confirmed["skin_profile"] == "خشک"
+        assert "operator_notes" not in confirmed
+        assert confirmed["_profile_fact_context"]["sources"]["concerns"]["source"] == "CURRENT_CONSULTATION"
+        assert confirmed["_profile_fact_context"]["sources"]["skin_profile"]["source"] == "CURRENT_CONSULTATION"
     finally:
         db.close()
 
