@@ -20,12 +20,12 @@ test("Homepage customer profile: create, save, retrieve, edit, and restore versi
   const skinType = page.locator("fieldset.pro-fieldset").filter({ hasText: "۱) مشخصات پایه پوست" }).locator("select").first();
   await skinType.selectOption({ label: "مختلط" });
   await page.getByRole("button", { name: "ذخیره / تکمیل پرونده" }).click();
-  await expect(page.getByText("پرونده با موفقیت ذخیره شد. نسخه قبلی در تاریخچه باقی ماند.")).toBeVisible();
+  await expect(page.getByText("پرونده با موفقیت ذخیره شد و نمای جاری با نسخه ثبت‌شده همگام شد.")).toBeVisible();
   await expect(page.getByText(/نسخه‌های پرونده: 1/)).toBeVisible();
 
   await skinType.selectOption({ label: "چرب" });
   await page.getByRole("button", { name: "ذخیره / تکمیل پرونده" }).click();
-  await expect(page.getByText("پرونده با موفقیت ذخیره شد. نسخه قبلی در تاریخچه باقی ماند.")).toBeVisible();
+  await expect(page.getByText("پرونده با موفقیت ذخیره شد و نمای جاری با نسخه ثبت‌شده همگام شد.")).toBeVisible();
   await expect(page.getByText(/نسخه‌های پرونده: 2/)).toBeVisible();
 
   await page.reload();
