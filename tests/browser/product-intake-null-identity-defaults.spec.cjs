@@ -247,3 +247,106 @@ test("editing a legacy product with null identity preserves null and does not in
     size_unit: null,
   });
 });
+
+
+test("newly created SKIN drafts unlock source-attributed evidence and require one independently sourced claim per save", async ({ page }) => {
+  let createPayload = null;
+  const evidencePosts = [];
+
+  await openNewIntake(page);
+  await page.getByRole("button", { name: "شروع ورود محصول" }).click();
+  await fieldInput(page, "برند").fill("Fixture Brand");
+  await fieldInput(page, "نام محصول").fill("Fixture SKIN Evidence Intake");
+  await page.locator("#product-line-select").selectOption("SKIN");
+
+  await page.route("**/api/v1/products/duplicate-check/", async (route) => route.fulfill({
+    status: 200,
+    contentType: "application/json",
+    body: JSON.stringify({
+      result: "NEW",
+      check_id: "DUP-SKIN-EVIDENCE-FIXTURE-001",
+      reason: "isolated evidence intake fixture",
+      candidates: [],
+    }),
+  }));
+  await page.route("**/api/v1/products/", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    createPayload = route.request().postDataJSON();
+    return route.fulfill({
+      status: 201,
+      contentType: "application/json",
+      body: JSON.stringify({
+        product_id: "HBI-PROD-SKIN-EVIDENCE-FIXTURE",
+        ...createPayload,
+        identity_status: "NEEDS_REVIEW",
+        qa_verdict: "PENDING",
+        status: "DRAFT",
+      }),
+    });
+  });
+  page.on("request", (request) => {
+    if (request.method() === "POST" && request.url().includes("/evidence/")) {
+      try { evidencePosts.push(request.postDataJSON()); } catch { /* no JSON body */ }
+    }
+  });
+
+  await page.getByRole("button", { name: "بررسی تکراری بودن" }).click();
+  await page.getByRole("button", { name: "ثبت محصول به‌صورت Draft" }).click();
+  await expect(page.getByRole("status")).toContainText("ثبت اولیه انجام شد");
+  expect(createPayload.product_line).toBe("SKIN");
+
+  const skin = page.locator("fieldset").filter({ hasText: "قالب ثابت محصول پوست" });
+  const sourceType = skin.locator("select").nth(1);
+  const claimType = skin.locator("select").nth(2);
+  const sourceReference = skin.locator("label").filter({ hasText: "نشانی/مرجع دقیق منبع" })
+    .locator("xpath=following-sibling::input");
+  const useCases = skin.locator("label").filter({ hasText: "کاربردهای پوستی اعلام‌شده سازنده" })
+    .locator("xpath=following-sibling::textarea");
+  const warnings = skin.locator("label").filter({ hasText: "موارد منع مصرف صریح طبق منبع" })
+    .locator("xpath=following-sibling::textarea");
+
+  await expect(useCases).toBeEnabled();
+  await expect(sourceType).toBeEnabled();
+  await sourceType.selectOption("MANUFACTURER");
+  await claimType.selectOption("MANUFACTURER_CLAIM");
+  await sourceReference.fill("https://manufacturer.example/product");
+  await useCases.fill("Manufacturer-stated use case");
+  await warnings.fill("A separate warning claim");
+
+  await skin.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
+  await expect(page.getByText(/در هر نوبت فقط یک باکس/)).toBeVisible();
+  expect(evidencePosts).toHaveLength(0);
+
+  await warnings.fill("");
+  await skin.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
+  await expect(page.getByRole("status")).toContainText("پیش‌نویس ادعا ثبت شد");
+  expect(evidencePosts).toHaveLength(1);
+  const firstBatch = evidencePosts[0].assertions || evidencePosts[0];
+  expect(firstBatch).toHaveLength(1);
+  expect(firstBatch[0]).toMatchObject({
+    source_type: "MANUFACTURER",
+    source_reference: "https://manufacturer.example/product",
+    claim_type: "MANUFACTURER_CLAIM",
+    field: "known_use_cases",
+  });
+
+  await expect(sourceReference).toHaveValue("");
+  await expect(sourceType).toHaveValue("");
+  await expect(claimType).toHaveValue("UNKNOWN");
+
+  await warnings.fill("Peer-reviewed safety caution");
+  await sourceType.selectOption("PEER_REVIEWED");
+  await claimType.selectOption("EVIDENCE");
+  await sourceReference.fill("https://doi.org/10.0000/fixture");
+  await skin.getByRole("button", { name: "ثبت باکس‌های مجاز به‌صورت پیش‌نویس" }).click();
+  await expect(page.getByRole("status")).toContainText("پیش‌نویس ادعا ثبت شد");
+  expect(evidencePosts).toHaveLength(2);
+  const secondBatch = evidencePosts[1].assertions || evidencePosts[1];
+  expect(secondBatch).toHaveLength(1);
+  expect(secondBatch[0]).toMatchObject({
+    source_type: "PEER_REVIEWED",
+    source_reference: "https://doi.org/10.0000/fixture",
+    claim_type: "EVIDENCE",
+    field: "contraindications",
+  });
+});
