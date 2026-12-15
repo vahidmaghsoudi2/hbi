@@ -491,10 +491,10 @@ export default function ProductIntakePanel({
         activeToken,
       );
       setSkinBoxValues({});
-      setResearchNotes("");
-      setResearchSourceType("");
-      setResearchSourceReference("");
-      setResearchClaimType("UNKNOWN");
+      setSkinNotes("");
+      setSkinSourceType("");
+      setSkinSourceReference("");
+      setSkinClaimType("UNKNOWN");
       setMsg("پیش‌نویس ادعا ثبت شد؛ منبع و نوع ادعای بعدی را جداگانه وارد کنید. QA=PENDING باقی می‌ماند.");
       await loadResearch(researchProductId);
     } catch (e) {
