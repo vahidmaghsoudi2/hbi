@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
@@ -44,6 +45,35 @@ class ProfileFactContextService:
             entry["provenance"] = provenance
         return entry
 
+    @classmethod
+    def _sanitize_historical_profile(cls, value: Any) -> Any:
+        """Keep structured historical profile fields; drop free-text note channels."""
+        excluded_keys = {
+            "notes", "note", "operator_notes", "operator_note", "internal_notes",
+            "staff_notes", "customer_notes", "operator_observation",
+            "customer_description", "description", "free_text",
+            "legacy_observations", "reason", "comment", "comments",
+        }
+        if isinstance(value, dict):
+            result = {}
+            for key, item in value.items():
+                normalized_key = str(key).strip().lower()
+                if normalized_key in excluded_keys or normalized_key.endswith("_notes"):
+                    continue
+                sanitized = cls._sanitize_historical_profile(item)
+                if sanitized not in ({}, [], None, ""):
+                    result[str(key)] = sanitized
+            return result
+        if isinstance(value, list):
+            return [
+                sanitized
+                for item in value
+                if (sanitized := cls._sanitize_historical_profile(item)) not in ({}, [], None, "")
+            ]
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
     def build(self, case: Case, current_input: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """Build consultation context using only values explicitly confirmed for this visit.
 
@@ -64,7 +94,23 @@ class ProfileFactContextService:
             "conflicts": [],
             "unknowns": [],
             "historical": [],
+            "historical_profile_snapshot": {},
         }
+
+        raw_profile = getattr(customer, "observations", None)
+        if raw_profile:
+            try:
+                stored_document = json.loads(raw_profile)
+            except (TypeError, ValueError):
+                stored_document = None
+            if (
+                isinstance(stored_document, dict)
+                and stored_document.get("schema_version") == 1
+                and isinstance(stored_document.get("current"), dict)
+            ):
+                trace["historical_profile_snapshot"] = self._sanitize_historical_profile(
+                    stored_document["current"]
+                )
 
         legacy = {
             "skin_profile": getattr(customer, "skin_profile", None),
