@@ -551,7 +551,9 @@ def _ensure_followup_customer_link():
                 'FROM "Case" AS c WHERE f.case_id = c.case_id AND f.customer_id IS NULL'
             ))
             missing = conn.execute(text(
-                'SELECT follow_up_id FROM "FollowUp" WHERE customer_id IS NULL LIMIT 10'
+                'SELECT f.follow_up_id FROM "FollowUp" AS f '
+                'LEFT JOIN "Customer" AS c ON c.customer_id = f.customer_id '
+                'WHERE c.customer_id IS NULL LIMIT 10'
             )).scalars().all()
             if missing:
                 raise RuntimeError(
@@ -627,13 +629,16 @@ def _ensure_followup_customer_link():
             unresolved = conn.exec_driver_sql(
                 'SELECT f.follow_up_id FROM "FollowUp" AS f '
                 'LEFT JOIN "Case" AS c ON c.case_id = f.case_id '
-                'WHERE COALESCE(f.customer_id, c.customer_id) IS NULL LIMIT 10'
+                'LEFT JOIN "Customer" AS customer_row '
+                'ON customer_row.customer_id = COALESCE(f.customer_id, c.customer_id) '
+                'WHERE customer_row.customer_id IS NULL LIMIT 10'
             ).scalars().all()
         else:
             unresolved = conn.exec_driver_sql(
                 'SELECT f.follow_up_id FROM "FollowUp" AS f '
                 'LEFT JOIN "Case" AS c ON c.case_id = f.case_id '
-                'WHERE c.customer_id IS NULL LIMIT 10'
+                'LEFT JOIN "Customer" AS customer_row ON customer_row.customer_id = c.customer_id '
+                'WHERE customer_row.customer_id IS NULL LIMIT 10'
             ).scalars().all()
         if unresolved:
             raise RuntimeError(
