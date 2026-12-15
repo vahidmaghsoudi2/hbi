@@ -568,10 +568,13 @@ def _ensure_followup_customer_link():
                 conn.execute(text(
                     'ALTER TABLE "FollowUp" ALTER COLUMN case_id DROP NOT NULL'
                 ))
-            foreign_keys = {
-                item.get("name") for item in inspector.get_foreign_keys("FollowUp")
-            }
-            if "fk_followup_customer_id" not in foreign_keys:
+            foreign_keys = inspector.get_foreign_keys("FollowUp")
+            has_customer_fk = any(
+                item.get("referred_table") == "Customer"
+                and item.get("constrained_columns") == ["customer_id"]
+                for item in foreign_keys
+            )
+            if not has_customer_fk:
                 conn.execute(text(
                     'ALTER TABLE "FollowUp" ADD CONSTRAINT fk_followup_customer_id '
                     'FOREIGN KEY (customer_id) REFERENCES "Customer"(customer_id) ON DELETE RESTRICT'
