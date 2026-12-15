@@ -629,6 +629,8 @@ def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(cli
         customer.observations = json.dumps({
             "schema_version": 1,
             "current": {
+                "basic_identity": {"age_range": "۲۵ تا ۳۴"},
+                "medical_history": {"pregnancy": "yes"},
                 "skin_baseline": {"skin_type": "خشک", "sensitivity": "زیاد"},
                 "skin_concerns": [{
                     "problem_id": "P17",
@@ -665,8 +667,10 @@ def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(cli
         assert historical_snapshot["skin_concerns"][0]["problem_id"] == "P17"
         assert "customer_description" not in historical_snapshot["skin_concerns"][0]
         assert "operator_observation" not in historical_snapshot["skin_concerns"][0]
-        assert "notes" not in historical_snapshot.get("photos_documents", {})
-        assert "next_visit_note" not in historical_snapshot["consultations_followups"]
+        assert "basic_identity" not in historical_snapshot
+        assert "medical_history" not in historical_snapshot
+        assert "photos_documents" not in historical_snapshot
+        assert "consultations_followups" not in historical_snapshot
         assert "skin_baseline" not in historical
         assert any(
             item.get("profile_fact_id") == "PF-VS002-LEGACY-FLAG"
