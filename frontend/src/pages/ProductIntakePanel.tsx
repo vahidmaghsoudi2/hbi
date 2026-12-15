@@ -525,7 +525,10 @@ export default function ProductIntakePanel({
       }], activeToken);
       setResearchClaim("");
       setResearchNotes("");
-      setMsg("پیش‌نویس پژوهش ثبت شد؛ وضعیت شاهد PENDING/UNKNOWN است و تا بررسی صریح، تأییدشده محسوب نمی‌شود.");
+      setResearchSourceType("");
+      setResearchSourceReference("");
+      setResearchClaimType("UNKNOWN");
+      setMsg("پیش‌نویس پژوهش ثبت شد؛ منبع و نوع ادعای بعدی را جداگانه وارد کنید. وضعیت شاهد PENDING/UNKNOWN است.");
       await loadResearch(researchProductId);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
