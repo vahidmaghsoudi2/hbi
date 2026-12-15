@@ -18,6 +18,8 @@ from app.interface.errors import NotFoundError, BusinessRuleError
 engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
+    if not isinstance(dbapi_connection, sqlite3.Connection):
+        return
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
