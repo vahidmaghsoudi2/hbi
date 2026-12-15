@@ -93,9 +93,9 @@ test("selected existing skin product receives source-bound box drafts without cr
   const skinGoals = page.locator("label.pro-label").filter({ hasText: "کاربردهای پوستی اعلام‌شده سازنده" }).locator("..").locator("textarea");
   const salicylic = page.locator("label.pro-label").filter({ hasText: "سالیسیلیک اسید و غلظتِ اعلام‌شده در همین نسخه" }).locator("..").locator("textarea");
   const otherFeatures = page.locator("label.pro-label").filter({ hasText: "سایر ویژگی‌ها (برای هر محصول" }).locator("..").locator("textarea");
-  const sourceType = page.locator("label.pro-label").filter({ hasText: "نوع منبع" }).locator("..").locator("select");
-  const claimType = page.locator("label.pro-label").filter({ hasText: "نوع ادعا" }).locator("..").locator("select");
-  const sourceReference = page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input");
+  const sourceType = page.locator("label.pro-label").filter({ hasText: "نوع منبع" }).locator("..").locator("select").first();
+  const claimType = page.locator("label.pro-label").filter({ hasText: "نوع ادعا" }).locator("..").locator("select").first();
+  const sourceReference = page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").first();
 
   await expect(skinGoals).toBeEnabled();
   await expect(salicylic).toBeEnabled();
@@ -239,9 +239,9 @@ test("Anua soothing claim maps to manufacturer claims, not ingredients", async (
 
   const ingredients = page.locator("label.pro-label").filter({ hasText: "ترکیبات پشتیبانِ اعلام‌شده طبق منبع" }).locator("..").locator("textarea");
   const soothingClaim = page.locator("label.pro-label").filter({ hasText: "ادعای تسکینِ اعلام‌شده طبق منبع" }).locator("..").locator("textarea");
-  const sourceType = page.locator("label.pro-label").filter({ hasText: "نوع منبع" }).locator("..").locator("select");
-  const claimType = page.locator("label.pro-label").filter({ hasText: "نوع ادعا" }).locator("..").locator("select");
-  const sourceReference = page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input");
+  const sourceType = page.locator("label.pro-label").filter({ hasText: "نوع منبع" }).locator("..").locator("select").first();
+  const claimType = page.locator("label.pro-label").filter({ hasText: "نوع ادعا" }).locator("..").locator("select").first();
+  const sourceReference = page.locator("label.pro-label").filter({ hasText: "نشانی یا مرجع دقیق منبع" }).locator("..").locator("input").first();
   const reference = "https://anua.com/products/azelaic-acid-10-hyaluron-redness-soothing-serum";
 
   // Ingredients assertion is saved independently.
