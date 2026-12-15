@@ -341,6 +341,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const [legacyNotes, setLegacyNotes] = useState<string[]>([]);
   const [history, setHistory] = useState<Array<Record<string, any>>>([]);
   const [cases, setCases] = useState<OperatorCustomerCaseDTO[]>([]);
+  const [customerFollowups, setCustomerFollowups] = useState<Array<{ follow_up_id: string; customer_id: string; case_id: null; scheduled_at?: string | null; status: string; created_at?: string | null }>>([]);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -359,10 +360,13 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   const customerRequestId = useRef(0);
 
   const lastVisit = useMemo(() => cases[0] ?? null, [cases]);
-  const scheduledFollowUps = useMemo(() => cases.flatMap((item) =>
-    (item.followups ?? []).map((followup) => ({ ...followup, case_id: item.case_id }))
-  ).filter((item) => item.status === "SCHEDULED" && item.scheduled_at)
-    .sort((a, b) => new Date(String(a.scheduled_at)).getTime() - new Date(String(b.scheduled_at)).getTime()), [cases]);
+  const scheduledFollowUps = useMemo(() => [
+    ...cases.flatMap((item) =>
+      (item.followups ?? []).map((followup) => ({ ...followup, case_id: item.case_id }))
+    ),
+    ...customerFollowups,
+  ].filter((item) => item.status === "SCHEDULED" && item.scheduled_at)
+    .sort((a, b) => new Date(String(a.scheduled_at)).getTime() - new Date(String(b.scheduled_at)).getTime()), [cases, customerFollowups]);
   const nextFollowUp = useMemo(() => scheduledFollowUps.find((item) => new Date(String(item.scheduled_at)).getTime() >= Date.now()) ?? null, [scheduledFollowUps]);
   const followupPlan = (profile.consultations_followups ?? {}) as JsonRecord;
   const displayedNextFollowUp = nextFollowUp?.scheduled_at ?? followupPlan.next_visit_at ?? null;
@@ -432,7 +436,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
       const governance = (defaults.data_governance ?? {}) as JsonRecord;
       defaults.data_governance = { ...governance, legacy_sections: legacy };
       setCustomer(result.customer); setProfile(defaults); setEntryMode("quick"); setLegacyNotes(legacy);
-      setHistory(result.profile.history ?? []); setCases(result.cases ?? []);
+      setHistory(result.profile.history ?? []); setCases(result.cases ?? []); setCustomerFollowups(result.customer_followups ?? []);
       setFollowCaseId(result.cases?.[0]?.case_id ?? "");
       setMatches([]); setDuplicateMobileConflict(false); setShowCreate(false);
       setMessage("پرونده مشتری از پایگاه داده بازیابی شد. بخش‌های ناقص را می‌توانی در همین مراجعه تکمیل کنی.");
@@ -443,7 +447,7 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
 
   async function search() {
     const requestId = ++customerRequestId.current;
-    setError(null); setMessage(null); setCustomer(null); setProfile(emptyProfile()); setHistory([]); setCases([]); setLegacyNotes([]); setMatches([]); setDuplicateMobileConflict(false);
+    setError(null); setMessage(null); setCustomer(null); setProfile(emptyProfile()); setHistory([]); setCases([]); setCustomerFollowups([]); setLegacyNotes([]); setMatches([]); setDuplicateMobileConflict(false);
     const mobile = digitsOnly(searchMobile), familyName = searchFamily.trim(), customerId = searchCustomerId.trim();
     if (!mobile && !familyName && !customerId) { setError("شماره موبایل، نام خانوادگی یا شناسه پرونده را وارد کن."); return; }
     if (mobile && (mobile.length !== 11 || !mobile.startsWith("09"))) {
@@ -533,18 +537,23 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
   }
 
   async function scheduleFollowUp() {
-    if (!customer || !followCaseId || !followDate) { setError("جلسه مشاوره و تاریخ پیگیری را مشخص کن."); return; }
+    if (!customer || !followDate) { setError("تاریخ پیگیری را مشخص کن."); return; }
     setBusy(true); setError(null);
     try {
       const token = await getOperatorToken();
       if (!token) throw new Error("نشست اپراتور در دسترس نیست.");
-      await createOperatorCustomerFollowUp(customer.customer_id, { case_id: followCaseId, scheduled_at: new Date(followDate).toISOString() }, token);
+      await createOperatorCustomerFollowUp(
+        customer.customer_id,
+        { ...(followCaseId ? { case_id: followCaseId } : {}), scheduled_at: new Date(followDate).toISOString() },
+        token
+      );
       const refreshed = await getOperatorCustomerProfile(customer.customer_id, token);
       setCases(refreshed.cases ?? []);
-      setFollowCaseId(refreshed.cases?.[0]?.case_id ?? followCaseId);
+      setCustomerFollowups(refreshed.customer_followups ?? []);
+      setFollowCaseId(refreshed.cases?.[0]?.case_id ?? "");
       setFollowDate("");
-      setMessage("تاریخ پیگیری در پرونده ثبت شد.");
-    } catch (err) { setError(err instanceof Error ? err.message : "ثبت تاریخ پیگیری انجام نشد."); }
+      setMessage("پیگیری در پرونده مشتری ثبت شد.");
+    } catch (err) { setError(err instanceof Error ? err.message : "ثبت پیگیری انجام نشد."); }
     finally { setBusy(false); }
   }
 
@@ -1432,23 +1441,32 @@ export default function CustomerProfileWorkspace({ getOperatorToken }: { getOper
                 ))}
               </div>
             ) : <p className="pro-muted">هنوز جلسه مشاوره‌ای به این پرونده متصل نشده است.</p>}
-            {cases.length ? (
-              <div className="pro-panel" style={{ marginTop: "1rem" }}>
-                <h3>ثبت تاریخ مراجعه / پیگیری بعدی</h3>
-                <div className="pro-grid-2">
-                  <Field label="جلسه مرتبط">
-                    <select className="pro-input" value={followCaseId} onChange={(e) => setFollowCaseId(e.target.value)}>
-                      <option value="">انتخاب جلسه</option>
-                      {cases.map((item) => <option key={item.case_id} value={item.case_id}>{formatDate(item.created_at)}</option>)}
-                    </select>
-                  </Field>
-                  <Field label="تاریخ و ساعت پیگیری">
-                    <input className="pro-input" type="datetime-local" value={followDate} onChange={(e) => setFollowDate(e.target.value)} />
-                  </Field>
-                </div>
-                <button type="button" className="pro-btn-secondary" disabled={busy} onClick={() => void scheduleFollowUp()}>ثبت پیگیری بعدی</button>
+            {customerFollowups.length ? (
+              <div className="pro-product-card">
+                <h3>پیگیری‌های مستقل از جلسه مشاوره</h3>
+                {customerFollowups.map((item) => (
+                  <p key={item.follow_up_id}>
+                    پیگیری مشتری: {formatDate(item.scheduled_at)} · {item.status === "SCHEDULED" ? "برنامه‌ریزی‌شده" : item.status === "COMPLETED" ? "انجام‌شده" : "لغوشده"}
+                  </p>
+                ))}
               </div>
             ) : null}
+            <div className="pro-panel" style={{ marginTop: "1rem" }}>
+              <h3>ثبت پیگیری مشتری</h3>
+              <p className="pro-muted">می‌توان پیگیری را به یکی از جلسات قبلی متصل کرد یا پیش از اولین جلسه، مستقیماً به پرونده مشتری افزود.</p>
+              <div className="pro-grid-2">
+                <Field label="جلسه مرتبط (اختیاری)">
+                  <select className="pro-input" value={followCaseId} onChange={(e) => setFollowCaseId(e.target.value)}>
+                    <option value="">پیگیری مستقل از جلسه</option>
+                    {cases.map((item) => <option key={item.case_id} value={item.case_id}>{formatDate(item.created_at)}</option>)}
+                  </select>
+                </Field>
+                <Field label="تاریخ و ساعت پیگیری">
+                  <input className="pro-input" type="datetime-local" value={followDate} onChange={(e) => setFollowDate(e.target.value)} />
+                </Field>
+              </div>
+              <button type="button" className="pro-btn-secondary" disabled={busy} onClick={() => void scheduleFollowUp()}>ثبت پیگیری</button>
+            </div>
           </section>
 
           <div className="pro-actions">
