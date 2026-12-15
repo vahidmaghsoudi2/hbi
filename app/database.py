@@ -610,7 +610,16 @@ def _ensure_followup_customer_link():
         customer_is_required = "customer_id" in columns and int(columns["customer_id"][3]) == 1
         case_is_optional = "case_id" in columns and int(columns["case_id"][3]) == 0
         has_check = "ck_followup_case_or_customer" in ddl
-        if customer_is_required and case_is_optional and has_check:
+        foreign_keys = conn.exec_driver_sql('PRAGMA foreign_key_list("FollowUp")').fetchall()
+        has_customer_fk = any(row[2] == "Customer" and row[3] == "customer_id" for row in foreign_keys)
+        indexes = {
+            row[1] for row in conn.exec_driver_sql('PRAGMA index_list("FollowUp")').fetchall()
+        }
+        has_customer_index = "ix_FollowUp_customer_id" in indexes
+        if (
+            customer_is_required and case_is_optional and has_check
+            and has_customer_fk and has_customer_index
+        ):
             return
 
         staging_table = "FollowUp__customer_link_new"
@@ -711,6 +720,14 @@ def _ensure_followup_customer_link():
             conn.exec_driver_sql(
                 'CREATE INDEX IF NOT EXISTS "ix_FollowUp_customer_id" ON "FollowUp" ("customer_id")'
             )
+            # Validate the rebuilt table and every dependent FK before commit.
+            # Any violation rolls the complete rebuild back to the untouched source.
+            violations = conn.exec_driver_sql("PRAGMA foreign_key_check").fetchall()
+            if violations:
+                raise RuntimeError(
+                    "Foreign-key violations during FollowUp customer-link migration: "
+                    f"{violations[:5]}"
+                )
             conn.commit()
         except Exception:
             conn.rollback()
