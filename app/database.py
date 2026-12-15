@@ -582,6 +582,10 @@ def _ensure_followup_customer_link():
                     'ALTER TABLE "FollowUp" ADD CONSTRAINT ck_followup_case_or_customer '
                     'CHECK (case_id IS NOT NULL OR customer_id IS NOT NULL)'
                 ))
+            conn.execute(text(
+                'CREATE INDEX IF NOT EXISTS "ix_FollowUp_customer_id" '
+                'ON "FollowUp" (customer_id)'
+            ))
         return
 
     if engine.dialect.name != "sqlite":
