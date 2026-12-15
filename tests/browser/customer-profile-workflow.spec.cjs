@@ -23,6 +23,13 @@ test("Homepage customer profile: create, save, retrieve, edit, and restore versi
   await expect(page.getByText("پرونده با موفقیت ذخیره شد و نمای جاری با نسخه ثبت‌شده همگام شد.")).toBeVisible();
   await expect(page.getByText(/نسخه‌های پرونده: 1/)).toBeVisible();
 
+  // A customer-level follow-up must be creatable before the first Case exists.
+  await page.locator('input[type="datetime-local"]').fill("2027-01-15T10:00");
+  await page.getByRole("button", { name: "ثبت پیگیری" }).click();
+  await expect(page.getByText("پیگیری در پرونده مشتری ثبت شد.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "پیگیری‌های مستقل از جلسه مشاوره" })).toBeVisible();
+  await expect(page.getByText("هنوز جلسه مشاوره‌ای به این پرونده متصل نشده است.")).toBeVisible();
+
   await skinType.selectOption({ label: "چرب" });
   await page.getByRole("button", { name: "ذخیره / تکمیل پرونده" }).click();
   await expect(page.getByText("پرونده با موفقیت ذخیره شد و نمای جاری با نسخه ثبت‌شده همگام شد.")).toBeVisible();
@@ -37,6 +44,7 @@ test("Homepage customer profile: create, save, retrieve, edit, and restore versi
   await expect(page.getByRole("heading", { name: "آزمایش پروفایل" })).toBeVisible();
   await expect(page.locator("fieldset.pro-fieldset").filter({ hasText: "۱) مشخصات پایه پوست" }).locator("select").first()).toHaveValue("چرب");
   await expect(page.getByText(/نسخه‌های پرونده: 2/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "پیگیری‌های مستقل از جلسه مشاوره" })).toBeVisible();
   const history = page.locator("section.pro-panel").filter({ has: page.getByRole("heading", { name: "تاریخچه نسخه‌های پرونده" }) }).locator("details");
   await expect(history).toHaveCount(2);
   await history.nth(1).locator("summary").click();
