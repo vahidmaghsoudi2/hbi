@@ -109,11 +109,27 @@ class ProfileFactContextService:
                 and isinstance(stored_document.get("current"), dict)
             ):
                 snapshot = {}
+                historical_sections = {
+                    "skin_baseline", "skin_concerns", "hair_baseline", "scalp_baseline",
+                    "current_routine", "previous_products_treatments",
+                    "lifestyle_environment", "goals_preferences",
+                }
+                collection_sections = {
+                    "skin_concerns", "current_routine", "previous_products_treatments",
+                }
                 for section, section_value in stored_document["current"].items():
-                    # Profile sections are structured objects/collections. A
-                    # scalar injected under a section name is free text, not a
-                    # trusted structured profile payload.
-                    if not isinstance(section_value, (dict, list)):
+                    # Only recommendation-relevant structured sections are
+                    # projected. Identity, medical history, documents, and
+                    # follow-up notes require separate current confirmation.
+                    if section not in historical_sections:
+                        continue
+                    if section in collection_sections:
+                        if not isinstance(section_value, list):
+                            continue
+                        section_value = [
+                            item for item in section_value if isinstance(item, dict)
+                        ]
+                    elif not isinstance(section_value, dict):
                         continue
                     sanitized = self._sanitize_historical_profile(section_value)
                     if sanitized not in ({}, [], None, ""):
