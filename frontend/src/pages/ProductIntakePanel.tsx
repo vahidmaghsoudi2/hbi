@@ -859,9 +859,9 @@ export default function ProductIntakePanel({
 
   return (
     <section className="pro-panel">
-      <h1>{editing ? "ویرایش محصول" : "ورود محصول (تکمیل هوشمند + ثبت اولیه)"}</h1>
+      <h1>{editing ? "ویرایش محصول" : "ورود محصول (استخراج محدود + ثبت اولیه)"}</h1>
       <p className="pro-lead">
-        خلاصه را بنویسید → تکمیل خودکار فیلدهای اطلاعاتی → بررسی شما → بررسی تکراری → ثبت اولیه به‌صورت Draft.
+        خلاصه را بنویسید → استخراج محدود مقادیر صریح → بررسی و تکمیل دستی → بررسی تکراری → ثبت اولیه به‌صورت Draft.
         وضعیت هویتی، QA و چرخه انتشار توسط سرور و نقش‌های مربوط کنترل می‌شود.
       </p>
       {err && <div className="pro-alert">{err}</div>}
@@ -1028,7 +1028,7 @@ export default function ProductIntakePanel({
               <label className="pro-label">نوع منبع *</label>
               <select className="pro-input" value={researchSourceType} onChange={(e) => setResearchSourceType(e.target.value)} disabled={!canSaveSkinEvidenceDraft}>
                 <option value="">— انتخاب نوع منبع —</option>
-              <option value="MANUFACTURER">تولیدکننده</option>
+                <option value="MANUFACTURER">تولیدکننده</option>
                 <option value="REGULATORY">مرجع مقرراتی</option>
                 <option value="PEER_REVIEWED">مقاله داوری‌شده</option>
                 <option value="CLINICAL_TRIAL">کارآزمایی بالینی</option>
@@ -1050,9 +1050,6 @@ export default function ProductIntakePanel({
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">نشانی یا مرجع دقیق منبع *</label>
               <input className="pro-input" value={researchSourceReference} onChange={(e) => setResearchSourceReference(e.target.value)} placeholder="URL، شناسه مقاله یا مرجع دقیق" disabled={!canSaveSkinEvidenceDraft} />
-            </div>
-            <div>
-
             </div>
             <div style={{ gridColumn: "1 / -1" }}>
               <label className="pro-label">یادداشت / محدودیت‌ها</label>
@@ -1288,7 +1285,7 @@ export default function ProductIntakePanel({
               <select className="pro-input" value={researchSourceType}
                 onChange={(e) => setResearchSourceType(e.target.value)}>
                 <option value="">— انتخاب نوع منبع —</option>
-              <option value="MANUFACTURER">تولیدکننده</option>
+                <option value="MANUFACTURER">تولیدکننده</option>
                 <option value="REGULATORY">مرجع مقرراتی</option>
                 <option value="PEER_REVIEWED">مقاله داوری‌شده</option>
                 <option value="CLINICAL_TRIAL">کارآزمایی بالینی</option>
