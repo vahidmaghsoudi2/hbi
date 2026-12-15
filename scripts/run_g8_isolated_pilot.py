@@ -154,6 +154,9 @@ def _export_database_readback(db_path: Path, output_path: Path) -> dict[str, int
         # validation triggers that call this UDF. UDFs are connection-local, so
         # the read-only evidence connection must register the same implementation
         # before even integrity_check/schema inspection runs.
+        repository_root = str(Path(__file__).resolve().parents[1])
+        if repository_root not in sys.path:
+            sys.path.insert(0, repository_root)
         from app.database import _normalize_mobile_sql
         connection.create_function(
             "hbi_normalize_mobile", 1, _normalize_mobile_sql, deterministic=True
