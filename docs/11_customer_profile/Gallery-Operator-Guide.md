@@ -14,7 +14,6 @@ Authorization: Bearer <token>
   "name": "سارا محمدی",
   "mobile": "0912xxxxxxx",
   "concerns": "ضدآفتاب, پوست چرب",
-  "consent": 1,
   "open_case": true
 }
 ```
@@ -40,7 +39,7 @@ POST /api/v1/recommendations/generate
 
 ## مهمان بدون موبایل
 ```json
-{ "name": "مهمان", "guest": true, "concerns": "آبرسان", "consent": 0, "open_case": true }
+{ "name": "مهمان", "guest": true, "concerns": "آبرسان", "open_case": true }
 ```
 
 ## اگر محصولی نیامد

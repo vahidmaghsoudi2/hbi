@@ -29,7 +29,6 @@ def test_customer_create_and_persist_via_intake(client, db_session):
             "name": "سارا CP01",
             "mobile": "09130000001",
             "concerns": "آبرسان",
-            "consent": 1,
             "open_case": False,
         },
     )
@@ -56,7 +55,6 @@ def test_customer_update_concerns_same_mobile(client, db_session):
             "family_name": "سارا",
             "mobile": "09130000002",
             "concerns": "آبرسان",
-            "consent": 1,
             "open_case": False,
         },
     )
@@ -68,7 +66,6 @@ def test_customer_update_concerns_same_mobile(client, db_session):
             "family_name": "سارا",
             "mobile": "09130000002",
             "concerns": "ضدآفتاب, لک",
-            "consent": 1,
             "open_case": False,
         },
     )
@@ -87,7 +84,7 @@ def test_post_customers_intake_201(client):
     r = client.post(
         "/api/v1/customers/intake",
         headers=_auth(),
-        json={"name": "نسیم", "mobile": "09130000003", "concerns": "مو", "consent": 0},
+        json={"name": "نسیم", "mobile": "09130000003", "concerns": "مو"},
     )
     assert r.status_code == 201
     assert "recommendation_profile" in r.json()
@@ -97,7 +94,7 @@ def test_post_customers_intake_201(client):
 def test_post_customers_guest_public_201(client):
     r = client.post(
         "/api/v1/customers/guest",
-        json={"name": "مهمان CP01", "consent": 0, "concerns": "ضدآفتاب"},
+        json={"name": "مهمان CP01", "concerns": "ضدآفتاب"},
     )
     assert r.status_code == 201, r.text
     body = r.json()
@@ -111,7 +108,7 @@ def test_guest_timestamp_customer_id_can_complete_mobile_intake(client):
     """A timestamp inside CUST_GUEST_* must not be mistaken for a mobile number."""
     guest = client.post(
         "/api/v1/customers/guest",
-        json={"name": "Guest timestamp regression", "consent": 0},
+        json={"name": "Guest timestamp regression"},
     )
     assert guest.status_code == 201, guest.text
     customer_id = guest.json()["customer_id"]
@@ -126,7 +123,6 @@ def test_guest_timestamp_customer_id_can_complete_mobile_intake(client):
             "family_name": "Guest",
             "mobile": "09130000991",
             "concerns": "ضدآفتاب",
-            "consent": 0,
             "case_type": "SKIN",
             "open_case": True,
         },
@@ -141,18 +137,10 @@ def test_guest_timestamp_customer_id_can_complete_mobile_intake(client):
 def test_intake_requires_auth_401(client):
     r = client.post(
         "/api/v1/customers/intake",
-        json={"name": "بدون توکن", "consent": 0},
+        json={"name": "بدون توکن"},
     )
     assert r.status_code == 401
 
-
-def test_intake_invalid_consent_422(client):
-    r = client.post(
-        "/api/v1/customers/intake",
-        headers=_auth(),
-        json={"name": "بد", "mobile": "09130000099", "consent": 3, "open_case": False},
-    )
-    assert r.status_code == 422
 
 
 def test_intake_mobile_mismatch_409(client):
@@ -164,7 +152,6 @@ def test_intake_mobile_mismatch_409(client):
         json={
             "name": "Mismatch",
             "mobile": "09134445566",
-            "consent": 0,
             "open_case": False,
         },
     )
@@ -177,21 +164,21 @@ def test_existing_mobile_requires_matching_family_name(client):
     first = client.post(
         "/api/v1/customers/intake",
         headers=headers,
-        json={"name": "Legacy Display", "family_name": "Rahimi", "mobile": "09135550111", "consent": 0, "open_case": False},
+        json={"name": "Legacy Display", "family_name": "Rahimi", "mobile": "09135550111", "open_case": False},
     )
     assert first.status_code == 201, first.text
 
     missing = client.post(
         "/api/v1/customers/intake",
         headers=headers,
-        json={"name": "Another Display", "mobile": "09135550111", "consent": 0, "open_case": False},
+        json={"name": "Another Display", "mobile": "09135550111", "open_case": False},
     )
     assert missing.status_code == 409, missing.text
 
     mismatch = client.post(
         "/api/v1/customers/intake",
         headers=headers,
-        json={"name": "Another Display", "family_name": "Karimi", "mobile": "09135550111", "consent": 0, "open_case": False},
+        json={"name": "Another Display", "family_name": "Karimi", "mobile": "09135550111", "open_case": False},
     )
     assert mismatch.status_code == 409, mismatch.text
 
@@ -201,7 +188,7 @@ def test_customer_search_uses_family_name_not_legacy_name(client):
     created = client.post(
         "/api/v1/customers/intake",
         headers=headers,
-        json={"name": "Legacy Display", "family_name": "Rahimi", "mobile": "09135550112", "consent": 0, "open_case": False},
+        json={"name": "Legacy Display", "family_name": "Rahimi", "mobile": "09135550112", "open_case": False},
     )
     assert created.status_code == 201, created.text
 
@@ -226,7 +213,6 @@ def test_open_case_true_creates_case(client):
             "name": "Case On",
             "mobile": "09130000010",
             "concerns": "ضدآفتاب",
-            "consent": 1,
             "open_case": True,
         },
     )
@@ -246,7 +232,6 @@ def test_open_case_false_no_case(client):
             "name": "Case Off",
             "mobile": "09130000011",
             "concerns": "لک",
-            "consent": 1,
             "open_case": False,
         },
     )
@@ -267,7 +252,6 @@ def test_recommendation_profile_from_customer_fields(client, db_session):
             "mobile": "09130000020",
             "concerns": "پوست حساس",
             "skin_profile": "sensitive",
-            "consent": 1,
             "open_case": False,
         },
     )
@@ -291,7 +275,6 @@ def test_new_customer_case_scoped_inputs_do_not_persist_as_reusable_profile(clie
             "name": "New Case-Scoped Customer",
             "skin_profile": "dry",
             "concerns": "آبرسان",
-            "consent": 1,
             "open_case": True,
         },
     )
@@ -310,7 +293,7 @@ def test_new_customer_case_scoped_inputs_do_not_persist_as_reusable_profile(clie
 def test_guest_bootstrap_then_case_intake_keeps_consultation_inputs_out_of_customer(client, db_session):
     guest_response = client.post(
         "/api/v1/customers/guest",
-        json={"name": "Guest Case-Scoped Customer", "consent": 0},
+        json={"name": "Guest Case-Scoped Customer"},
     )
     assert guest_response.status_code == 201, guest_response.text
     customer_id = guest_response.json()["customer_id"]
@@ -324,7 +307,6 @@ def test_guest_bootstrap_then_case_intake_keeps_consultation_inputs_out_of_custo
             "mobile": "09135550199",
             "skin_profile": "dry",
             "concerns": "آبرسان",
-            "consent": 0,
             "open_case": True,
         },
     )
@@ -346,7 +328,6 @@ def test_existing_customer_case_scoped_skin_profile_reaches_recommendation_profi
     existing = Customer(
         customer_id="operator_gallery",
         name="Existing Profile Customer",
-        consent_to_store_data=1,
     )
     db_session.add(existing)
     db_session.commit()
@@ -358,7 +339,6 @@ def test_existing_customer_case_scoped_skin_profile_reaches_recommendation_profi
             "name": "Existing Profile Customer",
             "skin_profile": "dry",
             "concerns": "آبرسان",
-            "consent": 1,
             "open_case": True,
         },
     )
@@ -384,7 +364,6 @@ def test_recommendation_facade_invoked_with_profile(client, db_session):
             "name": "Rec User",
             "mobile": "09130000030",
             "concerns": "ضدآفتاب",
-            "consent": 1,
             "open_case": True,
         },
     )
@@ -418,7 +397,7 @@ def test_recommendation_facade_handles_none_profile(db_session):
 # ---------------------------------------------------------------------------
 
 def test_guest_endpoint_public_no_auth(client):
-    r = client.post("/api/v1/customers/guest", json={"name": "Public", "consent": 0})
+    r = client.post("/api/v1/customers/guest", json={"name": "Public"})
     assert r.status_code == 201
 
 
@@ -426,36 +405,6 @@ def test_search_requires_auth(client):
     r = client.get("/api/v1/customers/search", params={"q": "سارا"})
     assert r.status_code == 401
 
-
-@pytest.mark.parametrize("open_case", [True, False])
-def test_intake_without_new_consent_decision_preserves_existing_customer_consent(client, db_session, open_case):
-    from datetime import datetime
-    from app.models.customer import Customer
-
-    consent_date = datetime(2026, 10, 1, 12, 0, 0)
-    existing = Customer(
-        customer_id="CUST-CONSENT-PRESERVE-001",
-        name="Existing Consent Customer",
-        consent_to_store_data=1,
-        consent_date=consent_date,
-    )
-    db_session.add(existing)
-    db_session.commit()
-
-    response = client.post(
-        "/api/v1/customers/intake",
-        headers=_auth(existing.customer_id),
-        json={
-            "name": "Existing Consent Customer",
-            "open_case": open_case,
-            "concerns": "آبرسان",
-        },
-    )
-
-    assert response.status_code == 201, response.text
-    db_session.refresh(existing)
-    assert existing.consent_to_store_data == 1
-    assert existing.consent_date == consent_date
 
 
 def test_skin_quick_intake_captures_all_selected_needs_as_case_evidence(client, db_session):

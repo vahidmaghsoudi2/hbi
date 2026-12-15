@@ -75,7 +75,7 @@ def test_fx_validation():
 
 
 def test_operational_fx_does_not_mutate_history(session):
-    session.add(Customer(customer_id="C1", name="B", consent_to_store_data=1))
+    session.add(Customer(customer_id="C1", name="B"))
     session.add(
         Product(
             product_id="P1",

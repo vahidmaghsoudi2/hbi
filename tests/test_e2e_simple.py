@@ -53,11 +53,10 @@ try:
     cust_svc = CustomerService(session)
     customer = cust_svc.register_customer(
         name="E2E Test Customer",
-        mobile="09120000001",
-        consent_to_store_data=1
+        mobile="09120000001"
     )
     log("register_customer", "PASS",
-        "id=" + str(customer.customer_id) + ", consent=" + str(customer.consent_to_store_data))
+        "id=" + str(customer.customer_id))
 except Exception as e:
     log("register_customer", "FAIL", str(e)[:200])
 

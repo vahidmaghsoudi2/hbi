@@ -157,7 +157,6 @@ def test_consultation_output_preserves_visit_context_and_hides_rejected_rows(db_
     customer = Customer(
         customer_id="XS-CUSTOMER",
         name="Test Customer",
-        consent_to_store_data=1,
     )
     db_session.add(customer)
     case = Case(case_id="XS-CASE", customer_id=customer.customer_id, case_type="SKIN")
@@ -256,7 +255,6 @@ def test_consultation_output_rejects_unrelated_approved_evidence_when_referenced
     customer = Customer(
         customer_id="XS-CUSTOMER-STALE-REF",
         name="Stale Evidence Reference Customer",
-        consent_to_store_data=1,
     )
     case = Case(
         case_id="XS-CASE-STALE-REF",
@@ -338,7 +336,6 @@ def test_consultation_output_rechecks_skin_safety_minimum_after_recommendation_p
     customer = Customer(
         customer_id="XS-CUSTOMER-SKIN-SAFETY-READ",
         name="Skin Safety Read Gate Customer",
-        consent_to_store_data=1,
     )
     case = Case(
         case_id="XS-CASE-SKIN-SAFETY-READ",
@@ -426,7 +423,6 @@ def test_consultation_output_reports_no_approved_recommendation(db_session):
     customer = Customer(
         customer_id="XS-CUSTOMER-EMPTY",
         name="Test Customer",
-        consent_to_store_data=1,
     )
     db_session.add(customer)
     db_session.add(Case(
@@ -449,7 +445,6 @@ def test_consultation_output_excludes_recommendations_with_stale_live_gates(db_s
     customer = Customer(
         customer_id="XS-CUSTOMER-STALE",
         name="Stale Recommendation Customer",
-        consent_to_store_data=1,
     )
     case = Case(
         case_id="XS-CASE-STALE",
@@ -529,7 +524,6 @@ def test_candidate_suitability_never_becomes_consultation_recommendation(db_sess
     customer = Customer(
         customer_id="XS-CUSTOMER-CANDIDATE-ONLY",
         name="Candidate Only Customer",
-        consent_to_store_data=1,
     )
     case = Case(
         case_id="XS-CASE-CANDIDATE-ONLY",

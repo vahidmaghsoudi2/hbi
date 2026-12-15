@@ -11,8 +11,8 @@ from app.services.sale_service import SaleService
 
 def _setup(db_session):
     db_session.add_all([
-        Customer(customer_id="RET-C1", name="Owner", consent_to_store_data=1),
-        Customer(customer_id="RET-C2", name="Foreign", consent_to_store_data=1),
+        Customer(customer_id="RET-C1", name="Owner"),
+        Customer(customer_id="RET-C2", name="Foreign"),
         Product(
             product_id="RET-P1",
             brand="B",

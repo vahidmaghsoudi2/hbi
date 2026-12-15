@@ -82,7 +82,7 @@ def test_medical_context_still_hard_gates_with_valid_need():
 
 
 def test_override_still_does_not_mutate_recommendation(db_session):
-    db_session.add(Customer(customer_id="CUST-INV", name="Inv", consent_to_store_data=1))
+    db_session.add(Customer(customer_id="CUST-INV", name="Inv"))
     db_session.flush()
     db_session.add(Case(case_id="CASE-INV", customer_id="CUST-INV"))
     db_session.add(Product(

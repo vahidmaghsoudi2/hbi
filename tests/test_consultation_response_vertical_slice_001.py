@@ -22,8 +22,8 @@ REC_ID = "rec_CASE-RESPONSE-001_PROD-RESPONSE-001"
 
 
 def _seed_owned_case_and_recommendation(db):
-    db.add(Customer(customer_id=CUSTOMER_ID, name="Response User", consent_to_store_data=1))
-    db.add(Customer(customer_id="CUST-OTHER-001", name="Other User", consent_to_store_data=1))
+    db.add(Customer(customer_id=CUSTOMER_ID, name="Response User"))
+    db.add(Customer(customer_id="CUST-OTHER-001", name="Other User"))
     db.flush()
 
     db.add(Case(case_id=CASE_ID, customer_id=CUSTOMER_ID, case_type="CONSULTATION"))

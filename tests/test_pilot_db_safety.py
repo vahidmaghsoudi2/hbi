@@ -178,6 +178,39 @@ def test_successful_finalization_preserves_readback_manifest_then_allows_cleanup
     assert manifest_path.is_file()
 
 
+def test_readback_registers_customer_mobile_sqlite_function_for_expression_index(tmp_path: Path) -> None:
+    runner = _load_runner_module()
+    from app.database import _normalize_mobile_sql
+
+    db_path = tmp_path / "customer-mobile-index.db"
+    with closing(sqlite3.connect(db_path)) as connection:
+        connection.create_function(
+            "hbi_normalize_mobile", 1, _normalize_mobile_sql, deterministic=True
+        )
+        connection.execute(
+            'CREATE TABLE "Customer" (customer_id TEXT PRIMARY KEY, mobile TEXT)'
+        )
+        connection.execute(
+            'INSERT INTO "Customer" (customer_id, mobile) VALUES (?, ?)',
+            ("C-1", "۰۹۱۲۳۴۵۶۷۸۹"),
+        )
+        connection.execute(
+            'CREATE UNIQUE INDEX "uq_customer_mobile_canonical" '
+            'ON "Customer" (hbi_normalize_mobile(mobile)) '
+            'WHERE hbi_normalize_mobile(mobile) IS NOT NULL'
+        )
+        connection.commit()
+
+    output_path = tmp_path / "database-readback.json"
+    counts = runner._export_database_readback(db_path, output_path)
+
+    assert counts["Customer"] == 1
+    readback = json.loads(output_path.read_text(encoding="utf-8"))
+    assert readback["tables"]["Customer"]["rows"] == [
+        {"customer_id": "C-1", "mobile": "۰۹۱۲۳۴۵۶۷۸۹"}
+    ]
+
+
 def test_failed_finalization_retains_database_and_writes_marker(tmp_path: Path) -> None:
     runner = _load_runner_module()
     session_dir, evidence_dir, db_path, api_log = _make_session(tmp_path)

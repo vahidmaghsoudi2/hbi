@@ -53,7 +53,7 @@ def _seed(session):
         ("OTHER", "سایر"),
     ]:
         session.add(Category(category_id=cid, name_fa=name, sort_order=0))
-    session.add(Customer(customer_id="C1", name="B", consent_to_store_data=1))
+    session.add(Customer(customer_id="C1", name="B"))
     session.add(
         Product(
             product_id="P-BOOST",

@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, String
+from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, String
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.models.base import Base
@@ -8,7 +8,13 @@ class FollowUp(Base):
     __tablename__ = "FollowUp"
 
     follow_up_id = Column(String, primary_key=True)
-    case_id = Column(String, ForeignKey("Case.case_id", ondelete="CASCADE"), nullable=False, index=True)
+    case_id = Column(String, ForeignKey("Case.case_id", ondelete="CASCADE"), nullable=True, index=True)
+    customer_id = Column(
+        String,
+        ForeignKey("Customer.customer_id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
     recommendation_id = Column(
         String,
         ForeignKey("Recommendation.recommendation_id", ondelete="SET NULL"),
@@ -30,6 +36,14 @@ class FollowUp(Base):
     completed_at = Column(DateTime, nullable=True)
     cancelled_at = Column(DateTime, nullable=True)
 
+    __table_args__ = (
+        CheckConstraint(
+            "case_id IS NOT NULL OR customer_id IS NOT NULL",
+            name="ck_followup_case_or_customer",
+        ),
+    )
+
     case = relationship("Case", backref="follow_ups")
+    customer = relationship("Customer", backref="follow_ups")
     recommendation = relationship("Recommendation", backref="follow_ups")
     feedback = relationship("Feedback", backref="follow_ups")

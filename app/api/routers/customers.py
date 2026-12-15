@@ -1,19 +1,27 @@
 from typing import Optional, Any, Dict, List
+import json
+import uuid
 from collections import defaultdict
 import time
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.core.deps import get_db, get_current_customer_id
+from app.core.authorization import require_any_role
+from app.models.user_role import ROLE_EDITOR, ROLE_ADMIN
 from app.core.audit import audit_event
 from app.interface.facades import CustomerFacade
 from app.services.customer_service import CustomerService
 from app.services.case_service import CaseService
 from app.services.feedback_service import FeedbackService
 from app.models.case import Case
+from app.models.customer import Customer
+from app.services.customer_service import normalize_iran_mobile
+from app.services.follow_up_service import FollowUpService
 
 
 router = APIRouter()
@@ -28,12 +36,10 @@ class CustomerCreateRequest(BaseModel):
     name: str
     family_name: Optional[str] = None
     mobile: Optional[str] = None
-    consent: int = 0
 
 
 class GuestCreateRequest(BaseModel):
     name: str = "مهمان"
-    consent: int = 0
     concerns: Optional[str] = None
 
 
@@ -65,8 +71,6 @@ class IntakeRequest(BaseModel):
         default=None,
         description="نیاز/دغدغه امروز؛ به موتور توصیه به‌صورت concerns پاس داده می‌شود",
     )
-    # None means no new decision during this visit; preserve existing consent.
-    consent: Optional[int] = None
     skin_profile: Optional[str] = None
     guest: bool = False
     case_type: str = Field(
@@ -108,17 +112,326 @@ def _customer_public(c) -> Dict[str, Any]:
         "name": c.name,
         "family_name": getattr(c, "family_name", None),
         "mobile": c.mobile,
-        "consent_to_store_data": c.consent_to_store_data,
         "concerns": getattr(c, "concerns", None),
         "skin_profile": getattr(c, "skin_profile", None),
+        "created_at": c.created_at.isoformat() if getattr(c, "created_at", None) else None,
+        "updated_at": c.updated_at.isoformat() if getattr(c, "updated_at", None) else None,
     }
+
+
+OPERATOR_PROFILE_SECTIONS = frozenset({
+    "basic_identity",
+    "skin_baseline",
+    "hair_baseline",
+    "scalp_baseline",
+    "skin_concerns",
+    "medical_history",
+    "current_routine",
+    "previous_products_treatments",
+    "lifestyle_environment",
+    "goals_preferences",
+    "photos_documents",
+    "consultations_followups",
+    "data_governance",
+})
+
+
+class OperatorCustomerCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    family_name: Optional[str] = Field(default=None, max_length=120)
+    mobile: Optional[str] = None
+    guest: bool = False
+
+
+class OperatorFollowUpRequest(BaseModel):
+    case_id: Optional[str] = None
+    scheduled_at: datetime
+    recommendation_id: Optional[str] = None
+    feedback_id: Optional[str] = None
+
+
+class OperatorCustomerProfileRequest(BaseModel):
+    profile: Dict[str, Any] = Field(default_factory=dict)
+    reason: Optional[str] = None
+
+
+def _operator_profile_document(raw: Optional[str]) -> Dict[str, Any]:
+    if not raw:
+        return {"schema_version": 1, "current": {}, "history": []}
+    try:
+        parsed = json.loads(raw)
+    except (TypeError, ValueError):
+        parsed = None
+    if isinstance(parsed, dict) and parsed.get("schema_version") == 1 and isinstance(parsed.get("history"), list):
+        parsed.setdefault("current", {})
+        return parsed
+    # Preserve pre-existing free-text observations instead of overwriting them.
+    return {
+        "schema_version": 1,
+        "current": {},
+        "history": [],
+        "legacy_observations": raw,
+    }
+
+
+@router.post("/operator", status_code=status.HTTP_201_CREATED)
+async def create_operator_customer(
+    data: OperatorCustomerCreateRequest,
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    """Create one durable customer record from the operator workspace."""
+    service = CustomerService(db)
+    try:
+        mobile = normalize_iran_mobile(data.mobile)
+        if data.guest:
+            if mobile:
+                raise HTTPException(status_code=422, detail="برای ثبت مراجعه بدون شماره، فیلد موبایل را خالی بگذارید.")
+            customer = service.register_guest(
+                name=data.name.strip(),
+                family_name=data.family_name.strip() if data.family_name else None,
+            )
+        else:
+            if not mobile:
+                raise HTTPException(status_code=422, detail="شماره موبایل برای ثبت مشتری الزامی است؛ برای مراجعه بدون شماره، ثبت مهمان را انتخاب کنید.")
+            if service.find_by_mobile(mobile):
+                raise HTTPException(status_code=409, detail="این شماره موبایل قبلاً برای مشتری دیگری ثبت شده است.")
+            customer = service.register_customer(
+                name=data.name.strip(),
+                family_name=data.family_name,
+                mobile=mobile,
+            )
+        db.commit()
+        audit_event(
+            "operator_customer_created",
+            customer_id=operator[0],
+            path="/api/v1/customers/operator",
+            outcome="ok",
+            detail=customer.customer_id,
+            extra={"target_customer_id": customer.customer_id, "mobile_present": bool(mobile)},
+        )
+        return _customer_public(customer)
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="این شماره موبایل هم‌زمان در پرونده دیگری ثبت شده است.")
+    except ValueError as exc:
+        db.rollback()
+        message = str(exc)
+        conflict = "قبلاً" in message or "تکرار" in message or "چند پرونده" in message
+        raise HTTPException(status_code=409 if conflict else 422, detail=message)
+
+
+@router.get("/operator-search")
+async def operator_search_customer(
+    mobile: Optional[str] = Query(default=None),
+    family_name: Optional[str] = Query(default=None),
+    customer_id: Optional[str] = Query(default=None),
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    """Operator lookup by mobile, family name, or exact internal customer ID."""
+    try:
+        supplied_mobile = normalize_iran_mobile(mobile) if mobile and mobile.strip() else None
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    supplied_family = (family_name or "").strip().casefold()
+    supplied_customer_id = (customer_id or "").strip()
+    if not supplied_mobile and not supplied_family and not supplied_customer_id:
+        raise HTTPException(status_code=422, detail="شماره موبایل، نام خانوادگی یا شناسه پرونده را وارد کنید.")
+
+    query = db.query(Customer)
+    if supplied_mobile:
+        # Check the number globally before applying optional name or ID filters.
+        mobile_matches = []
+        for candidate in query.order_by(Customer.family_name, Customer.name).all():
+            try:
+                candidate_mobile = normalize_iran_mobile(candidate.mobile)
+            except ValueError:
+                continue
+            if candidate_mobile == supplied_mobile:
+                mobile_matches.append(candidate)
+        duplicate_mobile = len(mobile_matches) > 1
+        if duplicate_mobile:
+            matches = mobile_matches
+        else:
+            matches = [
+                item for item in mobile_matches
+                if (not supplied_family or supplied_family in (item.family_name or "").strip().casefold())
+                and (not supplied_customer_id or supplied_customer_id == item.customer_id)
+            ]
+    else:
+        if supplied_customer_id:
+            query = query.filter(Customer.customer_id == supplied_customer_id)
+        candidates = query.order_by(Customer.family_name, Customer.name).all()
+        matches = []
+        for candidate in candidates:
+            if supplied_family:
+                stored_family = (candidate.family_name or "").strip().casefold()
+                if supplied_family not in stored_family:
+                    continue
+            matches.append(candidate)
+        duplicate_mobile = False
+
+    public_matches = [_customer_public(item) for item in matches[:50]]
+    if len(matches) == 1:
+        return {"found": True, "customer": public_matches[0], "matches": public_matches, "ambiguous": False, "duplicate_mobile": False}
+    return {
+        "found": False,
+        "customer": None,
+        "matches": public_matches,
+        "ambiguous": len(matches) > 1,
+        "duplicate_mobile": duplicate_mobile,
+    }
+
+
+@router.get("/operator/{target_customer_id}/profile")
+async def get_operator_customer_profile(
+    target_customer_id: str,
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    customer = db.get(Customer, target_customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    cases = (
+        db.query(Case)
+        .filter(Case.customer_id == target_customer_id)
+        .order_by(Case.created_at.desc())
+        .all()
+    )
+    follow_up_service = FollowUpService(db)
+    case_history = []
+    for case in cases:
+        followups = follow_up_service.list_by_case(case.case_id)
+        case_history.append({
+            "case_id": case.case_id,
+            "case_type": case.case_type,
+            "created_at": case.created_at.isoformat() if case.created_at else None,
+            "updated_at": case.updated_at.isoformat() if case.updated_at else None,
+            "consultation_context": CaseService(db).get_consultation_context(case.case_id),
+            "followups": [{
+                "follow_up_id": item.follow_up_id,
+                "scheduled_at": item.scheduled_at.isoformat() if item.scheduled_at else None,
+                "status": item.status,
+                "created_at": item.created_at.isoformat() if item.created_at else None,
+            } for item in followups],
+        })
+    standalone_followups = [
+        {
+            "follow_up_id": item.follow_up_id,
+            "customer_id": item.customer_id,
+            "case_id": None,
+            "scheduled_at": item.scheduled_at.isoformat() if item.scheduled_at else None,
+            "status": item.status,
+            "created_at": item.created_at.isoformat() if item.created_at else None,
+        }
+        for item in follow_up_service.list_by_customer(target_customer_id)
+        if item.case_id is None
+    ]
+    return {
+        "customer": _customer_public(customer),
+        "profile": _operator_profile_document(customer.observations),
+        "cases": case_history,
+        "customer_followups": standalone_followups,
+    }
+
+
+
+
+@router.post("/operator/{target_customer_id}/follow-ups", status_code=status.HTTP_201_CREATED)
+async def create_operator_customer_follow_up(
+    target_customer_id: str,
+    data: OperatorFollowUpRequest,
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    customer = db.get(Customer, target_customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    if data.case_id:
+        case = db.get(Case, data.case_id)
+        if case is None or case.customer_id != target_customer_id:
+            raise HTTPException(status_code=404, detail="جلسه مشاوره متعلق به این مشتری پیدا نشد.")
+    try:
+        item = FollowUpService(db).create(
+            customer_id=target_customer_id,
+            case_id=data.case_id,
+            recommendation_id=data.recommendation_id,
+            feedback_id=data.feedback_id,
+            scheduled_at=data.scheduled_at,
+            actor_id=operator[0],
+        )
+        db.commit()
+        audit_event(
+            "operator_customer_follow_up_created",
+            customer_id=operator[0],
+            path=f"/api/v1/customers/operator/{target_customer_id}/follow-ups",
+            outcome="ok",
+            detail=item.follow_up_id,
+            extra={"target_customer_id": target_customer_id, "case_id": data.case_id, "scheduled_at": data.scheduled_at.isoformat()},
+        )
+        return {
+            "follow_up_id": item.follow_up_id,
+            "case_id": item.case_id,
+            "customer_id": item.customer_id,
+            "scheduled_at": item.scheduled_at.isoformat(),
+            "status": item.status,
+        }
+    except ValueError as exc:
+        db.rollback()
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@router.put("/operator/{target_customer_id}/profile")
+async def save_operator_customer_profile(
+    target_customer_id: str,
+    data: OperatorCustomerProfileRequest,
+    db: Session = Depends(get_db),
+    operator: tuple = Depends(require_any_role(ROLE_EDITOR, ROLE_ADMIN)),
+):
+    customer = db.get(Customer, target_customer_id)
+    if customer is None:
+        raise HTTPException(status_code=404, detail="Customer not found")
+    unknown_sections = set(data.profile) - OPERATOR_PROFILE_SECTIONS
+    if unknown_sections:
+        raise HTTPException(
+            status_code=422,
+            detail={"message": "Unsupported customer profile sections", "sections": sorted(unknown_sections)},
+        )
+    operator_id = operator[0]
+    document = _operator_profile_document(customer.observations)
+    previous = document.get("current", {})
+    snapshot = {
+        "profile_version_id": "CP-" + uuid.uuid4().hex,
+        "saved_at": datetime.now(timezone.utc).isoformat(),
+        "actor_id": operator_id,
+        "actor_roles": sorted(operator[1]),
+        "reason": data.reason,
+        "profile": data.profile,
+    }
+    document["history"].append(snapshot)
+    document["current"] = data.profile
+    customer.observations = json.dumps(document, ensure_ascii=False, separators=(",", ":"))
+    db.add(customer)
+    db.commit()
+    audit_event(
+        "customer_profile_saved",
+        customer_id=operator_id,
+        path=f"/api/v1/customers/operator/{target_customer_id}/profile",
+        outcome="ok",
+        detail=snapshot["profile_version_id"],
+        extra={"target_customer_id": target_customer_id, "previous_profile_present": bool(previous)},
+    )
+    return {"customer_id": target_customer_id, "profile": document, "saved_version": snapshot["profile_version_id"]}
 
 
 def _looks_like_mobile(value: Optional[str]) -> bool:
     if not value:
         return False
-    digits = "".join(ch for ch in value if ch.isdigit())
-    return len(digits) >= 10
+    try:
+        return normalize_iran_mobile(value) is not None
+    except ValueError:
+        return False
 
 
 def _guest_client_ip(request: Request) -> str:
@@ -153,21 +466,27 @@ async def register_customer(
     db: Session = Depends(get_db),
     customer_id: str = Depends(get_current_customer_id),
 ):
-    if data.mobile and data.mobile != customer_id:
-        raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
-            detail="Customer identity conflict",
-        )
+    supplied_mobile = normalize_iran_mobile(data.mobile) if data.mobile else None
+    token_mobile = None
+    try:
+        token_mobile = normalize_iran_mobile(customer_id) if customer_id and not str(customer_id).startswith("CUST_") else None
+    except ValueError:
+        token_mobile = None
+    if supplied_mobile and token_mobile and supplied_mobile != token_mobile:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict")
 
     facade = CustomerFacade(db)
-    return _to_dict(
-        facade.register(
+    try:
+        return _to_dict(facade.register(
             name=data.name,
             family_name=data.family_name,
-            mobile=data.mobile or customer_id,
-            consent=data.consent,
-        )
-    )
+            mobile=supplied_mobile or token_mobile,
+        ))
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً ثبت شده است.")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc))
 
 
 @router.post("/guest", status_code=status.HTTP_201_CREATED)
@@ -185,7 +504,7 @@ async def register_guest(
 
     svc = CustomerService(db)
     try:
-        kwargs: Dict[str, Any] = {"consent_to_store_data": data.consent}
+        kwargs: Dict[str, Any] = {}
         if data.concerns is not None:
             kwargs["concerns"] = data.concerns
         customer = svc.register_guest(name=data.name, **kwargs)
@@ -319,7 +638,10 @@ async def quick_intake(
     token is A → generate returns 403 Access denied.
     """
     svc = CustomerService(db)
-    mobile = data.mobile
+    try:
+        mobile = normalize_iran_mobile(data.mobile)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
     if (
         mobile
@@ -342,24 +664,25 @@ async def quick_intake(
         if authenticated is not None:
             # Continue the same identity as the JWT (Home Front Door path).
             fields: Dict[str, Any] = {}
-            if data.consent is not None:
-                fields["consent_to_store_data"] = data.consent
             # Preserve the legacy display-name field for established customers.
             # The new family_name field is authoritative for identity checks.
             if authenticated.customer_id.startswith("CUST_GUEST_"):
                 fields["name"] = data.name
             supplied_family = data.family_name.strip() if data.family_name and data.family_name.strip() else None
             if mobile and not data.guest:
-                if not supplied_family:
-                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict: family_name is required with mobile")
                 other_customer = svc.find_by_mobile(mobile)
                 if other_customer and other_customer.customer_id != authenticated.customer_id:
-                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict: select the existing customer by mobile and family name; ownership is never transferred")
+                    raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً به پرونده مشتری دیگری متصل است؛ همان پرونده را بازیابی کن.")
                 if not authenticated.customer_id.startswith("CUST_GUEST_"):
+                    stored_mobile = normalize_iran_mobile(authenticated.mobile)
+                    if stored_mobile != mobile:
+                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="شماره موبایل با شناسه مشتری فعال مطابقت ندارد.")
                     stored_family = authenticated.family_name.strip() if authenticated.family_name else None
-                    if not stored_family or stored_family.casefold() != supplied_family.casefold():
-                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Customer identity conflict: mobile and family_name must both match")
-                fields["family_name"] = supplied_family
+                    if supplied_family and stored_family and stored_family.casefold() != supplied_family.casefold():
+                        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="نام خانوادگی با پرونده موجود مطابقت ندارد.")
+                    fields["family_name"] = supplied_family or stored_family
+                elif supplied_family:
+                    fields["family_name"] = supplied_family
             elif supplied_family:
                 fields["family_name"] = supplied_family
             # A consultation is case-scoped input. Do not overwrite the
@@ -370,8 +693,6 @@ async def quick_intake(
                     fields["concerns"] = data.concerns
                 if data.skin_profile is not None:
                     fields["skin_profile"] = data.skin_profile
-            if data.consent == 1:
-                fields["consent_date"] = datetime.now()
             if mobile and not data.guest:
                 fields["mobile"] = mobile
             customer = svc.repository.update(authenticated.customer_id, **fields) or authenticated
@@ -383,7 +704,6 @@ async def quick_intake(
                 # When opening a Case, today's concerns/profile belong to
                 # that consultation payload, not the reusable Customer record.
                 concerns=data.concerns if not data.open_case else None,
-                consent=data.consent if data.consent is not None else 0,
                 skin_profile=data.skin_profile if not data.open_case else None,
                 guest=data.guest or not mobile,
             )
@@ -421,8 +741,11 @@ async def quick_intake(
                 },
             },
         }
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="این شماره موبایل قبلاً برای پرونده دیگری ثبت شده است.")
     except ValueError as e:
-        if "Customer identity conflict" in str(e):
+        if "Customer identity conflict" in str(e) or "شماره موبایل در چند پرونده قدیمی" in str(e):
             raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(e))
         raise HTTPException(status_code=422, detail=str(e))
 
@@ -457,8 +780,12 @@ async def search_customers_by_name_or_mobile(
     """جست‌وجوی مشتری با شماره موبایل یا نام خانوادگی؛ نام کوچک شناسه نیست."""
     svc = CustomerService(db)
     query = q.strip()
-    if _looks_like_mobile(query):
-        found = svc.find_by_mobile(query)
+    if any(ch.isdigit() for ch in query):
+        try:
+            normalized = normalize_iran_mobile(query)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        found = svc.find_by_mobile(normalized)
         return [_customer_public(found)] if found else []
     found = svc.find_by_family_name(query)
     return [_customer_public(c) for c in found[:20]]

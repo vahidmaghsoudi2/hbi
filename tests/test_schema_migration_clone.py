@@ -28,8 +28,7 @@ def _create_legacy_db(path: str) -> None:
         PRAGMA foreign_keys=ON;
         CREATE TABLE Customer (
           customer_id VARCHAR PRIMARY KEY,
-          name VARCHAR,
-          consent_to_store_data INTEGER DEFAULT 0
+          name VARCHAR
         );
         CREATE TABLE Product (
           product_id VARCHAR PRIMARY KEY,

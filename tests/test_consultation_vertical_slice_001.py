@@ -90,14 +90,12 @@ def client(monkeypatch):
         Customer(
             customer_id="CUST-CVS-1",
             name="Consultation VS Owner",
-            consent_to_store_data=1,
         )
     )
     session.add(
         Customer(
             customer_id="CUST-CVS-2",
             name="Consultation VS Other",
-            consent_to_store_data=1,
         )
     )
     session.add(Case(case_id="CASE-CVS-FOREIGN", customer_id="CUST-CVS-2", case_type="OPEN"))
@@ -614,18 +612,39 @@ def test_current_consultation_trace_does_not_claim_profile_fact_usage(client):
     assert response.json() == []
 
 
-def test_profile_fact_read_respects_withdrawn_consent(client):
+def test_stored_profile_facts_and_legacy_fields_require_current_confirmation(client):
+    import json
     from app.models.case import Case
     from app.models.customer import Customer
     from app.models.profile_fact import ProfileFact
     from app.services.profile_fact_context_service import ProfileFactContextService
 
-    headers, case_id = _create_owned_case(client, "CUST-CVS-1")
+    _headers, case_id = _create_owned_case(client, "CUST-CVS-1")
     db = _runtime_session()
     try:
         customer = db.get(Customer, "CUST-CVS-1")
+        customer.skin_profile = "چرب"
+        customer.age_range = "۲۵ تا ۳۴"
+        customer.operator_notes = "یادداشت آزاد اپراتور؛ واقعیت فعلی مشتری نیست."
+        customer.observations = json.dumps({
+            "schema_version": 1,
+            "current": {
+                "basic_identity": {"age_range": "۲۵ تا ۳۴"},
+                "medical_history": {"pregnancy": "yes"},
+                "skin_baseline": {"skin_type": "خشک", "sensitivity": "زیاد"},
+                "skin_concerns": [{
+                    "problem_id": "P17",
+                    "status": "ACTIVE",
+                    "customer_description": "شرح آزاد مشتری",
+                    "operator_observation": "یادداشت اپراتور",
+                }],
+                "photos_documents": {"notes": "یادداشت آزاد تصاویر"},
+                "consultations_followups": {"next_visit_at": "2027-01-15T10:00", "next_visit_note": "یادداشت آزاد"},
+            },
+            "history": [],
+        }, ensure_ascii=False)
         db.add(ProfileFact(
-            profile_fact_id="PF-VS002-CONSENT-WITHDRAWN",
+            profile_fact_id="PF-VS002-LEGACY-FLAG",
             customer_id=customer.customer_id,
             attribute_key="concerns",
             value="ضدآفتاب",
@@ -633,12 +652,53 @@ def test_profile_fact_read_respects_withdrawn_consent(client):
             provenance="CUSTOMER",
             status="ACTIVE",
         ))
-        customer.consent_to_store_data = 0
         db.commit()
         case = db.get(Case, case_id)
-        profile = ProfileFactContextService(db).build(case, {})
-        assert "concerns" not in profile
-        assert profile["_profile_fact_context"]["excluded"][-1]["reason"] == "customer_consent_not_active"
+        service = ProfileFactContextService(db)
+
+        historical = service.build(case, {})
+        assert "concerns" not in historical
+        assert "skin_profile" not in historical
+        assert "age_range" not in historical
+        assert "operator_notes" not in historical
+        trace = historical["_profile_fact_context"]
+        historical_snapshot = trace["historical_profile_snapshot"]
+        assert historical_snapshot["skin_baseline"]["skin_type"] == "خشک"
+        assert historical_snapshot["skin_concerns"][0]["problem_id"] == "P17"
+        assert "customer_description" not in historical_snapshot["skin_concerns"][0]
+        assert "operator_observation" not in historical_snapshot["skin_concerns"][0]
+        assert "basic_identity" not in historical_snapshot
+        assert "medical_history" not in historical_snapshot
+        assert "photos_documents" not in historical_snapshot
+        assert "consultations_followups" not in historical_snapshot
+        assert "skin_baseline" not in historical
+        assert any(
+            item.get("profile_fact_id") == "PF-VS002-LEGACY-FLAG"
+            and item["reason"] == "stored_profile_fact_requires_current_customer_confirmation"
+            for item in trace["historical"]
+        )
+        assert any(
+            item["attribute_key"] == "skin_profile"
+            and item["source"] == "CUSTOMER_LEGACY"
+            for item in trace["historical"]
+        )
+        note_exclusions = [
+            item for item in trace["excluded"]
+            if item["attribute_key"] == "operator_notes"
+        ]
+        assert note_exclusions
+        assert "یادداشت آزاد اپراتور" not in str(trace)
+
+        confirmed = service.build(case, {
+            "concerns": "آکنه",
+            "skin_profile": "خشک",
+            "operator_notes": "این متن نباید وارد context شود.",
+        })
+        assert confirmed["concerns"] == "آکنه"
+        assert confirmed["skin_profile"] == "خشک"
+        assert "operator_notes" not in confirmed
+        assert confirmed["_profile_fact_context"]["sources"]["concerns"]["source"] == "CURRENT_CONSULTATION"
+        assert confirmed["_profile_fact_context"]["sources"]["skin_profile"]["source"] == "CURRENT_CONSULTATION"
     finally:
         db.close()
 

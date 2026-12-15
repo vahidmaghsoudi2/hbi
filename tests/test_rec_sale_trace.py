@@ -10,7 +10,7 @@ from app.services.sale_service import SaleService
 
 
 def _setup(db_session):
-    customer = Customer(customer_id="CUST-TRACE", name="Trace User", consent_to_store_data=1)
+    customer = Customer(customer_id="CUST-TRACE", name="Trace User")
     case = Case(case_id="CASE-TRACE", customer_id="CUST-TRACE", case_type="CONSULTATION")
     product = Product(
         product_id="PROD-TRACE",
@@ -75,7 +75,7 @@ def test_recommendation_sale_trace_persists_and_retrieves(db_session):
 
 def test_recommendation_customer_ownership_is_enforced(db_session):
     _, case, product, inventory, recommendation = _setup(db_session)
-    other = Customer(customer_id="CUST-OTHER", name="Other User", consent_to_store_data=1)
+    other = Customer(customer_id="CUST-OTHER", name="Other User")
     db_session.add(other)
     db_session.commit()
 

@@ -42,7 +42,7 @@ def session():
 
 def _seed(session, pid="P-SALE-1", qty=10, status="ACTIVE", identity_status="VERIFIED", qa_verdict="VALID"):
     session.add(
-        Customer(customer_id="CUST-1", name="Buyer", consent_to_store_data=1)
+        Customer(customer_id="CUST-1", name="Buyer")
     )
     session.add(
         Product(
@@ -121,7 +121,7 @@ def test_inactive_product_rejected(session):
 
 
 def test_missing_product_rejected(session):
-    session.add(Customer(customer_id="CUST-1", name="B", consent_to_store_data=0))
+    session.add(Customer(customer_id="CUST-1", name="B"))
     session.commit()
     with pytest.raises(ValueError, match="Product .* not found"):
         SaleService(session).create_sale(
@@ -132,7 +132,7 @@ def test_missing_product_rejected(session):
 
 
 def test_missing_inventory_rejected(session):
-    session.add(Customer(customer_id="CUST-1", name="B", consent_to_store_data=0))
+    session.add(Customer(customer_id="CUST-1", name="B"))
     session.add(
         Product(
             product_id="P-ONLY",
@@ -226,7 +226,7 @@ def test_client_price_cannot_override_inventory_sale_price(session):
 
 def test_total_sales_is_customer_scoped(session):
     _seed(session, qty=10)
-    other = Customer(customer_id="CUST-2", name="Other Buyer", consent_to_store_data=1)
+    other = Customer(customer_id="CUST-2", name="Other Buyer")
     session.add(other)
     session.flush()
 

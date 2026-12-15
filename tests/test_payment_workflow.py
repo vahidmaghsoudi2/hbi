@@ -41,7 +41,7 @@ def session():
 
 
 def _sale(session, qty=5):
-    session.add(Customer(customer_id="C1", name="Buyer", consent_to_store_data=1))
+    session.add(Customer(customer_id="C1", name="Buyer"))
     session.add(
         Product(
             product_id="P1",
@@ -204,8 +204,8 @@ def test_payment_authorization_http_contract(client, db_session):
     from app.core.auth import create_access_token
     from app.models.user_role import UserRole, ROLE_ADMIN
     db_session.add_all([
-        Customer(customer_id="HTTP-C1", name="Owner", consent_to_store_data=1),
-        Customer(customer_id="HTTP-C2", name="Foreign", consent_to_store_data=1),
+        Customer(customer_id="HTTP-C1", name="Owner"),
+        Customer(customer_id="HTTP-C2", name="Foreign"),
         UserRole(user_role_id="UR-ADMIN-HTTP", subject_id="USR_ADMIN", role=ROLE_ADMIN),
     ])
     db_session.flush()

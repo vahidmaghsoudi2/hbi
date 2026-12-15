@@ -56,7 +56,26 @@ async function request<T>(
   const res = await fetch(`${BASE}${path}`, { ...options, headers });
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`HTTP ${res.status}: ${body}`);
+    let message = res.status === 409
+      ? "این اطلاعات با یک پرونده موجود تعارض دارد."
+      : res.status === 422
+        ? "اطلاعات واردشده معتبر نیست؛ موارد مشخص‌شده را بررسی کن."
+        : res.status === 404
+          ? "پرونده یا اطلاعات درخواستی پیدا نشد."
+          : res.status === 403
+            ? "دسترسی لازم برای این عملیات وجود ندارد."
+            : "انجام درخواست با خطا روبه‌رو شد.";
+    try {
+      const parsed = JSON.parse(body) as { detail?: unknown; message?: unknown };
+      const detail = parsed.detail ?? parsed.message;
+      if (typeof detail === "string" && detail.trim()) message = detail;
+      else if (detail && typeof detail === "object" && "message" in detail && typeof (detail as { message?: unknown }).message === "string") {
+        message = String((detail as { message: string }).message);
+      }
+    } catch {
+      if (body.trim() && !body.trim().startsWith("{")) message = body.trim();
+    }
+    throw new Error(message);
   }
   return res.json() as Promise<T>;
 }
@@ -145,6 +164,112 @@ export function getCustomerById(customerId: string, token: string): Promise<Reco
     `/customers/id/${encodeURIComponent(customerId)}`,
     {},
     token
+  );
+}
+
+export interface OperatorCustomerProfileDocument {
+  schema_version: 1;
+  current: Record<string, unknown>;
+  history: Array<Record<string, unknown>>;
+  legacy_observations?: string;
+}
+
+export interface OperatorCustomerCaseDTO {
+  case_id: string;
+  case_type?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  consultation_context?: Record<string, unknown> | null;
+  followups?: Array<{
+    follow_up_id: string;
+    scheduled_at?: string | null;
+    status: string;
+    created_at?: string | null;
+  }>;
+}
+
+export interface OperatorCustomerSearchResponse {
+  found: boolean;
+  customer: CustomerSearchResult | null;
+  matches: CustomerSearchResult[];
+  ambiguous: boolean;
+  duplicate_mobile?: boolean;
+}
+
+export function searchOperatorCustomer(
+  criteria: { mobile?: string; familyName?: string; customerId?: string },
+  operatorToken: string
+): Promise<OperatorCustomerSearchResponse> {
+  const params = new URLSearchParams();
+  if (criteria.mobile?.trim()) params.set("mobile", criteria.mobile.trim());
+  if (criteria.familyName?.trim()) params.set("family_name", criteria.familyName.trim());
+  if (criteria.customerId?.trim()) params.set("customer_id", criteria.customerId.trim());
+  return request(
+    `/customers/operator-search?${params.toString()}`,
+    {},
+    operatorToken
+  );
+}
+
+export function createOperatorCustomer(
+  body: { name: string; family_name?: string; mobile?: string; guest?: boolean },
+  operatorToken: string
+): Promise<CustomerSearchResult> {
+  return request(
+    "/customers/operator",
+    { method: "POST", body: JSON.stringify(body) },
+    operatorToken
+  );
+}
+
+export function getOperatorCustomerProfile(
+  customerId: string,
+  operatorToken: string
+): Promise<{
+  customer: CustomerSearchResult;
+  profile: OperatorCustomerProfileDocument;
+  cases: OperatorCustomerCaseDTO[];
+  customer_followups?: Array<{
+    follow_up_id: string;
+    customer_id: string;
+    case_id: null;
+    scheduled_at?: string | null;
+    status: string;
+    created_at?: string | null;
+  }>;
+}> {
+  return request(
+    `/customers/operator/${encodeURIComponent(customerId)}/profile`,
+    {},
+    operatorToken
+  );
+}
+
+export function createOperatorCustomerFollowUp(
+  customerId: string,
+  body: { case_id?: string; scheduled_at: string; recommendation_id?: string; feedback_id?: string },
+  operatorToken: string
+): Promise<{ follow_up_id: string; case_id?: string | null; customer_id: string; scheduled_at: string; status: string }> {
+  return request(
+    `/customers/operator/${encodeURIComponent(customerId)}/follow-ups`,
+    { method: "POST", body: JSON.stringify(body) },
+    operatorToken
+  );
+}
+
+export function saveOperatorCustomerProfile(
+  customerId: string,
+  profile: Record<string, unknown>,
+  operatorToken: string,
+  reason?: string
+): Promise<{ customer_id: string; profile: OperatorCustomerProfileDocument; saved_version: string }> {
+  return request(
+    `/customers/operator/${encodeURIComponent(customerId)}/profile`,
+    {
+      method: "PUT",
+      body: JSON.stringify({ profile, reason }),
+    },
+    operatorToken
   );
 }
 

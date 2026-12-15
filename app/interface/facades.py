@@ -36,8 +36,7 @@ def _to_customer_dto(c) -> CustomerDTO:
         customer_id=c.customer_id,
         name=c.name,
         family_name=getattr(c, "family_name", None),
-        mobile=c.mobile,
-        consent_to_store_data=c.consent_to_store_data
+        mobile=c.mobile
     )
 
 def _to_case_dto(c) -> CaseDTO:
@@ -148,13 +147,12 @@ class CustomerFacade:
     def __init__(self, db: Session):
         self.service = CustomerService(db)
 
-    def register(self, name: str, mobile: Optional[str] = None, consent: int = 0, family_name: Optional[str] = None) -> CustomerDTO:
+    def register(self, name: str, mobile: Optional[str] = None, family_name: Optional[str] = None) -> CustomerDTO:
         try:
             customer = self.service.register_customer(
                 name=name,
                 family_name=family_name,
-                mobile=mobile,
-                consent_to_store_data=consent
+                mobile=mobile
             )
             return _to_customer_dto(customer)
         except ValueError as e:

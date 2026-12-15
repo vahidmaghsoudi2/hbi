@@ -1,4 +1,4 @@
-from sqlalchemy.engine import Engine
+import sqlite3
 from sqlalchemy import event
 import pytest
 from sqlalchemy import create_engine, event
@@ -17,14 +17,10 @@ from app.interface.facades import (
 from app.interface.errors import NotFoundError, BusinessRuleError
 
 engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
-@event.listens_for(Engine, "connect")
-def set_sqlite_pragma(dbapi_connection, connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
-
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
+    if not isinstance(dbapi_connection, sqlite3.Connection):
+        return
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
@@ -83,8 +79,7 @@ def sample_customer(db):
     repo = CustomerRepository(db)
     return repo.create(
         customer_id="C001",
-        name="Test Customer",
-        consent_to_store_data=1
+        name="Test Customer"
     )
 
 @pytest.fixture
@@ -117,15 +112,15 @@ def test_product_facade_get_verified(db, sample_product):
 
 def test_customer_facade_register(db):
     facade = CustomerFacade(db)
-    dto = facade.register(name="New Customer", mobile="09120001122", consent=1)
+    dto = facade.register(name="New Customer", mobile="09120001122")
     assert dto.name == "New Customer"
     assert dto.mobile == "09120001122"
 
 def test_customer_facade_duplicate_mobile(db):
     facade = CustomerFacade(db)
-    facade.register(name="First", mobile="09120003344", consent=1)
+    facade.register(name="First", mobile="09120003344")
     with pytest.raises(BusinessRuleError):
-        facade.register(name="Second", mobile="09120003344", consent=1)
+        facade.register(name="Second", mobile="09120003344")
 
 def test_case_facade_create_and_find(db, sample_customer):
     facade = CaseFacade(db)

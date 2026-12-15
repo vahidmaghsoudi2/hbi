@@ -16,7 +16,7 @@ def db(db_session):
 
 def test_register_guest_and_profile(db):
     svc = CustomerService(db)
-    g = svc.register_guest(name="مهمان تست", concerns="ضدآفتاب", consent_to_store_data=1)
+    g = svc.register_guest(name="مهمان تست", concerns="ضدآفتاب")
     assert g.customer_id.startswith("CUST_GUEST_")
     assert g.mobile is None
     profile = svc.build_recommendation_profile(g)
@@ -30,7 +30,6 @@ def test_intake_new_and_update_concerns(db):
         family_name="سارا",
         mobile="09129990001",
         concerns="آبرسان",
-        consent=1,
     )
     assert c1.customer_id.startswith("CUST_")
     assert c1.concerns == "آبرسان"
@@ -40,7 +39,6 @@ def test_intake_new_and_update_concerns(db):
         family_name="سارا",
         mobile="09129990001",
         concerns="ضدآفتاب, لک",
-        consent=1,
     )
     assert c2.customer_id == c1.customer_id
     assert c2.name == c1.name
@@ -54,7 +52,6 @@ def test_build_profile_prefers_explicit_concerns(db):
         name="رضا",
         mobile="09129990002",
         concerns="مو",
-        consent=0,
     )
     profile = svc.build_recommendation_profile(c, concerns="ضدآفتاب")
     assert profile["concerns"] == "ضدآفتاب"
@@ -74,7 +71,6 @@ def test_gallery_flow_customer_case_profile(db):
         name="مینا",
         mobile="09129990003",
         concerns="ضدآفتاب, پوست چرب",
-        consent=1,
     )
     case = CaseService(db).create_case(customer_id=c.customer_id, case_type="OPEN")
     profile = svc.build_recommendation_profile(c)

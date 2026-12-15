@@ -31,7 +31,7 @@
 | **Case** | customer_id، هدف/نگرانی جلسه | case_id، identified_needs |
 | **Recommendation** | profile تازه + Visit answers (نه حدس) | recommendation_id، eligibility، دلیل |
 | **Sale / POS fallback** | customer_id | purchase event → Timeline + Outcome |
-| **Follow-up** | contact preference، Factهای مرتبط | رضایت، واکنش، نیاز پیگیری |
+| **Follow-up** | زمان پیگیری و Factهای مرتبط | واکنش، نتیجه، نیاز پیگیری |
 | **Evidence / Product** | — (فقط خواندن قوانین Safety) | محدودیت توصیه |
 | **Auth** | customer_id برای ownership | — |
 

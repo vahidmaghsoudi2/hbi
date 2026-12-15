@@ -1,4 +1,4 @@
-"""Customer Profile Fact — versioned, consent-gated reusable customer knowledge."""
+"""Customer Profile Fact — versioned, reusable customer knowledge."""
 from sqlalchemy import CheckConstraint, Column, DateTime, ForeignKey, String, Text
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship

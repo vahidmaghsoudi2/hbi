@@ -15,7 +15,6 @@ def _seed_customer_case(db_session):
     customer = Customer(
         customer_id="OCTX-CUST-1",
         name="Outcome Context Owner",
-        consent_to_store_data=1,
     )
     case = Case(
         case_id="OCTX-CASE-1",
@@ -164,7 +163,6 @@ def test_foreign_case_cannot_expose_outcome_context(client, db_session):
     foreign = Customer(
         customer_id="OCTX-CUST-2",
         name="Other Customer",
-        consent_to_store_data=1,
     )
     foreign_case = Case(
         case_id="OCTX-CASE-2",

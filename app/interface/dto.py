@@ -23,7 +23,6 @@ class CustomerDTO:
     name: str
     family_name: Optional[str] = None
     mobile: Optional[str] = None
-    consent_to_store_data: int = 0
 
 @dataclass
 class CaseDTO:

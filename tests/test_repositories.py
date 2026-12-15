@@ -1,5 +1,4 @@
-from sqlalchemy.engine import Engine
-from sqlalchemy import event
+import sqlite3
 import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker
@@ -23,14 +22,10 @@ from app.repositories import (
 
 # ایجاد engine و فعال‌سازی foreign_keys
 engine = create_engine("sqlite:///:memory:", connect_args={"check_same_thread": False})
-@event.listens_for(Engine, "connect")
-def set_sqlite_pragma(dbapi_connection, connection_record):
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
-
 @event.listens_for(engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):
+    if not isinstance(dbapi_connection, sqlite3.Connection):
+        return
     cursor = dbapi_connection.cursor()
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
@@ -64,8 +59,7 @@ def sample_customer(db):
     repo = CustomerRepository(db)
     customer = repo.create(
         customer_id="C001",
-        name="Test Customer",
-        consent_to_store_data=1
+        name="Test Customer"
     )
     return customer
 
@@ -107,8 +101,7 @@ def test_customer_repository_create(db):
     repo = CustomerRepository(db)
     customer = repo.create(
         customer_id="C002",
-        name="CustomerX",
-        consent_to_store_data=1
+        name="CustomerX"
     )
     assert customer.customer_id == "C002"
 
@@ -117,8 +110,7 @@ def test_customer_repository_find_by_mobile(db):
     customer = repo.create(
         customer_id="C003",
         name="CustomerY",
-        mobile="09121234567",
-        consent_to_store_data=1
+        mobile="09121234567"
     )
     found = repo.find_by_mobile("09121234567")
     assert found is not None

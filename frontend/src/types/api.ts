@@ -100,9 +100,10 @@ export interface CustomerSearchResult {
   name: string;
   family_name?: string | null;
   mobile?: string | null;
-  consent_to_store_data?: number;
   concerns?: string | null;
   skin_profile?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
 }
 
 /** POST /api/v1/customers/intake request */
@@ -111,7 +112,6 @@ export interface CustomerIntakeRequest {
   family_name?: string;
   mobile?: string;
   concerns?: string;
-  consent?: number;
   skin_profile?: unknown;
   guest?: boolean;
   case_type?: string;

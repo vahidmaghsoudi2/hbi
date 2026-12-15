@@ -19,6 +19,8 @@ import {
   getTotalSales,
   getCustomerById,
   searchCustomers,
+  searchOperatorCustomer,
+  getOperatorCustomerProfile,
   getInventoryByProduct,
   getCurrentFx,
   listSalesByCustomer,
@@ -29,6 +31,7 @@ import {
 } from "../api/client";
 import ProductIntakePanel from "./ProductIntakePanel";
 import ProductReviewPanel from "./ProductReviewPanel";
+import CustomerProfileWorkspace from "./CustomerProfileWorkspace";
 import SkinProductEncyclopedia from "./SkinProductEncyclopedia";
 import SkinProblemBank from "./SkinProblemBank";
 import type {
@@ -62,6 +65,22 @@ const SKIN_OPTIONS = ["خشک", "چرب", "مختلط", "معمولی", "حسا�
 const CONSULTATION_LINES = [{ id: "SKIN", label: "پوست" }] as const;
 const INITIAL_RECOMMENDATION_LIMIT = 5;
 
+const CUSTOMER_PROFILE_SECTIONS = [
+  { key: "basic_identity", title: "۱. اطلاعات پایه مشتری", help: "نام، موبایل، تاریخ تولد، سن، جنسیت در صورت ارتباط، محل زندگی، شغل، تاریخ مراجعه اول و شناسه پرونده." },
+  { key: "skin_baseline", title: "۲. مشخصات پایه پوست", help: "نوع پوست، کم‌آبی، حساسیت، قرمزی، آکنه، لک، خشکی، منافذ، بافت، نواحی صورت، تیپ فیتزپاتریک، واکنش به آفتاب و تغییرات فصلی." },
+  { key: "hair_baseline", title: "۳. مشخصات پایه مو", help: "حالت، تراکم، تخلخل، وضعیت ساقه، رنگ و دکلره، اقدامات شیمیایی و استفاده از حرارت." },
+  { key: "scalp_baseline", title: "۴. مشخصات پوست سر", help: "نوع پوست سر، پوسته‌ریزی، خارش، قرمزی، دفعات شست‌وشو و واکنش‌های شناخته‌شده." },
+  { key: "skin_concerns", title: "۵. مشکلات پوست", help: "برای هر مشکل: شرح مشتری، محل، اولویت، شروع و مدت، روند، شدت از ۰ تا ۱۰، علائم، ظاهر، عوامل تشدید/تسکین، سابقه، درمان‌ها و نتیجه." },
+  { key: "medical_history", title: "۶. سابقه پزشکی و محدودیت‌ها", help: "تشخیص‌های پزشک، بیماری‌های مرتبط، آلرژی و واکنش، حساسیت به ترکیبات، داروهای فعلی/قبلی، اقدامات کلینیکی، بارداری/شیردهی در صورت ارتباط و سابقه خانوادگی." },
+  { key: "current_routine", title: "۷. روتین فعلی", help: "صبح و شب، دسته محصول، نام و برند، شروع مصرف، دفعات، مقدار، ترتیب، واکنش، نتیجه و وضعیت مصرف." },
+  { key: "previous_products_treatments", title: "۸. محصولات و درمان‌های قبلی", help: "محصول یا درمان، برند، مواد کلیدی، مشکل هدف، مدت و دفعات، پایبندی، نتیجه، عارضه و دلیل قطع." },
+  { key: "lifestyle_environment", title: "۹. سبک زندگی و محیط", help: "آفتاب، کار بیرون، ضدآفتاب و تمدید، آب‌وهوا، آلودگی، محرک شغلی، تماس با آب و شوینده، تعریق، اصطکاک، خواب، استرس و فصل." },
+  { key: "goals_preferences", title: "۱۰. اهداف و ترجیحات", help: "اولویت، نتیجه مطلوب، زمان مورد انتظار، بودجه، بافت، عطر، ترکیبات ممنوع، سادگی روتین، برندهای ترجیحی، تجربه خوب/بد و محدودیت‌ها." },
+  { key: "photos_documents", title: "۱۱. عکس‌ها و اسناد", help: "توضیح عکس روبرو، نیم‌رخ‌ها، کلوزآپ مشکلات، ناحیه، تاریخ، شرح، اسناد و مقایسه تصاویر قبلی. فایل‌ها جداگانه پیوست شوند." },
+  { key: "consultations_followups", title: "۱۲. مشاوره و پیگیری", help: "تاریخ جلسه، مشکلات بررسی‌شده، اطلاعات ناقص، محصولات بررسی/پیشنهاد/انتخاب، منطق، روش مصرف، پرهیزها، ارجاع، پیگیری، پایبندی، نتیجه و واکنش." },
+  { key: "data_governance", title: "۱۳. منشأ و حاکمیت داده", help: "برای هر داده منشأ را مشخص کن: اظهار مشتری، مشاهده اپراتور، سند یا تشخیص پزشک. موارد نامشخص را UNKNOWN بنویس؛ برداشت مشتری را تشخیص پزشکی ثبت نکن؛ تعارض‌ها را جدا نگه دار." },
+] as const;
+
 type Panel = "home" | "consult" | "previous" | "profile" | "catalog" | "review" | "intake" | "results" | "sales" | "about" | "skin-encyclopedia" | "skin-problems";
 type MainSection = "home" | "customers" | "consultation" | "sales" | "products" | "inventory" | "purchases" | "reports" | "encyclopedia" | "skin-knowledge";
 type PageView = "main" | "section" | "content";
@@ -76,7 +95,11 @@ export default function NewHomePage() {
   const [customerId, setCustomerId] = useState<string | null>(() => sessionStorage.getItem("hbi_customer_id"));
   const [caseId, setCaseId] = useState<string | null>(() => sessionStorage.getItem("hbi_case_id"));
   const [name, setName] = useState("");
+  const [familyName, setFamilyName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [consultationGuest, setConsultationGuest] = useState(false);
+  const [consultationCustomerId, setConsultationCustomerId] = useState<string | null>(null);
+  const [consultationCustomerMatches, setConsultationCustomerMatches] = useState<CustomerSearchResult[]>([]);
   const [consultationLine, setConsultationLine] = useState<string>("SKIN");
   const [concerns, setConcerns] = useState<string[]>([]);
   const [skin, setSkin] = useState<string[]>([]);
@@ -111,6 +134,10 @@ export default function NewHomePage() {
   const [totalSales, setTotalSales] = useState<number | null>(null);
   const [editProduct, setEditProduct] = useState<ProductDTO | null>(null);
   const [profileSaving, setProfileSaving] = useState(false);
+  const [consultationProfileValues, setConsultationProfileValues] = useState<Record<string, string>>({});
+  const [consultationProfileLoaded, setConsultationProfileLoaded] = useState(false);
+  const [consultationProfileBusy, setConsultationProfileBusy] = useState(false);
+  const [consultationProfileReviewed, setConsultationProfileReviewed] = useState(false);
   const [customerSearch, setCustomerSearch] = useState("");
   const [customerSearchResults, setCustomerSearchResults] = useState<CustomerSearchResult[]>([]);
   const [purchaseHistory, setPurchaseHistory] = useState<SaleDTO[]>([]);
@@ -308,6 +335,167 @@ export default function NewHomePage() {
     setter(list.includes(value) ? list.filter((x) => x !== value) : [...list, value]);
   }
 
+  function formatOperatorProfileValue(value: unknown, depth = 0): string {
+    if (value === null || value === undefined || value === "") return "";
+    const valueLabels: Record<string, string> = {
+      CUSTOMER: "اظهار مشتری", OPERATOR_OBSERVATION: "مشاهده اپراتور",
+      DOCUMENT: "مدرک ارائه‌شده", PHYSICIAN_DIAGNOSIS: "تشخیص ثبت‌شده پزشک",
+      CLEANSING_GEL: "ژل شست‌وشو", MICELLAR: "میسلار", TONER: "تونر",
+      HYDRATING_MOISTURIZER: "مرطوب‌کننده / آبرسان", SUNSCREEN: "ضدآفتاب",
+      BRIGHTENING_SPOT: "ضدلک / روشن‌کننده", ANTI_ACNE: "ضدجوش",
+      EXFOLIANT: "لایه‌بردار", SERUM_TREATMENT: "سرم / درمان هدفمند",
+      OTHER_SKIN: "سایر محصولات پوستی", TREATMENT: "درمان / اقدام کلینیکی",
+      SCHEDULED: "برنامه‌ریزی‌شده", COMPLETED: "انجام‌شده", CANCELLED: "لغوشده",
+      VERIFIED: "بررسی و تأیید شده", PARTIAL: "اطلاعات ناقص", UNKNOWN: "نامشخص",
+      ACTIVE: "هنوز وجود دارد", IMPROVING: "در حال بهبود", RESOLVED: "برطرف شده", RECURRING: "عودکننده / دوره‌ای",
+      PENDING: "در انتظار بررسی", CONFLICT: "دارای تعارض",
+      SKIN: "مشاوره پوست", OPEN: "مراجعه عمومی",
+    };
+    if (typeof value === "string") {
+      const trimmed = value.trim();
+      if (depth < 5 && (trimmed.startsWith("{") || trimmed.startsWith("["))) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (parsed && typeof parsed === "object") return formatOperatorProfileValue(parsed, depth + 1);
+        } catch {
+          return "یادداشت ساختاریافته قدیمی با قالب ناسازگار، برای حفظ سابقه نگهداری شده است.";
+        }
+      }
+      if (valueLabels[trimmed]) return valueLabels[trimmed];
+      if (/^[A-Z][A-Z0-9_]*$/.test(trimmed)) return "ثبت‌شده";
+      return value.replace(/[0-9]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+    }
+    if (typeof value === "number") return new Intl.NumberFormat("fa-IR").format(value);
+    if (typeof value === "boolean") return value ? "بله" : "خیر";
+    if (Array.isArray(value)) return value.map((item) => formatOperatorProfileValue(item, depth + 1)).filter(Boolean).map((item) => "• " + item).join("\n");
+    if (typeof value === "object" && depth < 5) {
+      const labels: Record<string, string> = {
+        basic_identity: "اطلاعات هویتی", name: "نام", family_name: "نام خانوادگی", mobile: "شماره موبایل",
+        skin_type: "نوع پوست", dehydration: "کم‌آبی", oiliness: "میزان چربی",
+        hair_baseline: "مشخصات پایه مو", hair_texture: "حالت مو", hair_density: "تراکم مو", hair_porosity: "تخلخل مو",
+        hair_condition: "وضعیت ساقه مو", hair_color_history: "وضعیت رنگ و دکلره", chemical_treatments: "سابقه اقدامات شیمیایی", heat_styling: "استفاده از حرارت", hair_notes: "یادداشت مو",
+        scalp_baseline: "مشخصات پوست سر", scalp_type: "نوع پوست سر", scalp_flaking: "پوسته‌ریزی", scalp_itching: "خارش", scalp_redness: "قرمزی پوست سر",
+        scalp_wash_frequency: "دفعات شست‌وشو", scalp_sensitivity: "حساسیت پوست سر", scalp_notes: "یادداشت پوست سر",
+        sensitivity: "حساسیت", barrier: "وضعیت سد دفاعی", notes: "توضیحات تکمیلی",
+        skin_baseline: "مشخصات پایه پوست", skin_concerns: "مشکلات و نشانه‌های پوستی",
+        medical_history: "سوابق و محدودیت‌های مرتبط", current_routine: "روتین فعلی",
+        previous_products_treatments: "محصولات و درمان‌های قبلی",
+        lifestyle_environment: "سبک زندگی و محیط", goals_preferences: "اهداف و ترجیحات",
+        photos_documents: "یادداشت تصاویر و مدارک", consultations_followups: "مشاوره و پیگیری",
+        data_governance: "وضعیت تکمیل اطلاعات", title: "موضوع", areas: "محل درگیری",
+        onset: "زمان شروع", duration: "مدت", course: "روند تغییر",
+        severity: "شدت از نگاه مشتری", priority: "اولویت از نگاه مشتری",
+        symptoms: "علائم همراه", triggers: "عوامل تشدیدکننده احتمالی",
+        reliefs: "عوامل تسکین‌دهنده از نگاه مشتری", time_pattern: "زمان یا موقعیت بروز",
+        impact: "اثر بر زندگی روزمره", customer_description: "شرح مشتری",
+        operator_observation: "مشاهده اپراتور", information_source: "منشأ اطلاعات",
+        product_categories_to_review: "دسته‌های محصول برای بررسی",
+        product_features_to_check: "ویژگی‌های محصول برای بررسی",
+        product_name: "نام دقیق محصول", brand: "برند", category: "دسته محصول",
+        frequency: "دفعات مصرف", usage_duration: "مدت مصرف", response: "نتیجه از نگاه مشتری",
+        reaction: "واکنش پوست", purpose: "هدف مصرف", active_ingredients: "ترکیبات مؤثره درج‌شده",
+        used_as_directed: "مصرف طبق دستور محصول", spf_label: "عدد SPF روی بسته",
+        reapplication: "تمدید ضدآفتاب", after_cleanse: "حس پوست پس از پاک‌سازی",
+        finish: "بافت و نمای نهایی محصول", white_cast: "سفیدک روی پوست",
+        eye_sting: "سوزش اطراف چشم", package_size: "حجم یا وزن محصول",
+        appearance: "ظاهر لک", sun_relation: "ارتباط گزارش‌شده با آفتاب",
+        acne_type: "نوع ضایعه یا جوش", dryness_pattern: "الگوی خشکی یا حساسیت",
+        medications: "داروهای مرتبط", allergies: "حساسیت‌ها و واکنش‌ها",
+        diagnosed_conditions: "سوابق تشخیص‌داده‌شده", procedures: "اقدامات پوستی اخیر",
+        sun_exposure: "مواجهه با آفتاب", sunscreen_use: "دفعات استفاده از ضدآفتاب",
+        sunscreen_reapply: "تمدید ضدآفتاب", cleansing_habit: "عادت پاک‌سازی",
+        work_exposure: "شرایط محیط کار", makeup_use: "میزان استفاده از آرایش",
+        makeup_removal: "روش پاک‌کردن آرایش", sweat_exercise: "تعریق و فعالیت بدنی",
+        climate: "شرایط آب‌وهوایی", sleep_stress: "خواب و استرس",
+        shaving_hair_removal: "اصلاح و اپیلاسیون", main_goal: "هدف اصلی",
+        budget: "محدوده بودجه", texture: "بافت ترجیحی", fragrance: "ترجیح درباره عطر",
+        routine_complexity: "میزان سادگی روتین", intake_channel: "روش دریافت اطلاعات",
+        completion_status: "وضعیت تکمیل پرسشنامه", status: "وضعیت فعلی مشکل",
+        recorded_at: "تاریخ ثبت مشکل", last_updated_at: "آخرین ویرایش", last_confirmed_at: "آخرین تأیید",
+      };
+      return Object.entries(value as Record<string, unknown>).map(([key, item]) => {
+        if (key === "id" || key.endsWith("_id")) return "";
+        const dateValue = typeof item === "string" && /(?:_at|_date)$/.test(key) ? new Date(item) : null;
+        const formatted = dateValue && !Number.isNaN(dateValue.getTime())
+          ? new Intl.DateTimeFormat("fa-IR", { dateStyle: "medium", timeStyle: "short" }).format(dateValue)
+          : formatOperatorProfileValue(item, depth + 1);
+        return formatted ? (labels[key] ?? "سایر اطلاعات") + ": " + formatted : "";
+      }).filter(Boolean).join("\n");
+    }
+    return "";
+  }
+  async function applyConsultationCustomerProfile(customer: CustomerSearchResult, operatorToken: string) {
+    const loaded = await getOperatorCustomerProfile(customer.customer_id, operatorToken);
+    const values: Record<string, string> = {};
+    for (const section of CUSTOMER_PROFILE_SECTIONS) {
+      values[section.key] = formatOperatorProfileValue(loaded.profile.current?.[section.key]);
+    }
+    setConsultationProfileValues(values);
+    setConsultationProfileLoaded(true);
+    setConsultationCustomerId(customer.customer_id);
+    setName(customer.name ?? "");
+    setFamilyName(customer.family_name ?? "");
+    setMobile(customer.mobile ?? "");
+    setConsultationGuest(false);
+    const populated = Object.values(values).filter((value) => value.trim()).length;
+    setStatusMsg(populated
+      ? "پرونده دائمی بازیابی شد؛ سوابق قبلی را مرور کن و وضعیت امروز را جداگانه ثبت کن."
+      : "مشتری شناسایی شد، اما هنوز اطلاعاتی در پروفایل دائمی ثبت نشده است.");
+    return populated;
+  }
+
+  async function loadConsultationCustomerProfile() {
+    setError(null);
+    setStatusMsg(null);
+    if (!mobile.trim() && !familyName.trim()) {
+      setError("برای بازیابی پرونده، شماره موبایل یا نام خانوادگی را وارد کن.");
+      return;
+    }
+    if (mobile.trim()) {
+      const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => {
+        const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩";
+        const f = fa.indexOf(digit);
+        return String(f >= 0 ? f : ar.indexOf(digit));
+      }).replace(/\D/g, "");
+      if (digits.length !== 11 || !digits.startsWith("09")) {
+        setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
+        return;
+      }
+    }
+    setConsultationProfileBusy(true);
+    setConsultationProfileReviewed(false);
+    setConsultationCustomerMatches([]);
+    try {
+      const operatorToken = await ensureProductSession();
+      if (!operatorToken) throw new Error("نشست اپراتور برای بازیابی پرونده در دسترس نیست.");
+      const match = await searchOperatorCustomer({
+        mobile: mobile.trim() || undefined,
+        familyName: familyName.trim() || undefined,
+      }, operatorToken);
+      if (match.duplicate_mobile) {
+        throw new Error("این شماره موبایل در چند پرونده تکرار شده است؛ ابتدا باید تعارض شماره‌ها برطرف شود.");
+      } else if (match.found && match.customer) {
+        await applyConsultationCustomerProfile(match.customer, operatorToken);
+      } else if (match.matches?.length) {
+        setConsultationCustomerMatches(match.matches);
+        setConsultationProfileValues({});
+        setConsultationProfileLoaded(false);
+        setStatusMsg("چند مشتری با این نام پیدا شد. پرونده درست را انتخاب کن.");
+      } else {
+        setConsultationProfileValues({});
+        setConsultationProfileLoaded(false);
+        setConsultationCustomerId(null);
+        setStatusMsg("پرونده‌ای پیدا نشد؛ در صورت جدید بودن مشتری، مشاوره جدید ایجاد می‌شود.");
+      }
+    } catch (err) {
+      setConsultationProfileValues({});
+      setConsultationProfileLoaded(false);
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setConsultationProfileBusy(false);
+    }
+  }
+
   async function searchPreviousCustomers() {
     setError(null);
     setStatusMsg(null);
@@ -386,8 +574,11 @@ export default function NewHomePage() {
       setToken(pair.access_token);
       setCustomerId(customer.customer_id);
       setCaseId(null);
-      setName(customer.family_name ?? "");
+      setName(customer.name ?? "");
+      setFamilyName(customer.family_name ?? "");
       setMobile(customer.mobile ?? "");
+    setConsultationGuest(false);
+      setConsultationCustomerId(customer.customer_id);
       setConcerns(customer.concerns ? customer.concerns.split(",").map((x) => x.trim()).filter(Boolean) : []);
       setSkin(customer.skin_profile ? customer.skin_profile.split(",").map((x) => x.trim()).filter(Boolean) : []);
       setNote("");
@@ -396,6 +587,9 @@ export default function NewHomePage() {
     setSymptomSeverity("");
     setAggravatingFactors("");
     setCurrentProducts("");
+      setConsultationProfileValues({});
+      setConsultationProfileLoaded(false);
+      setConsultationProfileReviewed(false);
       setRecs([]);
       setRecDone(false);
       setShowAllRecommendations(false);
@@ -403,7 +597,24 @@ export default function NewHomePage() {
       setLastSale(null);
       const history = await listSalesByCustomer(customer.customer_id, pair.access_token);
       setPurchaseHistory(Array.isArray(history) ? history : []);
-      setStatusMsg(`مشتری انتخاب شد و ${history.length} خرید قبلی بارگذاری شد. برای شروع مشاوره، جداگانه وارد بخش مشاوره شوید.`);
+      // Load the permanent operator-owned profile alongside purchase history.
+      // Profile retrieval is additive: a profile-service failure must not block consultation.
+      try {
+        const operatorToken = await ensureProductSession();
+        if (operatorToken) {
+          const savedProfile = await getOperatorCustomerProfile(customer.customer_id, operatorToken);
+          const values: Record<string, string> = {};
+          for (const section of CUSTOMER_PROFILE_SECTIONS) {
+            const value = savedProfile.profile.current?.[section.key];
+            values[section.key] = formatOperatorProfileValue(value);
+          }
+          setConsultationProfileValues(values);
+          setConsultationProfileLoaded(true);
+        }
+      } catch {
+        // Keep the customer and purchase history usable if profile retrieval is unavailable.
+      }
+      setStatusMsg(`مشتری انتخاب شد؛ ${history.length} خرید قبلی بارگذاری شد و پرونده دائمی برای مرور در فرم مشاوره آماده است.`);
       setCustomerSearchResults([]);
       setActive("previous");
       setPageView("content");
@@ -461,18 +672,22 @@ export default function NewHomePage() {
     setPageView(mainSection === "home" ? "main" : "section");
   }
 
-  async function ensureSession(displayName: string, concernsForGuest: string) {
+  async function ensureSession(displayName: string, concernsForGuest: string, existingCustomerId?: string) {
     let currentToken = token;
-    if (!currentToken) {
-      const guest = (await createGuest({
-        name: displayName,
-        consent: 0,
-        concerns: concernsForGuest || undefined,
-      })) as { customer_id?: string };
-      if (!guest?.customer_id) throw new Error("ایجاد پروفایل مهمان ناموفق بود.");
-      sessionStorage.setItem("hbi_customer_id", guest.customer_id);
-      setCustomerId(guest.customer_id);
-      const pair = await pilotToken({ customer_id: guest.customer_id } as PilotTokenRequest);
+    const activeCustomerId = sessionStorage.getItem("hbi_customer_id");
+    if (!currentToken || (existingCustomerId && activeCustomerId !== existingCustomerId)) {
+      let targetCustomerId = existingCustomerId;
+      if (!targetCustomerId) {
+        const guest = (await createGuest({
+          name: displayName,
+          concerns: concernsForGuest || undefined,
+        })) as { customer_id?: string };
+        if (!guest?.customer_id) throw new Error("ایجاد پرونده مشتری ناموفق بود.");
+        targetCustomerId = guest.customer_id;
+      }
+      sessionStorage.setItem("hbi_customer_id", targetCustomerId);
+      setCustomerId(targetCustomerId);
+      const pair = await pilotToken({ customer_id: targetCustomerId } as PilotTokenRequest);
       sessionStorage.setItem("hbi_access_token", pair.access_token);
       sessionStorage.setItem("hbi_refresh_token", pair.refresh_token);
       currentToken = pair.access_token;
@@ -501,7 +716,8 @@ export default function NewHomePage() {
     if (!token || !customerId) return;
     try {
       const profile = (await getCustomerById(customerId, token)) as { name?: string; family_name?: string | null; mobile?: string | null; concerns?: string | null; skin_profile?: string | null };
-      if (profile.family_name) setName(profile.family_name);
+      if (profile.name) setName(profile.name);
+      if (profile.family_name) setFamilyName(profile.family_name);
       if (profile.mobile) {
         setMobile(profile.mobile);
       }
@@ -563,19 +779,23 @@ export default function NewHomePage() {
   async function saveActiveProfile() {
     setError(null);
     setStatusMsg(null);
-    if (!name.trim()) return setError("نام خانوادگی الزامی است.");
-    if (!mobile.trim()) return setError("شماره موبایل الزامی است.");
+    if (!name.trim()) return setError("نام مشتری الزامی است.");
+    if (!consultationGuest && !mobile.trim() && !(consultationCustomerId ?? customerId)) return setError("برای ثبت مشتری جدید، شماره موبایل ۱۱ رقمی لازم است؛ برای مشتری قبلی با نام خانوادگی جست‌وجو کن یا در صورت نداشتن شماره، پرونده مهمان را فعال کن.");
+    if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
+    if (mobile.trim()) {
+      const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
+      if (digits.length !== 11 || !digits.startsWith("09")) return setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
+    }
     setProfileSaving(true);
     try {
-      const currentToken = await ensureSession(name.trim(), concernsText);
+      const currentToken = await ensureSession(name.trim(), concernsText, consultationCustomerId ?? customerId ?? undefined);
       const intake = (await customerIntake({
         name: name.trim(),
-        family_name: name.trim(),
+        family_name: familyName.trim() || undefined,
         mobile: mobile.trim() || undefined,
         concerns: concernsText || undefined,
-        // No consent decision is collected in this form; preserve existing consent.
         skin_profile: skin.length ? skin.join(",") : undefined,
-        guest: false,
+        guest: consultationGuest,
         open_case: false,
       } as CustomerIntakeRequest, currentToken)) as { customer?: { customer_id?: string } };
       const resolvedId = intake?.customer?.customer_id ?? sessionStorage.getItem("hbi_customer_id");
@@ -594,11 +814,18 @@ export default function NewHomePage() {
 
   function startNewCustomer() {
     ["hbi_access_token", "hbi_refresh_token", "hbi_customer_id", "hbi_case_id", "hbi_concerns"].forEach((k) => sessionStorage.removeItem(k));
+    setConsultationProfileValues({});
+    setConsultationProfileLoaded(false);
+    setConsultationProfileReviewed(false);
     setToken(null);
     setCustomerId(null);
     setCaseId(null);
     setName("");
+    setFamilyName("");
     setMobile("");
+    setConsultationGuest(false);
+    setConsultationCustomerId(null);
+    setConsultationCustomerMatches([]);
     setConsultationLine("SKIN");
     setConcerns([]);
     setSkin([]);
@@ -617,25 +844,58 @@ export default function NewHomePage() {
     setRecDone(false);
     setRecs([]);
     setShowAllRecommendations(false);
-    if (!name.trim()) return setError("نام الزامی است.");
-    if (!mobile.trim()) return setError("شماره موبایل الزامی است.");
+    if (!name.trim()) return setError("نام مشتری الزامی است.");
+    if (!consultationGuest && !mobile.trim() && !familyName.trim() && !(consultationCustomerId ?? customerId)) return setError("شماره موبایل یا نام خانوادگی مشتری را وارد کن؛ برای مراجعه بدون شماره، پرونده مهمان را فعال کن.");
+    if (consultationGuest && mobile.trim()) return setError("برای پرونده مهمان، شماره موبایل را خالی بگذار.");
+    if (mobile.trim()) {
+      const digits = mobile.replace(/[۰-۹٠-٩]/g, (digit) => { const fa = "۰۱۲۳۴۵۶۷۸۹", ar = "٠١٢٣٤٥٦٧٨٩"; const f = fa.indexOf(digit); return String(f >= 0 ? f : ar.indexOf(digit)); }).replace(/\D/g, "");
+      if (digits.length !== 11 || !digits.startsWith("09")) return setError("شماره موبایل باید دقیقاً ۱۱ رقم و با ۰۹ شروع شود.");
+    }
     if (!consultationLine) return setError("ابتدا لاین مشاوره را انتخاب کنید.");
     if (!concernsText) return setError("حداقل یک موضوع مشاوره را انتخاب کنید.");
+    if (consultationProfileLoaded && Object.values(consultationProfileValues).some((value) => value.trim()) && !consultationProfileReviewed) {
+      return setError("پرونده قبلی مشتری را مرور و تأیید کنید؛ سپس مشاوره را ثبت کنید.");
+    }
     setBusy(true);
     try {
-      // Case-scoped concerns must not be written during guest bootstrap.
-      const currentToken = await ensureSession(name.trim(), "");
+      // Resolve an existing record first; never create a second customer for an already-used mobile.
+      let targetCustomerId = consultationCustomerId ?? customerId ?? undefined;
+      let resolvedFamilyName = familyName.trim();
+      let resolvedMobile = mobile.trim();
+      if (!consultationGuest && !targetCustomerId && (resolvedMobile || resolvedFamilyName)) {
+        const operatorToken = await ensureProductSession();
+        if (!operatorToken) throw new Error("نشست اپراتور برای شناسایی مشتری در دسترس نیست.");
+        const match = await searchOperatorCustomer({
+          mobile: resolvedMobile || undefined,
+          familyName: resolvedFamilyName || undefined,
+        }, operatorToken);
+        if (match.duplicate_mobile) {
+          throw new Error("این شماره موبایل در چند پرونده تکرار شده است؛ برای جلوگیری از ثبت روی مشتری اشتباه، ابتدا تعارض را برطرف کن.");
+        } else if (match.found && match.customer) {
+          targetCustomerId = match.customer.customer_id;
+          resolvedFamilyName = resolvedFamilyName || match.customer.family_name || "";
+          resolvedMobile = resolvedMobile || match.customer.mobile || "";
+          const populated = await applyConsultationCustomerProfile(match.customer, operatorToken);
+          if (populated > 0) {
+            throw new Error("پرونده قبلی مشتری بازیابی شد. ابتدا خلاصه سوابق را مرور و تأیید کن، سپس ثبت مشاوره را دوباره اجرا کن.");
+          }
+        } else if (match.matches?.length) {
+          setConsultationCustomerMatches(match.matches);
+          throw new Error("چند مشتری با این مشخصات پیدا شد. ابتدا پرونده درست را از فهرست انتخاب کن.");
+        }
+      }
+      if (!consultationGuest && !targetCustomerId && !resolvedMobile) throw new Error("مشتری جدید باید شماره موبایل ۱۱ رقمی داشته باشد؛ برای مراجعه بدون شماره، پرونده مهمان را انتخاب کن.");
+      const currentToken = await ensureSession(name.trim(), "", targetCustomerId);
       sessionStorage.setItem("hbi_concerns", concernsText);
       const intake = (await customerIntake(
         {
           name: name.trim(),
-          family_name: name.trim(),
-          mobile: mobile.trim() || undefined,
+          family_name: resolvedFamilyName || undefined,
+          mobile: resolvedMobile || undefined,
           concerns: concernsText,
-          // Omitted consent means no new decision; backend preserves existing consent.
           skin_profile: skin.length ? skin.join(",") : undefined,
           case_type: consultationLine,
-          guest: false,
+          guest: consultationGuest,
           open_case: true,
         } as CustomerIntakeRequest,
         currentToken
@@ -1194,14 +1454,60 @@ export default function NewHomePage() {
                 <legend>۱) هویت</legend>
                 <div className="pro-grid-2">
                   <div>
-                    <label className="pro-label" htmlFor="name">نام خانوادگی *</label>
-                    <input id="name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="نام خانوادگی مشتری" />
+                    <label className="pro-label" htmlFor="name">نام *</label>
+                    <input id="name" className="pro-input" value={name} onChange={(e) => { setName(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="نام مشتری" />
                   </div>
                   <div>
-                    <label className="pro-label" htmlFor="mobile">موبایل *</label>
-                    <input id="mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" />
+                    <label className="pro-label" htmlFor="family-name">نام خانوادگی</label>
+                    <input id="family-name" className="pro-input" value={familyName} onChange={(e) => { setFamilyName(e.target.value); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="نام خانوادگی مشتری" />
+                  </div>
+                  <div>
+                    <label className="pro-label" htmlFor="mobile">موبایل (۱۱ رقم و یکتا)</label>
+                    <input id="mobile" className="pro-input" inputMode="numeric" maxLength={20} value={mobile} onChange={(e) => { setMobile(e.target.value); setConsultationGuest(false); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); setConsultationCustomerId(null); }} placeholder="۱۱ رقم، ۰۹..." />
+                    <label className="pro-check-card" style={{ marginTop: "0.5rem" }}>
+                      <input type="checkbox" checked={consultationGuest} onChange={(e) => { setConsultationGuest(e.target.checked); if (e.target.checked) { setMobile(""); setConsultationCustomerId(null); setConsultationProfileValues({}); setConsultationProfileLoaded(false); setConsultationProfileReviewed(false); } }} />
+                      <span>مراجعه بدون شماره موبایل؛ پرونده مهمان بساز.</span>
+                    </label>
                   </div>
                 </div>
+                <div className="pro-actions">
+                  <button type="button" className="pro-btn-secondary" onClick={() => void loadConsultationCustomerProfile()} disabled={consultationProfileBusy || busy}>
+                    {consultationProfileBusy ? "در حال بازیابی پرونده…" : "بازیابی سابقه و پروفایل دائمی"}
+                  </button>
+                </div>
+                {consultationCustomerMatches.length > 0 ? (
+                  <div className="pro-product-grid" style={{ marginTop: "0.75rem" }}>
+                    {consultationCustomerMatches.map((candidate) => (
+                      <article key={candidate.customer_id} className="pro-product-card">
+                        <strong>{candidate.name} {candidate.family_name ?? ""}</strong>
+                        <p className="pro-muted">{candidate.mobile ?? "بدون موبایل"} · {candidate.customer_id}</p>
+                        <button type="button" className="pro-btn-secondary" disabled={consultationProfileBusy} onClick={async () => {
+                          const operatorToken = await ensureProductSession();
+                          if (operatorToken) await applyConsultationCustomerProfile(candidate, operatorToken);
+                          setConsultationCustomerMatches([]);
+                        }}>انتخاب این مشتری</button>
+                      </article>
+                    ))}
+                  </div>
+                ) : null}
+                {consultationProfileLoaded ? (
+                  <div className="pro-panel" style={{ marginTop: "0.75rem" }}>
+                    <h3>خلاصه پرونده قبلی برای اپراتور</h3>
+                    <p className="pro-muted">این اطلاعات مرجع مرور اپراتور هستند، نه تشخیص پزشکی یا پاسخ قطعی. وضعیت امروز مشتری باید جداگانه ثبت شود.</p>
+                    {CUSTOMER_PROFILE_SECTIONS.filter((section) => (consultationProfileValues[section.key] ?? "").trim()).map((section) => (
+                      <details key={section.key} className="pro-product-card" style={{ marginBottom: "0.5rem" }}>
+                        <summary>{section.title}</summary>
+                        <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", marginBottom: 0 }}>{consultationProfileValues[section.key]}</p>
+                      </details>
+                    ))}
+                    {Object.values(consultationProfileValues).some((value) => value.trim()) ? (
+                      <label className="pro-check-card" style={{ marginTop: "0.75rem" }}>
+                        <input type="checkbox" checked={consultationProfileReviewed} onChange={(e) => setConsultationProfileReviewed(e.target.checked)} />
+                        <span>سوابق قبلی را مرور کردم و وضعیت فعلی را مستقل از سوابق ثبت می‌کنم.</span>
+                      </label>
+                    ) : <p className="pro-muted">اطلاعات قبلی برای نمایش وجود ندارد.</p>}
+                  </div>
+                ) : null}
                 </fieldset>
               <fieldset className="pro-fieldset">
                 <legend>۲) لاین مشاوره</legend>
@@ -1286,47 +1592,7 @@ export default function NewHomePage() {
         )}
 
         {pageView === "content" && active === "profile" && (
-          <section className="pro-panel">
-            <div className="pro-panel-head">
-              <div>
-                <h1>پروفایل مشتری</h1>
-                <p className="pro-lead">این پروفایل برای مشاوره و پرونده فعال است؛ اتصال مشتری به فروش فقط با انتخاب صریح در فرم فروش انجام می‌شود.</p>
-              </div>
-              <button type="button" className="pro-btn-secondary" onClick={startNewCustomer}>مشتری جدید</button>
-            </div>
-            <fieldset className="pro-fieldset">
-              <legend>اطلاعات مشتری فعال</legend>
-              <div className="pro-grid-2">
-                <div><label className="pro-label" htmlFor="profile-name">نام خانوادگی *</label><input id="profile-name" className="pro-input" value={name} onChange={(e) => setName(e.target.value)} /></div>
-                <div><label className="pro-label" htmlFor="profile-mobile">موبایل *</label><input id="profile-mobile" className="pro-input" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="09…" /></div>
-              </div>
-            </fieldset>
-            <dl className="pro-dl">
-              <div>
-                <dt>مشتری</dt>
-                <dd>{customerId ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>پرونده</dt>
-                <dd>{caseId ?? "—"}</dd>
-              </div>
-              <div>
-                <dt>توکن</dt>
-                <dd>{token ? "فعال" : "ندارد"}</dd>
-              </div>
-              <div>
-                <dt>concerns</dt>
-                <dd>{sessionStorage.getItem("hbi_concerns") ?? "—"}</dd>
-              </div>
-            </dl>
-            <div className="pro-actions">
-              <button type="button" className="pro-btn-primary" disabled={profileSaving} onClick={() => void saveActiveProfile()}>
-                {profileSaving ? "در حال ذخیره…" : "ذخیره پروفایل مشتری"}
-              </button>
-              <button type="button" className="pro-btn-secondary" disabled={!customerId || profileSaving} onClick={() => go("consult")}>{customerId ? "مشاوره همین مشتری" : "ابتدا مشتری را ذخیره کنید"}</button>
-              <button type="button" className="pro-btn-secondary" onClick={clearSession}>مشتری جدید</button>
-            </div>
-          </section>
+          <CustomerProfileWorkspace getOperatorToken={ensureProductSession} />
         )}
 
         {pageView === "content" && active === "catalog" && (

@@ -126,7 +126,6 @@ def test_recommendation_service_persists_review_gate_for_ingredient_conflict(db_
     db_session.add(Customer(
         customer_id=customer_id,
         name="Runtime conflict fixture",
-        consent_to_store_data=1,
     ))
     db_session.add(Case(
         case_id=case_id,

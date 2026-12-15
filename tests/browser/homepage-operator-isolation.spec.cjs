@@ -19,7 +19,7 @@ test("Home Page keeps customer recommendations when operator session fails", asy
 
   // --- Real backend: guest + customer token ---
   const guestResp = await request.post(`${api}/customers/guest`, {
-    data: { name: "Operator Isolation Guest", consent: 0, concerns: "ضدآفتاب" },
+    data: { name: "Operator Isolation Guest" concerns: "ضدآفتاب" },
   });
   expect(guestResp.ok(), await guestResp.text()).toBeTruthy();
   const guest = await guestResp.json();
@@ -42,8 +42,7 @@ test("Home Page keeps customer recommendations when operator session fails", asy
       name: "Isolation",
       family_name: "Operator",
       mobile,
-      concerns: "ضدآفتاب",
-      consent: 0,
+      concerns: "ضدآفتاب"
       skin_profile: "خشک",
       case_type: "SKIN",
       guest: false,

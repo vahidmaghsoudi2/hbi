@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any, Dict, Optional
 
 from sqlalchemy.orm import Session
@@ -44,7 +45,42 @@ class ProfileFactContextService:
             entry["provenance"] = provenance
         return entry
 
+    @classmethod
+    def _sanitize_historical_profile(cls, value: Any) -> Any:
+        """Keep structured historical profile fields; drop free-text note channels."""
+        excluded_keys = {
+            "notes", "note", "operator_notes", "operator_note", "internal_notes",
+            "staff_notes", "customer_notes", "operator_observation",
+            "customer_description", "description", "free_text",
+            "legacy_observations", "reason", "comment", "comments",
+        }
+        if isinstance(value, dict):
+            result = {}
+            for key, item in value.items():
+                normalized_key = str(key).strip().lower()
+                if normalized_key in excluded_keys or normalized_key.endswith("_notes"):
+                    continue
+                sanitized = cls._sanitize_historical_profile(item)
+                if sanitized not in ({}, [], None, ""):
+                    result[str(key)] = sanitized
+            return result
+        if isinstance(value, list):
+            return [
+                sanitized
+                for item in value
+                if (sanitized := cls._sanitize_historical_profile(item)) not in ({}, [], None, "")
+            ]
+        if isinstance(value, str):
+            return value.strip()
+        return value
+
     def build(self, case: Case, current_input: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """Build consultation context using only values explicitly confirmed for this visit.
+
+        Stored profile facts and legacy profile fields are returned as historical
+        trace data. ACTIVE is a storage lifecycle state, not proof that a changing
+        customer attribute is still current today.
+        """
         customer = self.db.get(Customer, case.customer_id)
         if customer is None:
             raise ValueError("Customer not found")
@@ -52,12 +88,53 @@ class ProfileFactContextService:
         current = dict(current_input or {})
         profile: Dict[str, Any] = {}
         trace: Dict[str, Any] = {
-            "version": "1",
+            "version": "2",
             "sources": {},
             "excluded": [],
             "conflicts": [],
             "unknowns": [],
+            "historical": [],
+            "historical_profile_snapshot": {},
         }
+
+        raw_profile = getattr(customer, "observations", None)
+        if raw_profile:
+            try:
+                stored_document = json.loads(raw_profile)
+            except (TypeError, ValueError):
+                stored_document = None
+            if (
+                isinstance(stored_document, dict)
+                and stored_document.get("schema_version") == 1
+                and isinstance(stored_document.get("current"), dict)
+            ):
+                snapshot = {}
+                historical_sections = {
+                    "skin_baseline", "skin_concerns", "hair_baseline", "scalp_baseline",
+                    "current_routine", "previous_products_treatments",
+                    "lifestyle_environment", "goals_preferences",
+                }
+                collection_sections = {
+                    "skin_concerns", "current_routine", "previous_products_treatments",
+                }
+                for section, section_value in stored_document["current"].items():
+                    # Only recommendation-relevant structured sections are
+                    # projected. Identity, medical history, documents, and
+                    # follow-up notes require separate current confirmation.
+                    if section not in historical_sections:
+                        continue
+                    if section in collection_sections:
+                        if not isinstance(section_value, list):
+                            continue
+                        section_value = [
+                            item for item in section_value if isinstance(item, dict)
+                        ]
+                    elif not isinstance(section_value, dict):
+                        continue
+                    sanitized = self._sanitize_historical_profile(section_value)
+                    if sanitized not in ({}, [], None, ""):
+                        snapshot[str(section)] = sanitized
+                trace["historical_profile_snapshot"] = snapshot
 
         legacy = {
             "skin_profile": getattr(customer, "skin_profile", None),
@@ -65,25 +142,25 @@ class ProfileFactContextService:
             "scalp_profile": getattr(customer, "scalp_profile", None),
             "age_range": getattr(customer, "age_range", None),
             "concerns": getattr(customer, "concerns", None),
-            "operator_notes": getattr(customer, "operator_notes", None),
         }
-
-        facts = []
-        if customer.consent_to_store_data == 1:
-            facts = (
-                self.db.query(ProfileFact)
-                .filter(
-                    ProfileFact.customer_id == case.customer_id,
-                    ProfileFact.attribute_key.in_(CONTEXT_KEYS),
-                )
-                .order_by(ProfileFact.created_at.asc(), ProfileFact.profile_fact_id.asc())
-                .all()
-            )
-        else:
+        operator_notes = getattr(customer, "operator_notes", None)
+        if self._present(operator_notes) or any(
+            key in current for key in ("operator_notes", "operator_note", "internal_notes")
+        ):
             trace["excluded"].append({
-                "customer_id": case.customer_id,
-                "reason": "customer_consent_not_active",
+                "attribute_key": "operator_notes",
+                "reason": "free_text_operator_note_is_not_a_consultation_fact",
             })
+
+        facts = (
+            self.db.query(ProfileFact)
+            .filter(
+                ProfileFact.customer_id == case.customer_id,
+                ProfileFact.attribute_key.in_(CONTEXT_KEYS),
+            )
+            .order_by(ProfileFact.created_at.asc(), ProfileFact.profile_fact_id.asc())
+            .all()
+        )
         active_by_key: Dict[str, list[ProfileFact]] = {key: [] for key in CONTEXT_KEYS}
         for fact in facts:
             if fact.status != TRUSTED_STATUS:
@@ -98,15 +175,32 @@ class ProfileFactContextService:
 
         for key in CONTEXT_KEYS:
             current_value = current.get(key)
+            active = active_by_key[key]
             if self._present(current_value):
                 profile[key] = current_value
                 trace["sources"][key] = self._trace_entry(
                     source="CURRENT_CONSULTATION",
                     value=current_value,
                 )
+                for fact in active:
+                    trace["historical"].append({
+                        "attribute_key": key,
+                        "source": "PROFILE_FACT",
+                        "profile_fact_id": fact.profile_fact_id,
+                        "value": fact.value,
+                        "value_state": fact.value_state,
+                        "provenance": fact.provenance,
+                        "reason": "current_consultation_value_takes_precedence",
+                    })
+                if self._present(legacy[key]):
+                    trace["historical"].append({
+                        "attribute_key": key,
+                        "source": "CUSTOMER_LEGACY",
+                        "value": legacy[key],
+                        "reason": "stored_value_requires_current_customer_confirmation",
+                    })
                 continue
 
-            active = active_by_key[key]
             if len(active) > 1:
                 conflict = {
                     "attribute_key": key,
@@ -117,54 +211,63 @@ class ProfileFactContextService:
                 }
                 trace["conflicts"].append(conflict)
                 trace["sources"][key] = {
-                    "source": "PROFILE_FACT",
+                    "source": "STORED_PROFILE_CONFLICT_REQUIRES_RESOLUTION",
                     "value_state": "CONFLICTED",
                     "profile_fact_ids": conflict["profile_fact_ids"],
                 }
-                continue
-
-            if len(active) == 1:
+                for fact in active:
+                    trace["historical"].append({
+                        "attribute_key": key,
+                        "source": "PROFILE_FACT",
+                        "profile_fact_id": fact.profile_fact_id,
+                        "value": fact.value,
+                        "value_state": fact.value_state,
+                        "provenance": fact.provenance,
+                        "reason": "multiple_active_versions_are_not_current_evidence",
+                    })
+            elif len(active) == 1:
                 fact = active[0]
-                if fact.value_state == "KNOWN":
-                    profile[key] = fact.value
-                    trace["sources"][key] = self._trace_entry(
-                        source="PROFILE_FACT",
-                        value=fact.value,
-                        fact_id=fact.profile_fact_id,
-                        value_state=fact.value_state,
-                        provenance=fact.provenance,
-                    )
-                elif fact.value_state in UNKNOWN_STATES:
+                trace["sources"][key] = self._trace_entry(
+                    source="STORED_PROFILE_REQUIRES_CONFIRMATION",
+                    fact_id=fact.profile_fact_id,
+                    value_state=fact.value_state,
+                    provenance=fact.provenance,
+                )
+                trace["historical"].append({
+                    "attribute_key": key,
+                    "source": "PROFILE_FACT",
+                    "profile_fact_id": fact.profile_fact_id,
+                    "value": fact.value,
+                    "value_state": fact.value_state,
+                    "provenance": fact.provenance,
+                    "reason": "stored_profile_fact_requires_current_customer_confirmation",
+                })
+                if fact.value_state in UNKNOWN_STATES:
                     trace["unknowns"].append({
                         "attribute_key": key,
                         "value_state": fact.value_state,
                         "profile_fact_id": fact.profile_fact_id,
                         "provenance": fact.provenance,
                     })
-                    trace["sources"][key] = self._trace_entry(
-                        source="PROFILE_FACT",
-                        fact_id=fact.profile_fact_id,
-                        value_state=fact.value_state,
-                        provenance=fact.provenance,
-                    )
-                continue
 
             if self._present(legacy[key]):
-                profile[key] = legacy[key]
-                trace["sources"][key] = self._trace_entry(
-                    source="CUSTOMER_LEGACY",
-                    value=legacy[key],
-                )
+                trace["historical"].append({
+                    "attribute_key": key,
+                    "source": "CUSTOMER_LEGACY",
+                    "value": legacy[key],
+                    "reason": "legacy_profile_value_requires_current_customer_confirmation",
+                })
+                if key not in trace["sources"]:
+                    trace["sources"][key] = self._trace_entry(
+                        source="CUSTOMER_LEGACY_REQUIRES_CONFIRMATION",
+                    )
 
-        for key, value in legacy.items():
-            if key not in CONTEXT_KEYS and self._present(value):
-                profile[key] = value
-                trace["sources"][key] = self._trace_entry(
-                    source="CUSTOMER_LEGACY",
-                    value=value,
-                )
-
+        # Structured current-consultation inputs outside the ProfileFact taxonomy
+        # may still be passed through, but operator-authored free text is never
+        # promoted to a customer fact.
         for key, value in current.items():
+            if key in {"operator_notes", "operator_note", "internal_notes"}:
+                continue
             if key not in CONTEXT_KEYS and self._present(value):
                 profile[key] = value
                 trace["sources"][key] = self._trace_entry(
@@ -173,9 +276,8 @@ class ProfileFactContextService:
                 )
 
         # Keep profile dimensions separate from the active concern/Need surface.
-        # Line-specific profile facts remain available as context, but must never
-        # be concatenated into concerns where another consultation line can
-        # normalize them as a Skin Need.
+        # Stored dimensions stay in trace.historical until the customer confirms
+        # them during this consultation.
 
         profile["customer_id"] = case.customer_id
         profile["_profile_fact_context"] = trace

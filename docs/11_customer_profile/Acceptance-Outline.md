@@ -4,7 +4,7 @@
 - [ ] ثبت مشتری با موبایل
 - [ ] ثبت مشتری بدون موبایل (Guest)
 - [ ] رد/مدیریت موبایل تکراری طبق سیاست
-- [ ] ثبت و لغو Consent
+- [x] ثبت، بازیابی و نسخه‌بندی ProfileFact بدون شرط رضایت ذخیره‌سازی
 - [ ] ثبت پاسخ UNKNOWN و PREFER_NOT_TO_SAY
 - [ ] ایجاد Visit/Case مرتبط با customer_id
 - [ ] Recommendation همچنان ownership مشتری را رعایت کند

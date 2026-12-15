@@ -42,7 +42,7 @@ def session():
 
 
 def _sold(session, qty_sold=3, stock_start=10):
-    session.add(Customer(customer_id="C1", name="B", consent_to_store_data=1))
+    session.add(Customer(customer_id="C1", name="B"))
     session.add(
         Product(
             product_id="P1",
