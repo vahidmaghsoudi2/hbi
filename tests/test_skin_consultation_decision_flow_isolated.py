@@ -39,22 +39,27 @@ def test_profile_dimensions_do_not_contaminate_skin_concerns(db_session):
         scalp_profile="چربی پوست سر",
     )
 
-    profile = ProfileFactContextService(db_session).build(case, {})
+    profile = ProfileFactContextService(db_session).build(case, {"concerns": "آبرسان"})
     state = RecommendationService(db_session)._build_decision_state(case.case_id, profile)
 
     assert profile["concerns"] == "آبرسان"
-    assert profile["skin_profile"] == "sensitive"
-    assert profile["hair_profile"] == "خشکی مو"
-    assert profile["scalp_profile"] == "چربی پوست سر"
+    assert "skin_profile" not in profile
+    assert "hair_profile" not in profile
+    assert "scalp_profile" not in profile
     assert [factor["value"] for factor in state["factors"]] == ["آبرسان"]
 
 
-def test_need_factor_keeps_customer_legacy_provenance(db_session):
+def test_stored_customer_legacy_concern_does_not_create_current_decision_factor(db_session):
     _, case = _customer_case(db_session, concerns="آبرسان")
     profile = ProfileFactContextService(db_session).build(case, {})
     state = RecommendationService(db_session)._build_decision_state(case.case_id, profile)
 
-    assert state["factors"][0]["source"] == "customer_legacy"
+    assert state["factors"] == []
+    assert any(
+        item["attribute_key"] == "concerns"
+        and item["source"] == "CUSTOMER_LEGACY"
+        for item in profile["_profile_fact_context"]["historical"]
+    )
 
 
 def test_need_factor_keeps_current_consultation_provenance(db_session):
@@ -88,17 +93,20 @@ def test_profile_fact_context_projects_all_supported_profile_keys_separately(db_
         ))
     db_session.commit()
 
-    profile = ProfileFactContextService(db_session).build(case, {})
+    historical = ProfileFactContextService(db_session).build(case, {})
+    assert all(key not in historical for key, _ in facts)
+    historical_facts = historical["_profile_fact_context"]["historical"]
+    assert {
+        item["profile_fact_id"] for item in historical_facts if item.get("profile_fact_id")
+    } == {f"PF-SKIN-DECISION-{index}" for index in range(len(facts))}
 
-    assert profile["skin_profile"] == "sensitive"
-    assert profile["hair_profile"] == "dry hair"
-    assert profile["scalp_profile"] == "oily scalp"
-    assert profile["age_range"] == "25-34"
-    assert profile["concerns"] == "hydration"
+    confirmed_input = dict(facts)
+    profile = ProfileFactContextService(db_session).build(case, confirmed_input)
+    assert all(profile[key] == value for key, value in facts)
     sources = profile["_profile_fact_context"]["sources"]
-    assert all(sources[key]["source"] == "PROFILE_FACT" for key, _ in facts)
+    assert all(sources[key]["source"] == "CURRENT_CONSULTATION" for key, _ in facts)
     state = RecommendationService(db_session)._build_decision_state(case.case_id, profile)
-    assert state["factors"][0]["source"] == "profile_fact"
+    assert state["factors"][0]["source"] == "customer_input"
 
 
 def test_skin_consultation_answer_cannot_authorize_an_unanswered_need(db_session):
@@ -157,7 +165,7 @@ def test_latest_case_answer_is_the_only_consultation_evidence(db_session):
     )
 
 
-def test_persisted_operator_notes_remain_visible_to_medical_context_detection(db_session):
+def test_persisted_operator_notes_do_not_trigger_current_medical_context(db_session):
     _, case = _customer_case(db_session, operator_notes="pregnancy context")
     profile = ProfileFactContextService(db_session).build(
         case, {"medical_notes": "routine note"}
@@ -165,26 +173,33 @@ def test_persisted_operator_notes_remain_visible_to_medical_context_detection(db
 
     active, _ = RecommendationService(db_session)._detect_medical_context(profile, [])
 
-    assert profile["operator_notes"] == "pregnancy context"
-    assert profile["_profile_fact_context"]["sources"]["operator_notes"]["source"] == "CUSTOMER_LEGACY"
-    assert active is True
+    assert "operator_notes" not in profile
+    assert any(
+        item["attribute_key"] == "operator_notes"
+        for item in profile["_profile_fact_context"]["excluded"]
+    )
+    assert active is False
 
 
-def test_current_operator_and_medical_notes_have_consultation_provenance(db_session):
+def test_current_medical_context_is_separate_from_operator_free_text(db_session):
     _, case = _customer_case(db_session)
     profile = ProfileFactContextService(db_session).build(
         case,
         {
             "operator_notes": "pregnancy context",
-            "medical_notes": "routine note",
+            "medical_notes": "pregnancy context confirmed in this consultation",
         },
     )
 
     sources = profile["_profile_fact_context"]["sources"]
-    assert sources["operator_notes"]["source"] == "CURRENT_CONSULTATION"
+    assert "operator_notes" not in profile
+    assert "operator_notes" not in sources
     assert sources["medical_notes"]["source"] == "CURRENT_CONSULTATION"
-    assert sources["operator_notes"]["value"] == "pregnancy context"
-    assert sources["medical_notes"]["value"] == "routine note"
+    assert sources["medical_notes"]["value"] == "pregnancy context confirmed in this consultation"
+    assert any(
+        item["attribute_key"] == "operator_notes"
+        for item in profile["_profile_fact_context"]["excluded"]
+    )
 
     active, _ = RecommendationService(db_session)._detect_medical_context(profile, [])
     assert active is True
