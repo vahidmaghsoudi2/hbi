@@ -72,7 +72,7 @@ test("Product Intake category remains operator-only and is not sent as knowledge
   await expect(page.getByRole("heading", { name: /ورود محصول/ })).toBeVisible();
 
   await page.getByLabel("۱) خلاصه معرفی شما").fill("آبرسان آزمایشی, برند: TestBrand, حجم 50 ml");
-  await page.getByRole("button", { name: "تکمیل هوشمند اطلاعات" }).click();
+  await page.getByRole("button", { name: "استخراج محدود اطلاعات از متن" }).click();
   await page.locator("#product-line-select").selectOption("SKIN");
 
   // A category value is explicitly present in the operator form; it must not
