@@ -16,7 +16,8 @@ def test_postgres_customer_mobile_and_followup_migrations_are_safe_and_idempoten
 
     admin_engine = create_engine(url, pool_pre_ping=True)
     schema = f"hbi_customer_migrations_{uuid4().hex}"
-    admin_engine.begin().__enter__().exec_driver_sql(f'CREATE SCHEMA "{schema}"')
+    with admin_engine.begin() as conn:
+        conn.exec_driver_sql(f'CREATE SCHEMA "{schema}"')
     engine = create_engine(
         url,
         connect_args={"options": f"-csearch_path={schema}"},
