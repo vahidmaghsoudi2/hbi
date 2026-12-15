@@ -350,3 +350,20 @@ test("newly created SKIN drafts unlock source-attributed evidence and require on
     field: "contraindications",
   });
 });
+
+
+test("limited text extraction leaves unrecognized brand and category empty instead of guessing", async ({ page }) => {
+  await openNewIntake(page);
+  await page.getByRole("button", { name: "شروع ورود محصول" }).click();
+  await page.locator("#intro-raw").fill(
+    "ACM Dépiwhite Crème Anti-taches Zones Sensibles & Intimes 50 ml"
+  );
+
+  await page.getByRole("button", { name: "استخراج محدود اطلاعات از متن" }).click();
+
+  await expect(fieldInput(page, "برند")).toHaveValue("");
+  await expect(fieldInput(page, "دسته")).toHaveValue("");
+  await expect(fieldInput(page, "حجم")).toHaveValue("50");
+  await expect(fieldInput(page, "واحد")).toHaveValue("ml");
+  await expect(page.getByRole("status")).toContainText("این قابلیت AI یا پژوهش خودکار نیست");
+});
