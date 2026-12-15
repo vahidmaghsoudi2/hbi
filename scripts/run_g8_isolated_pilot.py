@@ -150,6 +150,14 @@ def _export_database_readback(db_path: Path, output_path: Path) -> dict[str, int
         raise RuntimeError(f"isolated database is missing or unsafe: {db_path}")
     uri = db_path.resolve().as_uri() + "?mode=ro"
     with closing(sqlite3.connect(uri, uri=True, timeout=5)) as connection:
+        # SQLite application schema contains a deterministic expression index and
+        # validation triggers that call this UDF. UDFs are connection-local, so
+        # the read-only evidence connection must register the same implementation
+        # before even integrity_check/schema inspection runs.
+        from app.database import _normalize_mobile_sql
+        connection.create_function(
+            "hbi_normalize_mobile", 1, _normalize_mobile_sql, deterministic=True
+        )
         connection.row_factory = sqlite3.Row
         integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
         if integrity != "ok":
