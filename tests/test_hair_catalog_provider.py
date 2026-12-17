@@ -38,3 +38,33 @@ def test_approved_catalog_provider_does_not_invent_version_metadata():
     _, metadata = reference
     assert metadata.edition_label is None
     assert metadata.captured_at is None
+
+
+
+def _normalize_catalog_display_text(value: str) -> str:
+    """Normalize digits and display whitespace for catalog identity-only checks."""
+    digit_map = str.maketrans(
+        "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩",
+        "01234567890123456789",
+    )
+    return "".join(
+        _normalize_catalog_display_text_part
+        for _normalize_catalog_display_text_part in value.translate(digit_map).replace("\u200c", "").split()
+    )
+
+
+def test_catalog_descriptions_are_consistent_with_identity_columns():
+    import csv
+
+    path = _catalog_path()
+    rows = list(csv.DictReader(path.read_text(encoding="utf-8-sig").splitlines()))
+
+    assert len(rows) == EXPECTED_DATA_ROWS
+    for line_number, row in enumerate(rows, start=2):
+        description = _normalize_catalog_display_text(row["مشخصات قلم محصول"])
+        for field in ("برند", "سری محصول", "شماره رنگ", "نام رنگ", "حجم محصول"):
+            identity_value = _normalize_catalog_display_text(row[field])
+            assert identity_value, f"empty {field} on CSV line {line_number}"
+            assert identity_value in description, (
+                f"{field} inconsistent with product-description on CSV line {line_number}"
+            )
