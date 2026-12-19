@@ -1,0 +1,16 @@
+source_key,brand,product_name,product_line,variant,size_value,size_unit,country_of_origin,packaging_version
+P01,Proderma,ضدآفتاب برند پرودرما مرطوب‌کننده بی‌رنگ SPF60 پوست معمولی تا خشک 40 گرم,SKIN,clear,40,g,IR,SUNVEST
+P02,Proderma,ضدآفتاب برند پرودرما ضدلک روشن‌کننده بی‌رنگ SPF50 انواع پوست 40 گرم,SKIN,clear,40,g,IR,SUNVEST
+P03,Proderma,ضدآفتاب برند پرودرما فاقد چربی بی‌رنگ SPF50 پوست چرب و جوش‌دار 40 میل,SKIN,clear,40,ml,IR,SUNVEST
+P04,Proderma,ضدآفتاب برند پرودرما آقایان فاقد چربی بی‌رنگ SPF50 40 گرم,SKIN,clear,40,g,IR,SUNVEST
+P05,Proderma,ضدآفتاب برند پرودرما ضدچروک بی‌رنگ SPF90 انواع پوست 40 میل,SKIN,clear,40,ml,IR,SUNVEST
+P06,Proderma,ضدآفتاب برند پرودرما فیزیکال فلوئید بی‌رنگ SPF30 50 گرم پمپی,SKIN,clear,50,g,IR,SUNVEST
+P07,Proderma,ضدآفتاب برند پرودرما فلوئید بی‌رنگ SPF50 پوست چرب تا مختلط 50 میل,SKIN,clear,50,ml,IR,SUNVEST
+P08,Proderma,ضدآفتاب برند پرودرما مرطوب‌کننده رنگی بژ طبیعی SPF60 پوست معمولی تا خشک 40 میل,SKIN,natural_beige,40,ml,IR,SUNVEST
+P09,Proderma,ضدآفتاب برند پرودرما ضدلک روشن‌کننده رنگی بژ روشن SPF50 انواع پوست 40 گرم,SKIN,light_beige,40,g,IR,SUNVEST
+P10,Proderma,ضدآفتاب برند پرودرما ضدلک روشن‌کننده رنگی بژ طبیعی SPF50 انواع پوست 40 گرم,SKIN,natural_beige,40,g,IR,SUNVEST
+P11,Proderma,ضدآفتاب برند پرودرما فاقد چربی رنگی بژ روشن SPF50 پوست چرب و جوش‌دار 40 گرم,SKIN,light_beige,40,g,IR,SUNVEST
+P12,Proderma,ضدآفتاب برند پرودرما ضدچروک رنگی بژ طبیعی SPF90 انواع پوست 40 میل,SKIN,natural_beige,40,ml,IR,SUNVEST
+P13,Proderma,ضدآفتاب برند پرودرما مینرال کرم‌پودری رنگی بژ روشن SPF40 پوست حساس 40 میل,SKIN,light_beige,40,ml,IR,SUNVEST
+P14,Proderma,ضدآفتاب برند پرودرما مینرال کرم‌پودری رنگی بژ طبیعی SPF40 پوست حساس 40 میل,SKIN,natural_beige,40,ml,IR,SUNVEST
+P15,Proderma,ضدآفتاب برند پرودرما مینرال کرم‌پودری رنگی بژ تیره SPF40 پوست حساس 40 میل,SKIN,dark_beige,40,ml,IR,SUNVEST
