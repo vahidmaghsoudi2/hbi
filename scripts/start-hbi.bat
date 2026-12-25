@@ -3,18 +3,24 @@ chcp 65001 >nul
 setlocal EnableExtensions EnableDelayedExpansion
 
 REM ============================================================
-REM HBI — Single Entry Launcher
-REM Desktop shortcut -> this file -> GitHub sync -> Home
+REM HBI — Canonical Operator Homepage Launcher (PROTECTED)
+REM Desktop icon -> this file ONLY -> origin/master -> Home
+REM - Auto-stash dirty tree (never block launch)
+REM - Strip removed UI (hair specialist) after sync
 REM ============================================================
 
 set "SCRIPT_DIR=%~dp0"
 for %%I in ("%SCRIPT_DIR%..") do set "ROOT=%%~fI"
+set "HOME_REF=origin/master"
+set "HOME_URL=http://127.0.0.1:5173/"
+set "STASH_MSG=hbi-launcher-autostash"
 
 echo.
 echo  ========================================
-echo   HBI — به‌روزرسانی و اجرای Home
+echo   HBI — Homepage رسمی اپراتور
 echo  ========================================
 echo   مسیر: %ROOT%
+echo   منبع اجرا: %HOME_REF%
 echo.
 
 if not exist "%ROOT%\.git" (
@@ -44,139 +50,83 @@ if errorlevel 1 (
   exit /b 1
 )
 
-where curl >nul 2>&1
+REM 1) Auto-stash
+echo [۱/۷] بررسی تغییرات محلی...
+set "NEED_STASH=0"
+git -C "%ROOT%" diff --quiet 2>nul
+if errorlevel 1 set "NEED_STASH=1"
+git -C "%ROOT%" diff --cached --quiet 2>nul
+if errorlevel 1 set "NEED_STASH=1"
+for /f "delims=" %%U in ('git -C "%ROOT%" ls-files --others --exclude-standard 2^>nul') do set "NEED_STASH=1"
+if "!NEED_STASH!"=="1" (
+  echo     stash تغییرات محلی و ادامه...
+  git -C "%ROOT%" stash push -u -m "%STASH_MSG%" >nul 2>&1
+) else (
+  echo     تمیز.
+)
+
+REM 2) Fetch
+echo [۲/۷] دریافت origin/master...
+git -C "%ROOT%" fetch origin master --prune
 if errorlevel 1 (
-  echo [خطا] curl برای بررسی آماده‌بودن Home پیدا نشد.
+  echo [خطا] fetch ناموفق.
   pause
   exit /b 1
 )
 
-REM ------------------------------------------------------------
-REM 1) محافظت از تغییرات محلی
-REM ------------------------------------------------------------
-git -C "%ROOT%" diff --quiet
+REM 3) Pin master
+echo [۳/۷] همگام‌سازی روی origin/master...
+git -C "%ROOT%" checkout -B master origin/master >nul 2>&1
+if errorlevel 1 git -C "%ROOT%" checkout --detach origin/master >nul 2>&1
+git -C "%ROOT%" reset --hard origin/master
 if errorlevel 1 (
-  echo [توقف] تغییرات محلی ثبت‌نشده وجود دارد.
-  echo ابتدا وضعیت Git را بررسی کنید.
+  echo [خطا] reset ناموفق.
   pause
   exit /b 1
 )
+git -C "%ROOT%" clean -fd >nul 2>&1
+for /f "delims=" %%H in ('git -C "%ROOT%" rev-parse --short HEAD') do set "HBI_SHA=%%H"
+echo     commit: !HBI_SHA!
 
-git -C "%ROOT%" diff --cached --quiet
-if errorlevel 1 (
-  echo [توقف] تغییرات staged ثبت‌نشده وجود دارد.
-  echo ابتدا وضعیت Git را بررسی کنید.
-  pause
-  exit /b 1
+REM 4) Strip removed UI (hair specialist) — always, until source is clean on master
+echo [۴/۷] حذف دکمه منسوخ «نمای متخصص رنگ مو»...
+if exist "%ROOT%\scripts\strip-hair-specialist-button.ps1" (
+  powershell -NoProfile -ExecutionPolicy Bypass -File "%ROOT%\scripts\strip-hair-specialist-button.ps1"
+) else (
+  powershell -NoProfile -Command "$p=Join-Path '%ROOT%' 'frontend\src\pages\NewHomePage.tsx'; if(Test-Path $p){ $t=[IO.File]::ReadAllText($p); $t=$t.Replace('<Link className=\"pro-btn-secondary\" to=\"/hair/specialist-preview\">نمای متخصص رنگ مو</Link>',''); [IO.File]::WriteAllText($p,$t) }"
 )
 
-REM ------------------------------------------------------------
-REM 2) دریافت آخرین وضعیت GitHub
-REM ------------------------------------------------------------
-echo [۱/۵] دریافت آخرین نسخه از GitHub...
-git -C "%ROOT%" fetch origin --prune
-if errorlevel 1 (
-  echo [خطا] دریافت از GitHub ناموفق بود.
-  pause
-  exit /b 1
-)
-
-REM ------------------------------------------------------------
-REM 3) انتخاب نسخه اجرا
-REM ------------------------------------------------------------
-set "TARGET_REF="
-
-git -C "%ROOT%" merge-base --is-ancestor HEAD origin/master
-if not errorlevel 1 (
-  set "TARGET_REF=origin/master"
-  goto :sync
-)
-
-for /f "delims=" %%B in ('git -C "%ROOT%" symbolic-ref --short -q HEAD 2^>nul') do set "CURRENT_BRANCH=%%B"
-if defined CURRENT_BRANCH (
-  git -C "%ROOT%" show-ref --verify --quiet "refs/remotes/origin/!CURRENT_BRANCH!"
-  if not errorlevel 1 set "TARGET_REF=origin/!CURRENT_BRANCH!"
-)
-
-if defined TARGET_REF goto :sync
-
-for /f "delims=" %%B in ('git -C "%ROOT%" branch -r --contains HEAD 2^>nul ^| findstr /R /C:"origin/"') do (
-  if not defined TARGET_REF set "TARGET_REF=%%B"
-)
-
-if not defined TARGET_REF (
-  echo [خطا] نسخه قابل‌تشخیص برای همگام‌سازی پیدا نشد.
-  pause
-  exit /b 1
-)
-
-set "TARGET_REF=%TARGET_REF: =%"
-
-:sync
-echo [۲/۵] همگام‌سازی با %TARGET_REF%...
-git -C "%ROOT%" checkout --detach "%TARGET_REF%"
-if errorlevel 1 (
-  echo [خطا] همگام‌سازی فایل‌های پروژه ناموفق بود.
-  pause
-  exit /b 1
-)
-
-REM ------------------------------------------------------------
-REM 4) وابستگی Frontend
-REM ------------------------------------------------------------
+REM 5) npm
 if not exist "%ROOT%\frontend\node_modules\" (
-  echo [۳/۵] نصب وابستگی‌های Frontend...
+  echo [۵/۷] npm install...
   pushd "%ROOT%\frontend"
   call npm install --no-audit --no-fund
-  if errorlevel 1 (
-    popd
-    echo [خطا] نصب وابستگی‌های Frontend ناموفق بود.
-    pause
-    exit /b 1
-  )
+  if errorlevel 1 ( popd & echo [خطا] npm & pause & exit /b 1 )
   popd
 ) else (
-  echo [۳/۵] وابستگی‌های Frontend آماده است.
+  echo [۵/۷] node_modules آماده.
 )
 
-REM ------------------------------------------------------------
-REM 5) Backend + Frontend + readiness + browser
-REM ------------------------------------------------------------
-set "HOME_URL=http://127.0.0.1:5173/"
+REM 6) free ports
+echo [۶/۷] آزادسازی 8000/5173...
+for %%P in (8000 5173) do (
+  for /f "tokens=5" %%A in ('netstat -ano ^| findstr ":%%P" ^| findstr "LISTENING"') do taskkill /F /PID %%A >nul 2>&1
+)
 
-echo [۴/۵] اجرای Backend روی 8000...
+REM 7) start
+echo [۷/۷] Backend + Frontend...
 start "HBI-Backend" /D "%ROOT%" cmd /k "python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload"
-
-echo [۵/۵] اجرای Frontend روی 5173...
 start "HBI-Frontend" /D "%ROOT%\frontend" cmd /k "npm run dev -- --host 127.0.0.1 --port 5173"
 
-echo.
-echo  در انتظار آماده‌شدن Home روی %HOME_URL% ...
-
 set "READY=0"
-for /L %%N in (1,1,45) do (
-  REM Prefer explicit exit code check with delayed expansion (FOR-block safe).
-  curl.exe --noproxy "*" --silent --show-error --connect-timeout 1 --max-time 2 --output NUL --write-out "%%{http_code}" http://127.0.0.1:5173/ > "%TEMP%\hbi_home_code.txt" 2>NUL
-  set "CODE="
+for /L %%N in (1,1,60) do (
+  curl.exe --noproxy "*" --silent --connect-timeout 1 --max-time 2 --output NUL --write-out "%%{http_code}" http://127.0.0.1:5173/ > "%TEMP%\hbi_home_code.txt" 2>NUL
   set /p CODE=<"%TEMP%\hbi_home_code.txt"
-  if "!CODE!"=="200" (
-    set "READY=1"
-    echo Home آماده است ^(تلاش %%N^).
-    goto :open_browser
-  )
+  if "!CODE!"=="200" ( set "READY=1" & echo Home آماده. & goto :open_browser )
   timeout /t 1 /nobreak >nul
 )
 
 :open_browser
-if "!READY!"=="1" (
-  echo باز کردن مرورگر...
-) else (
-  echo [هشدار] curl در ۴۵ ثانیه کد ۲۰۰ نگرفت؛ Backend/Vite را در پنجره‌های جدا ببینید.
-  echo مرورگر را به‌هرحال باز می‌کنیم تا مسیر دستی هم در دسترس باشد.
-)
-
-REM Always open browser — do NOT hard-fail if readiness probe is flaky.
-REM Avoid labels inside IF blocks (invalid Batch structure).
 if exist "%ProgramFiles%\Google\Chrome\Application\chrome.exe" (
   start "" "%ProgramFiles%\Google\Chrome\Application\chrome.exe" "%HOME_URL%"
   goto :done
@@ -185,19 +135,11 @@ if exist "%LocalAppData%\Google\Chrome\Application\chrome.exe" (
   start "" "%LocalAppData%\Google\Chrome\Application\chrome.exe" "%HOME_URL%"
   goto :done
 )
-if exist "%ProgramFiles%\Mozilla Firefox\firefox.exe" (
-  start "" "%ProgramFiles%\Mozilla Firefox\firefox.exe" "%HOME_URL%"
-  goto :done
-)
 start "" "%HOME_URL%"
 
 :done
 echo.
-echo  ========================================
-echo   HBI راه‌اندازی شد.
-echo   نسخه اجرا: %TARGET_REF%
-echo   Home: %HOME_URL%
-echo   دو پنجره Backend و Frontend را باز نگه دارید.
-echo  ========================================
+echo  Homepage آماده — origin/master ^(!HBI_SHA!^)
+echo  %HOME_URL%
 echo.
 exit /b 0
