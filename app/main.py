@@ -16,7 +16,7 @@ from app.api.routers import (
     payments_router, returns_router, fx_router, reports_router,
     specialist_router, followups_router, outcome_assessments_router,
     product_problem_links_router, hair_catalog_router, hair_dialogue_router,
-    hair_mixing_router, acceptance_reports_router,
+    hair_mixing_router, hair_consultation_router, acceptance_reports_router,
 )
 
 try:
@@ -135,6 +135,7 @@ app.include_router(product_problem_links_router, prefix="/api/v1/product-problem
 app.include_router(hair_catalog_router, prefix="/api/v1/hair", tags=["Hair Catalog Identity"])
 app.include_router(hair_dialogue_router, prefix="/api/v1/hair", tags=["Hair Dialogue Runtime"])
 app.include_router(hair_mixing_router, prefix="/api/v1/hair", tags=["Hair Mixing Consultation"])
+app.include_router(hair_consultation_router, prefix="/api/v1/hair", tags=["Hair Consultation Decision"])
 app.include_router(acceptance_reports_router, tags=["Acceptance Reports"])
 
 
