@@ -18,6 +18,7 @@ from app.api.routers.product_problem_links import router as product_problem_link
 from app.api.routers.hair_catalog import router as hair_catalog_router
 from app.api.routers.hair_dialogue import router as hair_dialogue_router
 from app.api.routers.hair_mixing import router as hair_mixing_router
+from app.api.routers.hair_consultation import router as hair_consultation_router
 from app.api.routers.acceptance_reports import router as acceptance_reports_router
 
 __all__ = [
@@ -25,6 +26,6 @@ __all__ = [
     "recommendations_router", "inventory_router", "sales_router", "evidence_router",
     "payments_router", "returns_router", "fx_router", "reports_router",
     "specialist_router", "followups_router", "outcome_assessments_router", "product_problem_links_router",
-    "hair_catalog_router", "hair_dialogue_router", "hair_mixing_router",
+    "hair_catalog_router", "hair_dialogue_router", "hair_mixing_router", "hair_consultation_router",
     "acceptance_reports_router",
 ]
