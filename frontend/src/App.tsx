@@ -8,6 +8,7 @@ import InventoryHomePage from "./pages/InventoryHomePage";
 import PurchasePage from "./pages/PurchasePage";
 import AdminLoginPage from "./pages/AdminLoginPage";
 import HairSpecialistPreviewPage from "./pages/HairSpecialistPreviewPage";
+import HairConsultationPage from "./pages/HairConsultationPage";
 
 function AdminGate({ children }: { children: ReactNode }) {
   const token = sessionStorage.getItem("hbi_admin_access_token");
@@ -19,6 +20,7 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<AdminLoginPage />} />
       <Route path="/hair/specialist-preview" element={<AdminGate><HairSpecialistPreviewPage /></AdminGate>} />
+      <Route path="/hair/consultation" element={<AdminGate><HairConsultationPage /></AdminGate>} />
       <Route path="/" element={<AdminGate><NewHomePage /></AdminGate>} />
       <Route path="/catalog" element={<Navigate to="/" replace />} />
       {/* HBI has one system user: the Admin/Operator. Customer records do not
